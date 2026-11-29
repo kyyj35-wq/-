@@ -15,7 +15,7 @@ import os
 
 SRC_DIR = 'work_tmp/royale_src'
 OUT = 'games_backup/royale.html.bak'
-JS_PARTS = ['03_core.js', '04_cards.js', '05_battle.js', '06_ui.js']
+JS_PARTS = ['03_core.js', '04_cards.js', '05_battle.js', '06_ui.js', '07_pvp.js']
 
 
 def read(name):
