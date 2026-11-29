@@ -21,6 +21,7 @@
   royale-tower     타워 붕괴 (거대한 저음 붕괴 + 잔해가 우수수 + 긴 잔향)
   royale-crown     크라운 획득 (3음 팡파르 + 종 + 반짝임)
   royale-elixir    엘릭서 충전 (짧은 유리방울 — 자주 나므로 작게)
+  royale-legend    전설 카드 소환 (브라스 스웰 + 장조 화음 + 종, 챔피언보다 한 단계 아래)
   royale-champion  챔피언 소환 (팀파니 + 브라스 + 성가대, 가장 웅장)
   royale-ability   챔피언 능력 발동 (날카로운 반전 임팩트 + 금속)
   royale-chest     상자 개봉 (봉인 갈라짐 + 터지는 빛)
@@ -226,6 +227,26 @@ def royale_elixir():
     return R.stereo(R.trim_silence(x), 0.3)
 
 
+def royale_legend():
+    """전설 카드 소환 — 챔피언보다 짧고 밝은 장조. 일반 소환과 확실히 구분된다."""
+    d = 2.40
+    x = np.zeros(int(round(d * SR)))
+    x = R.place(x, thump(140, 40, 0.60, 0.16, 0.40), 0.0, 0.80)
+    x = R.place(x, R.riser(0.70, lo=600, hi=15000), 0.0, 0.18)
+    # 밝은 장조 화음이 위로 열린다 (D장조)
+    for i, f in enumerate([146.83, 185.00, 220.00, 293.66, 369.99, 440.00]):
+        at = i * 0.035
+        x = R.place(x, R.tone(f, 1.4, harm=5, bright=0.70, vib=0.003)
+                    * R.adsr(int(round(1.4 * SR)), 0.03, 0.70), at, 0.14)
+        x = R.place(x, R.bell(f * 2, 0.80, 0.6), at + 0.02, 0.05)
+    # 종 세 개가 차례로
+    for i, f in enumerate([880.00, 1108.73, 1318.51]):
+        x = R.place(x, R.bell(f, 0.70, 0.85), 0.08 + i * 0.07, 0.12)
+    x = R.place(x, R.bp(R.noise(0.60, 3000, 15000) * np.exp(-R.t_of(0.60) / 0.24), 3000, 15000), 0.05, 0.12)
+    x = R.place(x, R.verb(R.bell(1760.00, 0.8, 0.5), 0.9, 0.35), 0.45, 0.08)
+    return R.stereo(R.verb(x, 0.9, 0.30), 0.5, 0.8)
+
+
 def royale_champion():
     d = 3.00
     x = np.zeros(int(round(d * SR)))
@@ -364,6 +385,7 @@ SFX = [
     ('tower', royale_tower, '타워 붕괴', 1.00),
     ('crown', royale_crown, '크라운 획득', 0.95),
     ('elixir', royale_elixir, '엘릭서 충전', 0.45),
+    ('legend', royale_legend, '전설 카드 소환', 1.00),
     ('champion', royale_champion, '챔피언 소환', 1.00),
     ('ability', royale_ability, '챔피언 능력 발동', 1.00),
     ('chest', royale_chest, '상자 개봉', 1.00),
