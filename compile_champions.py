@@ -27,7 +27,7 @@ print("Verification passed! Encrypted JS length:", len(b64_str))
 template = """<script>
 /**
  * ============================================================================
- * SPIRIT UNIVERSE PROPRIETARY ENGINE (v4.6.1-ABYSS)
+ * SPIRIT UNIVERSE PROPRIETARY ENGINE (v4.6.2-ABYSS)
  * COPYRIGHT (C) 2026 SPIRIT UNIVERSE. ALL RIGHTS RESERVED.
  * 
  * [보안 및 지적재산권 경고 / SECURITY NOTICE]
