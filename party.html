@@ -2370,9 +2370,9 @@ select.input{appearance:none; -webkit-appearance:none; background-image:none;}
       /* 방과 비공개 단어 키를 모두 지운다 */
       var ids = (doc && doc.players ? doc.players.map(function (p) { return p.id; }) : []);
       delKey(code);
-      ids.forEach(function (pid) { delWord(code, pid); });
+      if (N.wroteWords) ids.forEach(function (pid) { delWord(code, pid); });
       setTimeout(function () { delKey(code); }, 2500);
-      setTimeout(function () { ids.forEach(function (pid) { delWord(code, pid); }); }, 2500);
+      if (N.wroteWords) setTimeout(function () { ids.forEach(function (pid) { delWord(code, pid); }); }, 2500);
     } else {
       /* 손님: 명단에서 나를 빼고 나간다 */
       getDoc(code).then(function (d) {
@@ -2394,7 +2394,7 @@ select.input{appearance:none; -webkit-appearance:none; background-image:none;}
   function resetLocal() {
     N.role = null; N.code = ''; N.myId = ''; N.doc = null; N.game = null;
     N.seen = {}; N.pending = null; N.closing = false; N.lastPublish = '';
-    N.myWord = null; N.wordLoaded = false;
+    N.myWord = null; N.wordLoaded = false; N.wroteWords = false;
     $('online-entry').hidden = false;
     $('online-room').hidden = true;
     $('online-host-tools').hidden = true;
@@ -2545,6 +2545,7 @@ select.input{appearance:none; -webkit-appearance:none; background-image:none;}
   }
 
   function writeWords() {
+    N.wroteWords = true;
     var L = window.PARTY.Liar.state();
     (L.order || []).forEach(function (pid) {
       putWord(N.code, pid, {
