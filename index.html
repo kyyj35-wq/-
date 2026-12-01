@@ -4,152 +4,229 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0912">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noai, noimageai">
-<title>스피릿 아레나 서비스 종료 안내 — 스피릿 유니버스</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스피릿 유니버스">
+<meta name="description" content="스피릿 유니버스 — 지금 운영 중인 네 게임(스피릿 최강자들·스피릿 듀얼·스피릿 로얄·스피릿 블레이드)을 한 곳에서 골라 들어가는 메인 화면입니다.">
+<title>스피릿 유니버스 (Spirit Universe) — 게임 고르기</title>
 <style>
   :root {
     --bg: #0b0912;
+    --bg-glow: #241a3f;
     --card: #171226;
-    --line: #33285c;
-    --text: #f2eeff;
-    --dim: #c8c1e0;
+    --card-hi: #1f1836;
+    --line: #6a5cb0;
+    --text: #f5f2ff;
+    --dim: #d2cce8;
     --gold: #ffd166;
-    --cyan: #6fe9ff;
+    --cyan: #7ceaff;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); }
+  html { background: var(--bg); }
   body {
+    margin: 0;
     min-height: 100vh;
     color: var(--text);
+    background-color: var(--bg);
+    background-image: radial-gradient(900px 520px at 50% -10%, var(--bg-glow) 0%, var(--bg) 62%);
+    background-repeat: no-repeat;
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
     font-size: 17px;
     line-height: 1.65;
-    background-image: radial-gradient(900px 520px at 50% -10%, #241a3f 0%, #0b0912 62%);
+    -webkit-text-size-adjust: 100%;
   }
   main {
-    max-width: 520px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 20px 48px;
+    padding: 32px 20px 44px;
   }
   .eyebrow {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     color: var(--gold);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 1.6px;
+    letter-spacing: 2.4px;
   }
   h1 {
-    margin: 0 0 18px;
-    font-size: 27px;
-    line-height: 1.35;
-    letter-spacing: -0.4px;
+    margin: 0 0 12px;
+    font-size: clamp(28px, 6vw, 42px);
+    line-height: 1.28;
+    letter-spacing: -0.6px;
   }
   h1:focus { outline: none; }
+  .h1-en {
+    display: block;
+    margin-top: 2px;
+    color: var(--cyan);
+    font-size: clamp(15px, 3.2vw, 19px);
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
   .lead {
-    margin: 0 0 14px;
-    font-size: 18px;
-  }
-  .lead strong { color: #fff; }
-  .body {
-    margin: 0 0 22px;
+    margin: 0 0 26px;
     color: var(--dim);
+    font-size: 17px;
   }
-  .body strong { color: var(--text); }
-  .actions {
+  .lead strong { color: var(--text); }
+  .grid {
     display: grid;
-    gap: 12px;
-    margin: 0 0 22px;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .play {
+  .grid > li { display: flex; }
+  .game-card {
+    position: relative;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 60px;
-    padding: 14px 18px;
-    border-radius: 16px;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 156px;
+    padding: 22px 20px 20px;
+    overflow: hidden;
     border: 1px solid var(--line);
+    border-radius: 20px;
     background: var(--card);
     color: var(--text);
-    font-size: 18px;
-    font-weight: 800;
     text-decoration: none;
-    text-align: center;
+    -webkit-tap-highlight-color: rgba(124, 234, 255, 0.25);
   }
-  .play .ico { font-size: 20px; }
-  .play.primary {
-    border-color: var(--gold);
-    background: linear-gradient(135deg, #2a2044, #1b1533);
-    color: var(--gold);
+  .game-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--accent);
   }
-  .play:hover { background: #221a3c; }
-  .play:focus-visible,
-  .play:focus {
-    outline: 3px solid var(--cyan);
-    outline-offset: 2px;
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
   }
-  .note {
-    margin: 0 0 26px;
-    padding: 13px 15px;
-    border-left: 3px solid var(--line);
-    border-radius: 8px;
-    background: #120e20;
-    color: var(--dim);
-    font-size: 15px;
+  .card-emoji {
+    font-size: 24px;
+    line-height: 1.2;
   }
-  section.ended {
-    border-top: 1px solid var(--line);
-    padding-top: 18px;
-  }
-  section.ended h2 {
-    margin: 0 0 10px;
-    font-size: 16px;
-    color: var(--gold);
-  }
-  section.ended ul {
+  .game-card h2 {
     margin: 0;
-    padding-left: 20px;
+    font-size: 21px;
+    line-height: 1.35;
+    letter-spacing: -0.3px;
+  }
+  .card-genre {
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .card-meta {
+    margin: 0;
     color: var(--dim);
     font-size: 15px;
   }
-  section.ended li { margin: 2px 0; }
-  section.ended li.here { color: var(--text); font-weight: 700; }
-  @media (max-width: 380px) {
-    h1 { font-size: 24px; }
-    .lead { font-size: 17px; }
-    .play { font-size: 17px; }
+  .card-cta {
+    margin-top: auto;
+    padding-top: 10px;
+    color: var(--accent-text);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .g-champions { --accent: #ffd166; --accent-text: #ffd166; }
+  .g-duel      { --accent: #b79bff; --accent-text: #cdb8ff; }
+  .g-royale    { --accent: #ff8f7d; --accent-text: #ffb3a5; }
+  .g-blade     { --accent: #7ceaff; --accent-text: #9df0ff; }
+  .game-card:hover { background: var(--card-hi); }
+  .game-card:focus {
+    outline: 3px solid var(--cyan);
+    outline-offset: 3px;
+  }
+  .game-card:focus:not(:focus-visible) { outline: none; }
+  .game-card:focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 3px;
+  }
+  .foot {
+    margin: 26px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 15px;
+  }
+  @media (min-width: 760px) {
+    main { padding: 56px 32px 56px; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .game-card { min-height: 172px; padding: 24px 22px 22px; }
+    .game-card h2 { font-size: 23px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .game-card { transition: background-color 0.15s ease, border-color 0.15s ease; }
   }
 </style>
 </head>
 <body>
-<main id="end-page">
+<main id="hub">
   <p class="eyebrow">SPIRIT UNIVERSE</p>
-  <h1 id="page-title" tabindex="-1">스피릿 아레나 서비스 종료 안내</h1>
+  <h1 id="page-title" tabindex="-1">스피릿 유니버스<span class="h1-en" lang="en">Spirit Universe</span></h1>
+  <p class="lead">지금 운영 중인 <strong>네 게임</strong>이에요. 하고 싶은 게임을 골라 들어가세요.</p>
 
-  <p class="lead"><strong>스피릿 아레나</strong>는 2026년 11월 18일부로 서비스를 종료했습니다.</p>
-
-  <p class="body">스피릿 유니버스는 더 좋은 게임에 집중하기 위해 <strong>스피릿 최강자들</strong>과 <strong>스피릿 블레이드</strong>, 두 게임만 운영합니다. 아래에서 바로 시작할 수 있습니다.</p>
-
-  <nav class="actions" aria-label="운영 중인 게임 바로가기">
-    <a class="play primary" href="champions.html" aria-label="스피릿 최강자들 하기, 게임으로 이동"><span class="ico" aria-hidden="true">⚔️</span><span>스피릿 최강자들 하기</span></a>
-    <a class="play" href="action.html" aria-label="스피릿 블레이드 하기, 게임으로 이동"><span class="ico" aria-hidden="true">🗡️</span><span>스피릿 블레이드 하기</span></a>
+  <nav aria-label="운영 중인 게임 고르기">
+    <ul class="grid">
+      <li>
+        <a class="game-card g-champions" href="./champions.html" aria-label="스피릿 최강자들 — 턴제 전략 배틀, 시즌 3 심연의 성역. 게임 열기">
+          <span class="card-head">
+            <span class="card-emoji" aria-hidden="true">🏆</span>
+            <h2>스피릿 최강자들</h2>
+          </span>
+          <p class="card-genre">턴제 전략 배틀</p>
+          <p class="card-meta">시즌 3 「심연의 성역」</p>
+          <span class="card-cta" aria-hidden="true">지금 하기 →</span>
+        </a>
+      </li>
+      <li>
+        <a class="game-card g-duel" href="./duel.html" aria-label="스피릿 듀얼 — 노코스트 카드 배틀, 카드 171종, 온라인 PvP. 게임 열기">
+          <span class="card-head">
+            <span class="card-emoji" aria-hidden="true">🎴</span>
+            <h2>스피릿 듀얼</h2>
+          </span>
+          <p class="card-genre">노코스트 카드 배틀</p>
+          <p class="card-meta">카드 171종 · 온라인 PvP</p>
+          <span class="card-cta" aria-hidden="true">지금 하기 →</span>
+        </a>
+      </li>
+      <li>
+        <a class="game-card g-royale" href="./royale.html" aria-label="스피릿 로얄 — 2레인 실시간 타워 배틀, 1대1 친선전. 게임 열기">
+          <span class="card-head">
+            <span class="card-emoji" aria-hidden="true">👑</span>
+            <h2>스피릿 로얄</h2>
+          </span>
+          <p class="card-genre">2레인 실시간 타워 배틀</p>
+          <p class="card-meta">1:1 친선전</p>
+          <span class="card-cta" aria-hidden="true">지금 하기 →</span>
+        </a>
+      </li>
+      <li>
+        <a class="game-card g-blade" href="./action.html" aria-label="스피릿 블레이드 — 3키 액션 RPG, 2027년 1월 17일까지 운영. 게임 열기">
+          <span class="card-head">
+            <span class="card-emoji" aria-hidden="true">🗡️</span>
+            <h2>스피릿 블레이드</h2>
+          </span>
+          <p class="card-genre">3키 액션 RPG</p>
+          <p class="card-meta">2027년 1월 17일까지 운영</p>
+          <span class="card-cta" aria-hidden="true">지금 하기 →</span>
+        </a>
+      </li>
+    </ul>
   </nav>
 
-  <p class="note">이 게임의 저장 기록은 지금 쓰는 기기 브라우저 안에 그대로 남아 있습니다(지워지지 않았습니다). 다만 게임 화면은 더 이상 열리지 않습니다.</p>
-
-  <section class="ended" aria-labelledby="ended-title">
-    <h2 id="ended-title">함께 서비스를 마친 게임</h2>
-    <ul>
-      <li class="here">🏟️ 스피릿 아레나 (이 페이지)</li>
-      <li>🛡️ 스피릿 던전</li>
-      <li>🍃 모여봐요 우리 섬</li>
-      <li>🎰 가챠 아레나</li>
-      <li>🧛 미드나잇 서바이벌</li>
-      <li>🚀 오버차지</li>
-      <li>🌌 스피릿 로그</li>
-      <li>🎲 운빨 스피릿 디펜스</li>
-    </ul>
-  </section>
+  <p class="foot">지난 게임 10개는 서비스 종료 안내 화면으로 남아 있어요. 예전에 쓰던 주소로 들어와도 안내가 열립니다.</p>
 </main>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
