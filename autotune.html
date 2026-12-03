@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0912">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noai, noimageai">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="오토튠 음정 보정기">
+<meta name="description" content="브라우저에서 바로 쓰는 오토튠 음정 보정기. 음계·코드에 맞춘 피치 보정, 3도·5도 화음, 리튠·휴머나이즈·포먼트·비브라토, 노이즈 게이트·컴프레서·리버브까지 한 파일에서 처리하고 WAV로 저장합니다.">
+<title>오토튠 음정 보정기 — 스피릿 스튜디오</title>
+<style>
+  :root {
+    --bg: #0b0912;
+    --glow: #241a3f;
+    --card: #171226;
+    --card-hi: #1f1836;
+    --line: #6a5cb0;
+    --text: #f5f2ff;
+    --dim: #cfc9e6;
+    --gold: #ffd166;
+    --cyan: #7ceaff;
+    --pink: #ff9ad5;
+    --ok: #86ffbe;
+    --warn: #ffc477;
+    --err: #ff9a9a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    background-color: var(--bg);
+    background-image: radial-gradient(900px 520px at 50% -10%, var(--glow) 0%, var(--bg) 62%);
+    background-repeat: no-repeat;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgba(124, 234, 255, 0.25);
+  }
+  a { color: var(--cyan); }
+  main { max-width: 820px; margin: 0 auto; padding: 26px 18px 60px; }
+  h1 { margin: 0 0 10px; font-size: clamp(26px, 6.4vw, 36px); line-height: 1.3; letter-spacing: -0.6px; }
+  h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.4; letter-spacing: -0.2px; }
+  h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.45; color: var(--gold); }
+  p { margin: 0 0 12px; }
+  .eyebrow { margin: 0 0 6px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: 2.4px; }
+  .lead { color: var(--dim); font-size: 16px; }
+  .lead strong { color: var(--text); }
+  .skip {
+    position: absolute; left: -9999px; top: 0;
+    padding: 12px 16px; background: var(--gold); color: #1a1200; font-weight: 800; border-radius: 0 0 12px 0;
+  }
+  .skip:focus { left: 0; z-index: 50; }
+
+  .status {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--cyan);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .status.is-ok { border-left-color: var(--ok); }
+  .status.is-busy { border-left-color: var(--warn); }
+  .error {
+    margin: 12px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--err);
+    border-radius: 12px;
+    background: #2a1220;
+    color: #ffe3e3;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .card {
+    margin: 18px 0 0;
+    padding: 20px 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .card > .step {
+    display: block;
+    margin: 0 0 2px;
+    color: var(--cyan);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+  }
+  .card > .desc { margin: 4px 0 16px; color: var(--dim); font-size: 15px; }
+
+  .field { margin: 0 0 20px; }
+  .field:last-child { margin-bottom: 0; }
+  .label {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+  .label .tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #2b2350;
+    color: var(--cyan);
+    font-size: 12px;
+    font-weight: 800;
+    vertical-align: 2px;
+  }
+  .help { margin: 6px 0 0; color: var(--dim); font-size: 14px; line-height: 1.6; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row input[type="range"] { flex: 1 1 auto; }
+  .range-out {
+    flex: none;
+    min-width: 86px;
+    text-align: right;
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    background: transparent;
+    accent-color: var(--cyan);
+  }
+  input[type="range"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
+  select, input[type="number"] {
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card-hi);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  select:focus-visible, input[type="number"]:focus-visible, input[type="file"]:focus-visible {
+    outline: 3px solid var(--cyan); outline-offset: 3px;
+  }
+  input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 16px 14px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
+    background: var(--card-hi);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--cyan);
+    color: #05202a;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .checkrow {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 10px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card-hi);
+  }
+  .checkrow input[type="checkbox"] {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin: 2px 0 0;
+    accent-color: var(--cyan);
+  }
+  .checkrow label { flex: 1 1 auto; font-size: 17px; font-weight: 700; line-height: 1.45; }
+  .checkrow .sub { display: block; margin-top: 2px; color: var(--dim); font-size: 14px; font-weight: 500; }
+  .checkrow input[type="checkbox"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 12px 22px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: var(--card-hi);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .btn-primary {
+    width: 100%;
+    min-height: 64px;
+    font-size: 19px;
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #ffe08a 0%, #ffc94d 100%);
+    color: #241a00;
+  }
+  .btn-ghost { background: transparent; }
+  .btn-row { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 4px; }
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .preset {
+    display: block;
+    width: 100%;
+    min-height: 60px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card-hi);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+  .preset .sub { display: block; margin-top: 2px; color: var(--dim); font-size: 13px; font-weight: 500; }
+  .preset:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .preset[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35) inset; }
+
+  progress { width: 100%; height: 20px; margin: 6px 0 4px; }
+  .progress-text { color: var(--dim); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .chord-preview {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #241c40;
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+  }
+  audio { width: 100%; margin: 6px 0 14px; }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 260px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #0f0b1a;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, "Apple SD Gothic Neo", monospace;
+    font-size: 14px;
+    line-height: 1.65;
+    resize: vertical;
+  }
+  textarea:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .file-meta { margin: 10px 0 0; color: var(--dim); font-size: 15px; }
+  .file-meta strong { color: var(--text); }
+  .hidden { display: none !important; }
+  .foot { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+  .foot a { color: var(--cyan); }
+
+  @media (min-width: 700px) {
+    main { padding: 44px 28px 72px; }
+    .card { padding: 24px 24px 22px; }
+    .grid2 { grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+    .btn-row { grid-template-columns: 1fr 1fr; }
+    .preset-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn, .preset { transition: background-color 0.15s ease, border-color 0.15s ease; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<main id="main">
+  <header>
+    <p class="eyebrow">SPIRIT STUDIO</p>
+    <h1 id="pageTitle">🎵 오토튠 음정 보정기</h1>
+    <p class="lead">노래 파일을 올리면 <strong>음정을 음계·코드에 맞춰 보정</strong>하고, 3도·5도 <strong>화음</strong>과 스튜디오 효과까지 입혀 <strong>WAV 파일</strong>로 내려받을 수 있어요. 파일은 서버로 보내지 않고 이 브라우저 안에서만 처리합니다.</p>
+    <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true">1단계: 노래 파일을 고르면 시작할 수 있어요.</p>
+    <p class="error hidden" id="error" role="alert"></p>
+  </header>
+
+  <!-- 1. 파일 -->
+  <section class="card" aria-labelledby="h-file">
+    <span class="step">1단계</span>
+    <h2 id="h-file">노래 파일 고르기</h2>
+    <p class="desc">MP3, WAV, M4A, AAC 등 아이폰·PC에 있는 음성 파일을 그대로 올리면 됩니다. 10분이 넘는 파일은 처리할 수 없어요.</p>
+    <div class="field">
+      <label class="label" for="fileInput">음성 파일 선택</label>
+      <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" aria-describedby="fileHelp">
+      <p class="help" id="fileHelp">파일을 고르면 자동으로 읽어서 길이와 음질을 알려 드려요.</p>
+      <p class="file-meta" id="fileMeta">아직 고른 파일이 없습니다.</p>
+    </div>
+  </section>
+
+  <!-- 2. 프리셋 -->
+  <section class="card" aria-labelledby="h-preset">
+    <span class="step">2단계</span>
+    <h2 id="h-preset">프리셋으로 한 번에 맞추기</h2>
+    <p class="desc">마음에 드는 소리를 먼저 고르면 아래 세부 설정이 한꺼번에 바뀝니다. 그다음 원하는 값만 손봐도 돼요.</p>
+    <div class="preset-grid" role="group" aria-label="보컬 프리셋">
+      <button type="button" class="preset" data-preset="natural" aria-pressed="false">
+        자연스러운 보컬
+        <span class="sub">강도 70퍼센트 · 리튠 150밀리초 · 휴머나이즈 60퍼센트</span>
+      </button>
+      <button type="button" class="preset" data-preset="pop" aria-pressed="false">
+        아이돌·팝
+        <span class="sub">강도 90퍼센트 · 리튠 40밀리초 · 3도 화음 살짝</span>
+      </button>
+      <button type="button" class="preset" data-preset="trap" aria-pressed="false">
+        티페인·하드 튜닝
+        <span class="sub">강도 100퍼센트 · 리튠 0밀리초 · 기계음</span>
+      </button>
+      <button type="button" class="preset" data-preset="chorus" aria-pressed="false">
+        풍성한 화음 코러스
+        <span class="sub">3도·5도·옥타브 화음 · 리버브 40퍼센트</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. 음정 -->
+  <section class="card" aria-labelledby="h-pitch">
+    <span class="step">3단계</span>
+    <h2 id="h-pitch">음정 보정 설정</h2>
+    <p class="desc">어떤 음계로 맞출지, 얼마나 세게 붙일지 정합니다.</p>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="label" for="keySelect">기준 음(조)</label>
+        <select id="keySelect" aria-describedby="keyHelp">
+          <option value="0" selected>C — 다장조</option>
+          <option value="1">C# / Db</option>
+          <option value="2">D — 라장조</option>
+          <option value="3">D# / Eb</option>
+          <option value="4">E — 마장조</option>
+          <option value="5">F — 바장조</option>
+          <option value="6">F# / Gb</option>
+          <option value="7">G — 사장조</option>
+          <option value="8">G# / Ab</option>
+          <option value="9">A — 가장조</option>
+          <option value="10">A# / Bb</option>
+          <option value="11">B — 나장조</option>
+        </select>
+        <p class="help" id="keyHelp">노래의 기준 음이에요. 기본값은 다장조(C)입니다.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="scaleSelect">음계</label>
+        <select id="scaleSelect" aria-describedby="scaleHelp">
+          <option value="major" selected>장조 — 도레미파솔라시도</option>
+          <option value="minor">자연단조 — 도레미파솔라시b도</option>
+          <option value="chromatic">반음계 — 12음 모두</option>
+        </select>
+        <p class="help" id="scaleHelp">반음계를 고르면 가장 가까운 반음으로만 붙입니다.</p>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="strengthRange">보정 강도</label>
+      <div class="range-row">
+        <input type="range" id="strengthRange" min="0" max="100" step="5" value="85" aria-describedby="strengthHelp">
+        <span class="range-out" id="strengthOut">85퍼센트</span>
+      </div>
+      <p class="help" id="strengthHelp">100퍼센트면 목표 음정에 딱 붙고, 낮추면 원래 음정을 조금 남겨 자연스러워요.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="octaveSelect">옥타브 이동</label>
+      <select id="octaveSelect" aria-describedby="octaveHelp">
+        <option value="-1">한 옥타브 낮게</option>
+        <option value="0" selected>그대로</option>
+        <option value="1">한 옥타브 높게</option>
+      </select>
+      <p class="help" id="octaveHelp">보정이 끝난 목소리 전체를 한 옥타브 올리거나 내립니다.</p>
+    </div>
+  </section>
+
+  <!-- 4. 보컬 디테일 -->
+  <section class="card" aria-labelledby="h-detail">
+    <span class="step">4단계</span>
+    <h2 id="h-detail">보컬 디테일</h2>
+    <p class="desc">유료 오토튠 앱에서 조절하는 소리의 결을 여기서 맞춥니다.</p>
+
+    <div class="field">
+      <label class="label" for="retuneRange">리튠 속도</label>
+      <div class="range-row">
+        <input type="range" id="retuneRange" min="0" max="400" step="5" value="30" aria-describedby="retuneHelp">
+        <span class="range-out" id="retuneOut">30밀리초</span>
+      </div>
+      <p class="help" id="retuneHelp">0밀리초면 즉시 붙어서 티페인 같은 기계음, 값이 클수록 목소리가 미끄러지듯 자연스럽게 따라갑니다.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="humanizeRange">휴머나이즈</label>
+      <div class="range-row">
+        <input type="range" id="humanizeRange" min="0" max="100" step="5" value="30" aria-describedby="humanizeHelp">
+        <span class="range-out" id="humanizeOut">30퍼센트</span>
+      </div>
+      <p class="help" id="humanizeHelp">길게 끄는 음에서 보정을 살짝 풀어 숨결과 떨림을 남깁니다. 0이면 끝까지 또박또박 붙여요.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="label" for="formantRange">포먼트 유지 <span class="tag">음색</span></label>
+        <div class="range-row">
+          <input type="range" id="formantRange" min="0" max="100" step="5" value="70" aria-describedby="formantHelp">
+          <span class="range-out" id="formantOut">70퍼센트</span>
+        </div>
+        <p class="help" id="formantHelp">높이면 원래 목소리 굵기를 지키고, 낮추면 음정을 따라가며 다람쥐 같은 소리가 됩니다.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="formantShiftRange">포먼트 시프트</label>
+        <div class="range-row">
+          <input type="range" id="formantShiftRange" min="-12" max="12" step="1" value="0" aria-describedby="formantShiftHelp">
+          <span class="range-out" id="formantShiftOut">0반음</span>
+        </div>
+        <p class="help" id="formantShiftHelp">음정은 그대로 두고 목소리만 굵게(왼쪽) 또는 얇게(오른쪽) 바꿉니다.</p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="label" for="vibDepthRange">비브라토 깊이</label>
+        <div class="range-row">
+          <input type="range" id="vibDepthRange" min="0" max="100" step="5" value="0" aria-describedby="vibHelp">
+          <span class="range-out" id="vibDepthOut">0센트</span>
+        </div>
+        <p class="help" id="vibHelp">지속음에 떨림을 더합니다. 0이면 더하지 않아요.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="vibRateRange">비브라토 속도</label>
+        <div class="range-row">
+          <input type="range" id="vibRateRange" min="3" max="9" step="0.5" value="5.5" aria-describedby="vibRateHelp">
+          <span class="range-out" id="vibRateOut">5.5헤르츠</span>
+        </div>
+        <p class="help" id="vibRateHelp">1초에 몇 번 떨릴지 정합니다. 보통 5에서 6 사이가 자연스러워요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 화음 -->
+  <section class="card" aria-labelledby="h-harmony">
+    <span class="step">5단계</span>
+    <h2 id="h-harmony">화음(코러스) 만들기</h2>
+    <p class="desc">보정된 목소리에 음계 안의 화음을 겹쳐 여러 명이 부르는 것처럼 만듭니다.</p>
+
+    <div class="checkrow">
+      <input type="checkbox" id="harmonyOn" aria-describedby="harmonyOnHelp">
+      <label for="harmonyOn">화음 켜기
+        <span class="sub" id="harmonyOnHelp">끄면 보정된 목소리 한 줄만 나옵니다.</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label class="label" for="harmonyMixRange">화음 크기</label>
+      <div class="range-row">
+        <input type="range" id="harmonyMixRange" min="0" max="100" step="5" value="35" aria-describedby="harmonyMixHelp">
+        <span class="range-out" id="harmonyMixOut">35퍼센트</span>
+      </div>
+      <p class="help" id="harmonyMixHelp">원래 목소리 대비 화음의 음량입니다.</p>
+    </div>
+
+    <fieldset style="margin:0 0 20px; padding:0; border:0;">
+      <legend class="label">화음 종류</legend>
+      <div class="checkrow">
+        <input type="checkbox" id="hThird" checked>
+        <label for="hThird">3도 위 화음 <span class="sub">음계의 3도 위 음을 겹칩니다.</span></label>
+      </div>
+      <div class="checkrow">
+        <input type="checkbox" id="hFifth">
+        <label for="hFifth">5도 위 화음 <span class="sub">음계의 5도 위 음을 겹칩니다.</span></label>
+      </div>
+      <div class="checkrow">
+        <input type="checkbox" id="hOctDown">
+        <label for="hOctDown">한 옥타브 아래 <span class="sub">낮은 남자 목소리 같은 두께를 더합니다.</span></label>
+      </div>
+      <div class="checkrow">
+        <input type="checkbox" id="hOctUp">
+        <label for="hOctUp">한 옥타브 위 <span class="sub">높은 더블링을 더합니다.</span></label>
+      </div>
+    </fieldset>
+
+    <div class="checkrow">
+      <input type="checkbox" id="chordOn" aria-describedby="chordOnHelp">
+      <label for="chordOn">코드 진행에 맞추기
+        <span class="sub" id="chordOnHelp">마디마다 코드를 정해 그 코드 음으로만 보정합니다. C–G–Am–F 같은 진행을 그대로 따라가요.</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label class="label" for="chordPreset">코드 진행</label>
+      <select id="chordPreset" aria-describedby="chordPresetHelp"></select>
+      <p class="help" id="chordPresetHelp">4분의 4박자 기준으로 코드 하나가 한 마디씩 이어집니다.</p>
+      <p class="chord-preview" id="chordPreview" aria-live="polite">C – G – Am – F</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="bpmInput">곡 빠르기(분당 박자)</label>
+      <input type="number" id="bpmInput" min="40" max="240" step="1" value="120" inputmode="numeric" aria-describedby="bpmHelp">
+      <p class="help" id="bpmHelp">노래의 빠르기를 넣으면 마디 위치가 맞아떨어집니다. 보통 90에서 140 사이입니다.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="chordStartInput">첫 코드 시작 시각(초)</label>
+      <input type="number" id="chordStartInput" min="0" max="120" step="0.5" value="0" inputmode="decimal" aria-describedby="chordStartHelp">
+      <p class="help" id="chordStartHelp">노래 앞에 긴 전주가 있으면 그 끝나는 시각을 넣어 주세요. 0이면 처음부터 코드가 시작합니다.</p>
+    </div>
+  </section>
+
+  <!-- 6. 스튜디오 효과 -->
+  <section class="card" aria-labelledby="h-fx">
+    <span class="step">6단계</span>
+    <h2 id="h-fx">스튜디오 체인</h2>
+    <p class="desc">녹음에 남은 잡음을 줄이고, 음량을 고르게 하고, 공간감을 더합니다.</p>
+
+    <div class="checkrow">
+      <input type="checkbox" id="gateOn" checked aria-describedby="gateHelp">
+      <label for="gateOn">노이즈 게이트
+        <span class="sub" id="gateHelp">숨소리와 배경 잡음을 지웁니다.</span>
+      </label>
+    </div>
+    <div class="field">
+      <label class="label" for="gateRange">게이트 기준</label>
+      <div class="range-row">
+        <input type="range" id="gateRange" min="-70" max="-30" step="1" value="-55" aria-describedby="gateRangeHelp">
+        <span class="range-out" id="gateOut">-55데시벨</span>
+      </div>
+      <p class="help" id="gateRangeHelp">이 음량보다 작은 소리를 지웁니다. 오른쪽으로 갈수록 더 많이 지워요.</p>
+    </div>
+
+    <div class="checkrow">
+      <input type="checkbox" id="compOn" checked aria-describedby="compHelp">
+      <label for="compOn">컴프레서
+        <span class="sub" id="compHelp">큰 소리는 줄이고 작은 소리는 올려 음량을 고르게 만듭니다.</span>
+      </label>
+    </div>
+    <div class="field">
+      <label class="label" for="compRange">컴프레서 세기</label>
+      <div class="range-row">
+        <input type="range" id="compRange" min="0" max="100" step="5" value="35" aria-describedby="compRangeHelp">
+        <span class="range-out" id="compOut">35퍼센트</span>
+      </div>
+      <p class="help" id="compRangeHelp">값이 클수록 음량이 더 평평해집니다.</p>
+    </div>
+
+    <div class="checkrow">
+      <input type="checkbox" id="reverbOn" aria-describedby="reverbHelp">
+      <label for="reverbOn">리버브
+        <span class="sub" id="reverbHelp">노래방이나 공연장처럼 공간 울림을 더합니다.</span>
+      </label>
+    </div>
+    <div class="field">
+      <label class="label" for="reverbRange">리버브 양</label>
+      <div class="range-row">
+        <input type="range" id="reverbRange" min="0" max="100" step="5" value="15" aria-describedby="reverbRangeHelp">
+        <span class="range-out" id="reverbOut">15퍼센트</span>
+      </div>
+      <p class="help" id="reverbRangeHelp">값이 클수록 울림이 길고 넓어집니다.</p>
+    </div>
+  </section>
+
+  <!-- 7. 실행 -->
+  <section class="card" aria-labelledby="h-run">
+    <span class="step">7단계</span>
+    <h2 id="h-run">보정 시작</h2>
+    <p class="desc">설정이 끝났으면 아래 버튼을 누르세요. 파일 길이에 따라 몇 초에서 1분 정도 걸립니다.</p>
+    <button type="button" class="btn btn-primary" id="startBtn">음정 보정 시작하기</button>
+    <div style="margin-top:16px;">
+      <progress id="progress" max="100" value="0" aria-label="보정 진행률">0퍼센트</progress>
+      <p class="progress-text" id="progressText">아직 시작하지 않았습니다.</p>
+    </div>
+  </section>
+
+  <!-- 8. 결과 -->
+  <section class="card" aria-labelledby="h-result">
+    <span class="step">8단계</span>
+    <h2 id="h-result">결과 듣고 저장하기</h2>
+    <p class="desc" id="resultDesc">보정이 끝나면 여기에서 바로 들어 보고 WAV 파일로 저장할 수 있어요.</p>
+
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button type="button" class="btn" id="playBtn" aria-pressed="false" disabled>보정 결과 재생</button>
+      <a class="btn" id="downloadLink" href="#" download="autotune-result.wav" aria-disabled="true" style="pointer-events:none; opacity:0.45;">WAV 파일로 저장</a>
+    </div>
+
+    <audio id="audioPlayer" controls preload="metadata" aria-label="보정 결과 재생기, 구간 이동 가능" class="hidden"></audio>
+
+    <div class="field">
+      <label class="label" for="summaryBox">보정 요약 <span class="tag">스크린리더용</span></label>
+      <textarea id="summaryBox" readonly aria-describedby="summaryHelp">아직 보정 결과가 없습니다. 위에서 보정을 시작하면 검출된 음계와 음표 흐름, 보정량을 여기에 적어 드립니다.</textarea>
+      <p class="help" id="summaryHelp">음표 이름과 길이, 평균 보정량이 적혀 있습니다. 필요하면 복사해서 다른 곳에 붙여 넣으세요.</p>
+      <div class="btn-row" style="margin-top:12px;">
+        <button type="button" class="btn btn-ghost" id="copyBtn" disabled>요약 복사</button>
+        <button type="button" class="btn btn-ghost" id="againBtn" disabled>같은 파일 다시 보정</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">스피릿 유니버스 · <a href="./index.html">🏠 허브로 돌아가기</a><br>모든 처리는 이 기기 안에서만 이루어지고, 파일은 어디로도 전송되지 않습니다.</p>
+</main>
+
+<script>
+/* ============================================================
+   오토튠 코어 (DSP)
+   - 화면과 무관한 순수 계산만 모아 둡니다.
+   - 음정 검출: 정규화 자기상관(FFT) 기반, 프레임마다 기본 주파수 F0
+   - 피치 시프팅: 위상 보코더(STFT)로 길이는 그대로, 음정만 이동
+   - 화음: 같은 STFT 프레임에서 여러 비율을 동시에 그려 한 번에 합성
+   ============================================================ */
+var ATCore = (function () {
+  'use strict';
+
+  var TWO_PI = Math.PI * 2;
+  var NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  var MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  var MINOR = [0, 2, 3, 5, 7, 8, 10];
+  var CHROMATIC = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  var PROGRESSIONS = [
+    { id: 'I-V-vi-IV', name: 'I–V–vi–IV (C–G–Am–F 형)', chords: [[0, 'maj'], [7, 'maj'], [9, 'min'], [5, 'maj']] },
+    { id: 'I-vi-IV-V', name: 'I–vi–IV–V (C–Am–F–G 형)', chords: [[0, 'maj'], [9, 'min'], [5, 'maj'], [7, 'maj']] },
+    { id: 'vi-IV-I-V', name: 'vi–IV–I–V (Am–F–C–G 형)', chords: [[9, 'min'], [5, 'maj'], [0, 'maj'], [7, 'maj']] },
+    { id: 'I-IV-V-I', name: 'I–IV–V–I (C–F–G–C 형)', chords: [[0, 'maj'], [5, 'maj'], [7, 'maj'], [0, 'maj']] },
+    { id: 'ii-V-I-vi', name: 'ii–V–I–vi (Dm–G–C–Am 형)', chords: [[2, 'min'], [7, 'maj'], [0, 'maj'], [9, 'min']] },
+    { id: 'I-iii-IV-V', name: 'I–iii–IV–V (C–Em–F–G 형)', chords: [[0, 'maj'], [4, 'min'], [5, 'maj'], [7, 'maj']] },
+    { id: 'i-VI-III-VII', name: 'i–VI–III–VII (Am–F–C–G 단조풍)', chords: [[0, 'min'], [8, 'maj'], [3, 'maj'], [10, 'maj']] },
+    { id: 'I-V-IV-V', name: 'I–V–IV–V (C–G–F–G 형)', chords: [[0, 'maj'], [7, 'maj'], [5, 'maj'], [7, 'maj']] }
+  ];
+
+  function defaults() {
+    return {
+      keyRoot: 0,
+      scale: 'major',
+      strength: 0.85,
+      octave: 0,
+      retuneMs: 30,
+      humanize: 0.3,
+      formantPreserve: 0.7,
+      formantShift: 0,
+      vibratoDepth: 0,
+      vibratoRate: 5.5,
+      harmony: { on: false, mix: 0.35, third: true, fifth: false, octDown: false, octUp: false },
+      chords: { on: false, preset: 'I-V-vi-IV', bpm: 120, start: 0 },
+      gate: { on: true, threshold: -55 },
+      comp: { on: true, amount: 0.35 },
+      reverb: { on: false, mix: 0.15 }
+    };
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function num(v, d) { var x = Number(v); return isFinite(x) ? x : d; }
+
+  function normalizeSettings(input) {
+    var d = defaults();
+    var s = input || {};
+    var h = s.harmony || {}, c = s.chords || {}, g = s.gate || {}, cp = s.comp || {}, r = s.reverb || {};
+    var scale = (s.scale === 'minor' || s.scale === 'chromatic') ? s.scale : 'major';
+    return {
+      keyRoot: Math.round(clamp(num(s.keyRoot, d.keyRoot), 0, 11)),
+      scale: scale,
+      strength: clamp(num(s.strength, d.strength), 0, 1),
+      octave: clamp(Math.round(num(s.octave, d.octave)), -1, 1),
+      retuneMs: clamp(num(s.retuneMs, d.retuneMs), 0, 1000),
+      humanize: clamp(num(s.humanize, d.humanize), 0, 1),
+      formantPreserve: clamp(num(s.formantPreserve, d.formantPreserve), 0, 1),
+      formantShift: clamp(num(s.formantShift, d.formantShift), -24, 24),
+      vibratoDepth: clamp(num(s.vibratoDepth, d.vibratoDepth), 0, 200),
+      vibratoRate: clamp(num(s.vibratoRate, d.vibratoRate), 1, 12),
+      harmony: {
+        on: !!h.on,
+        mix: clamp(num(h.mix, d.harmony.mix), 0, 1),
+        third: h.third !== undefined ? !!h.third : d.harmony.third,
+        fifth: h.fifth !== undefined ? !!h.fifth : d.harmony.fifth,
+        octDown: h.octDown !== undefined ? !!h.octDown : d.harmony.octDown,
+        octUp: h.octUp !== undefined ? !!h.octUp : d.harmony.octUp
+      },
+      chords: {
+        on: !!c.on,
+        preset: getProgression(c.preset).id,
+        bpm: clamp(num(c.bpm, d.chords.bpm), 40, 240),
+        start: clamp(num(c.start, 0), 0, 300)
+      },
+      gate: { on: !!g.on, threshold: clamp(num(g.threshold, d.gate.threshold), -70, -20) },
+      comp: { on: !!cp.on, amount: clamp(num(cp.amount, d.comp.amount), 0, 1) },
+      reverb: { on: !!r.on, mix: clamp(num(r.mix, d.reverb.mix), 0, 1) }
+    };
+  }
+
+  function getProgression(id) {
+    for (var i = 0; i < PROGRESSIONS.length; i++) if (PROGRESSIONS[i].id === id) return PROGRESSIONS[i];
+    return PROGRESSIONS[0];
+  }
+
+  var PRESETS = {
+    natural: {
+      strength: 0.7, retuneMs: 150, humanize: 0.6, formantPreserve: 0.85, formantShift: 0, vibratoDepth: 0,
+      harmony: { on: false, mix: 0.3, third: true, fifth: false, octDown: false, octUp: false },
+      chords: { on: false },
+      gate: { on: true, threshold: -58 }, comp: { on: true, amount: 0.2 }, reverb: { on: true, mix: 0.12 }
+    },
+    pop: {
+      strength: 0.9, retuneMs: 40, humanize: 0.25, formantPreserve: 0.6, formantShift: 0, vibratoDepth: 0,
+      harmony: { on: true, mix: 0.22, third: true, fifth: false, octDown: false, octUp: false },
+      chords: { on: false },
+      gate: { on: true, threshold: -56 }, comp: { on: true, amount: 0.4 }, reverb: { on: true, mix: 0.22 }
+    },
+    trap: {
+      strength: 1, retuneMs: 0, humanize: 0, formantPreserve: 0.15, formantShift: 0, vibratoDepth: 0,
+      harmony: { on: false, mix: 0.3, third: true, fifth: false, octDown: false, octUp: false },
+      chords: { on: false },
+      gate: { on: true, threshold: -52 }, comp: { on: true, amount: 0.5 }, reverb: { on: true, mix: 0.12 }
+    },
+    chorus: {
+      strength: 0.85, retuneMs: 60, humanize: 0.2, formantPreserve: 0.55, formantShift: 0, vibratoDepth: 0,
+      harmony: { on: true, mix: 0.45, third: true, fifth: true, octDown: true, octUp: false },
+      chords: { on: false },
+      gate: { on: true, threshold: -58 }, comp: { on: true, amount: 0.35 }, reverb: { on: true, mix: 0.4 }
+    }
+  };
+
+  /* ---------- 기본 도구 ---------- */
+
+  function hann(n) {
+    var w = new Float64Array(n);
+    for (var i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(TWO_PI * i / n);
+    return w;
+  }
+
+  /* 삼각함수 표 (속도용) — 위상 보코더 안쪽 루프에서 씁니다. */
+  var SIN_N = 8192;
+  var SIN_TAB = (function () {
+    var t = new Float32Array(SIN_N + 1);
+    for (var i = 0; i <= SIN_N; i++) t[i] = Math.sin(TWO_PI * i / SIN_N);
+    return t;
+  })();
+  var SIN_SCALE = SIN_N / TWO_PI;
+  function fastSin(x) {
+    var p = x * SIN_SCALE;
+    p -= Math.floor(p / SIN_N) * SIN_N;
+    var i = p | 0;
+    var f = p - i;
+    var a = SIN_TAB[i], b = SIN_TAB[i + 1];
+    return a + (b - a) * f;
+  }
+  function fastCos(x) { return fastSin(x + 1.5707963267948966); }
+
+  function makeFFT(n) {
+    var levels = Math.round(Math.log(n) / Math.LN2);
+    var cosT = new Float64Array(n / 2), sinT = new Float64Array(n / 2);
+    for (var i = 0; i < n / 2; i++) { cosT[i] = Math.cos(TWO_PI * i / n); sinT[i] = Math.sin(TWO_PI * i / n); }
+    var rev = new Uint32Array(n);
+    for (var j = 0; j < n; j++) {
+      var x = j, r = 0;
+      for (var b = 0; b < levels; b++) { r = (r << 1) | (x & 1); x >>= 1; }
+      rev[j] = r;
+    }
+    return function fft(re, im, inverse) {
+      for (var a = 0; a < n; a++) {
+        var bb = rev[a];
+        if (bb > a) {
+          var t = re[a]; re[a] = re[bb]; re[bb] = t;
+          t = im[a]; im[a] = im[bb]; im[bb] = t;
+        }
+      }
+      for (var size = 2; size <= n; size <<= 1) {
+        var half = size >> 1, step = n / size;
+        for (var start = 0; start < n; start += size) {
+          for (var q = 0, kk = 0; q < half; q++, kk += step) {
+            var c = cosT[kk], s = inverse ? sinT[kk] : -sinT[kk];
+            var p = start + q, p2 = p + half;
+            var tr = re[p2] * c - im[p2] * s;
+            var ti = re[p2] * s + im[p2] * c;
+            re[p2] = re[p] - tr; im[p2] = im[p] - ti;
+            re[p] += tr; im[p] += ti;
+          }
+        }
+      }
+      if (inverse) {
+        for (var z = 0; z < n; z++) { re[z] /= n; im[z] /= n; }
+      }
+    };
+  }
+
+  function mixdown(channels) {
+    var n = channels[0].length;
+    if (channels.length === 1) return channels[0];
+    var out = new Float32Array(n);
+    for (var c = 0; c < channels.length; c++) {
+      var ch = channels[c];
+      for (var i = 0; i < n; i++) out[i] += ch[i];
+    }
+    var g = 1 / channels.length;
+    for (var k = 0; k < n; k++) out[k] *= g;
+    return out;
+  }
+
+  function freqToMidi(f) { return 69 + 12 * (Math.log(f / 440) / Math.LN2); }
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function midiToName(m) {
+    var r = Math.round(m);
+    var oct = Math.floor(r / 12) - 1;
+    return NOTE_NAMES[((r % 12) + 12) % 12] + oct;
+  }
+  function wrapSemis(d) { d = ((d % 12) + 12) % 12; if (d >= 6) d -= 12; return d; }
+  function mod12(v) { return ((v % 12) + 12) % 12; }
+
+  function scalePcs(root, scale) {
+    var base = scale === 'minor' ? MINOR : (scale === 'chromatic' ? CHROMATIC : MAJOR);
+    var out = [];
+    for (var i = 0; i < base.length; i++) out.push(mod12(base[i] + root));
+    return out;
+  }
+
+  /* 음계 안에서 몇 칸 위 음까지의 반음 간격 */
+  function diatonicInterval(pcs, pcNow, steps) {
+    var len = pcs.length;
+    if (len < 2) return steps * 4;
+    var idx = 0, best = 99;
+    for (var i = 0; i < len; i++) {
+      var d = Math.abs(wrapSemis(pcs[i] - pcNow));
+      if (d < best) { best = d; idx = i; }
+    }
+    var target = pcs[(idx + steps) % len];
+    var semis = mod12(target - pcs[idx]);
+    if (semis === 0) semis = 12;
+    return semis;
+  }
+
+  /* ---------- 음정 검출 ---------- */
+
+  function makeTick() {
+    return function tick() { return new Promise(function (res) { setTimeout(res, 0); }); }
+  }
+
+  async function detectPitch(x, sr, opts) {
+    opts = opts || {};
+    var frameSize = opts.frameSize || 2048;
+    var hop = opts.hop || 512;
+    var fftSize = opts.fftSize || 4096;
+    var minF0 = opts.minF0 || 65;
+    var maxF0 = opts.maxF0 || 1050;
+    var onProgress = opts.onProgress || function () {};
+    var minLag = Math.max(2, Math.floor(sr / maxF0));
+    var maxLag = Math.min(frameSize - 2, Math.ceil(sr / minF0));
+    var fft = makeFFT(fftSize);
+    var re = new Float64Array(fftSize), im = new Float64Array(fftSize);
+    var buf = new Float64Array(frameSize);
+    var energy = new Float64Array(frameSize + 1);
+    var cm = new Float64Array(maxLag + 2);
+    var numFrames = Math.max(0, Math.floor((x.length - frameSize) / hop) + 1);
+    var f0 = new Float32Array(numFrames), conf = new Float32Array(numFrames), rms = new Float32Array(numFrames);
+    var chunk = 220;
+
+    for (var m = 0; m < numFrames; m++) {
+      var base = m * hop;
+      var mean = 0, i;
+      for (i = 0; i < frameSize; i++) mean += x[base + i];
+      mean /= frameSize;
+      var e0 = 0;
+      for (i = 0; i < frameSize; i++) {
+        var v = x[base + i] - mean;
+        buf[i] = v; re[i] = v; im[i] = 0; e0 += v * v;
+      }
+      for (i = frameSize; i < fftSize; i++) { re[i] = 0; im[i] = 0; }
+      rms[m] = Math.sqrt(e0 / frameSize);
+      if (e0 < 1e-7) { f0[m] = 0; conf[m] = 0; }
+      else {
+        energy[0] = 0;
+        for (i = 0; i < frameSize; i++) energy[i + 1] = energy[i] + buf[i] * buf[i];
+        fft(re, im, false);
+        for (i = 0; i < fftSize; i++) {
+          var p = re[i] * re[i] + im[i] * im[i];
+          re[i] = p; im[i] = 0;
+        }
+        fft(re, im, true);
+        // YIN 누적 평균 정규화 차이 함수 (자기상관으로 계산)
+        var running = 0;
+        cm[0] = 1;
+        for (var tau = 1; tau <= maxLag; tau++) {
+          var e1 = energy[frameSize - tau];
+          var e2 = energy[frameSize] - energy[tau];
+          var d = e1 + e2 - 2 * re[tau];
+          if (d < 0) d = 0;
+          running += d;
+          cm[tau] = running > 0 ? (d * tau / running) : 1;
+        }
+        var chosen = -1;
+        for (var L = minLag; L <= maxLag; L++) {
+          if (cm[L] < 0.16) {
+            while (L + 1 <= maxLag && cm[L + 1] < cm[L]) L++;
+            chosen = L;
+            break;
+          }
+        }
+        var bestVal = 1;
+        if (chosen < 0) {
+          for (var L3 = minLag; L3 <= maxLag; L3++) {
+            if (cm[L3] < bestVal) { bestVal = cm[L3]; chosen = L3; }
+          }
+        }
+        if (chosen <= 0) { f0[m] = 0; conf[m] = 0; }
+        else {
+          var y0 = cm[chosen - 1], y1 = cm[chosen], y2 = cm[chosen + 1];
+          var den = y0 - 2 * y1 + y2;
+          var delta = den !== 0 ? 0.5 * (y0 - y2) / den : 0;
+          delta = clamp(delta, -0.5, 0.5);
+          f0[m] = sr / (chosen + delta);
+          conf[m] = clamp(1 - y1, 0, 1);
+        }
+      }
+      if (m % chunk === chunk - 1 && onProgress) {
+        onProgress((m + 1) / numFrames);
+        await makeTick()();
+      }
+    }
+    if (onProgress) onProgress(1);
+    return { f0: f0, conf: conf, rms: rms, hop: hop, frameSize: frameSize, numFrames: numFrames };
+  }
+
+  /* ---------- 음정 계획 ---------- */
+
+  function maskFromPcs(pcs) {
+    var mask = 0;
+    for (var i = 0; i < pcs.length; i++) mask |= (1 << mod12(pcs[i]));
+    return mask;
+  }
+  function pcsFromMask(mask) {
+    var out = [];
+    for (var pc = 0; pc < 12; pc++) if (mask & (1 << pc)) out.push(pc);
+    return out;
+  }
+
+  function buildChordMasks(numFrames, hopTime, s) {
+    var masks = new Int32Array(numFrames);
+    var scaleMask = maskFromPcs(scalePcs(s.keyRoot, s.scale));
+    if (!s.chords.on) {
+      masks.fill(scaleMask);
+      return masks;
+    }
+    var prog = getProgression(s.chords.preset);
+    var barDur = 240 / s.chords.bpm;
+    for (var m = 0; m < numFrames; m++) {
+      var tsec = m * hopTime - (s.chords.start || 0);
+      var bar = tsec <= 0 ? 0 : Math.floor(tsec / barDur);
+      var ch = prog.chords[bar % prog.chords.length];
+      var root = mod12(s.keyRoot + ch[0]);
+      var iv = ch[1] === 'min' ? [0, 3, 7] : (ch[1] === 'dim' ? [0, 3, 6] : [0, 4, 7]);
+      var pcs = [];
+      for (var i = 0; i < iv.length; i++) pcs.push(mod12(root + iv[i]));
+      masks[m] = maskFromPcs(pcs);
+    }
+    return masks;
+  }
+
+  function chordLabels(keyRoot, id) {
+    var prog = getProgression(id);
+    var out = [];
+    for (var i = 0; i < prog.chords.length; i++) {
+      var ch = prog.chords[i];
+      out.push(NOTE_NAMES[mod12(keyRoot + ch[0])] + (ch[1] === 'min' ? 'm' : (ch[1] === 'dim' ? 'dim' : '')));
+    }
+    return out;
+  }
+
+  /* 검출된 음정 -> 목표 음정(센트 단위 보정량) 계산 */
+  function planPitch(track, sr, s) {
+    var n = track.numFrames;
+    var hopTime = track.hop / sr;
+    var masks = buildChordMasks(n, hopTime, s);
+    var detMidi = new Float64Array(n);
+    var correctedMidi = new Float64Array(n);
+    var voiced = new Uint8Array(n);
+    var confidence = new Float32Array(n);
+    var f0 = new Float64Array(n);
+    var i, m;
+
+    for (m = 0; m < n; m++) {
+      confidence[m] = track.conf[m];
+      voiced[m] = (track.conf[m] >= 0.42 && track.f0[m] > 40 && track.f0[m] < 2000) ? 1 : 0;
+    }
+    // 3프레임 중앙값으로 튀는 값을 눌러 줍니다.
+    var sorted = [0, 0, 0];
+    for (m = 0; m < n; m++) {
+      var cnt = 0;
+      for (var j = Math.max(0, m - 1); j <= Math.min(n - 1, m + 1); j++) {
+        if (voiced[j]) sorted[cnt++] = track.f0[j];
+      }
+      if (cnt === 0) { f0[m] = 0; continue; }
+      for (var a = 0; a < cnt; a++) for (var b = a + 1; b < cnt; b++) if (sorted[b] < sorted[a]) { var t = sorted[a]; sorted[a] = sorted[b]; sorted[b] = t; }
+      f0[m] = sorted[cnt >> 1];
+    }
+    // 짧은 무성 구간(3프레임 이하)은 앞뒤로 이어 줍니다.
+    for (m = 0; m < n; m++) {
+      if (voiced[m]) continue;
+      var start = m;
+      while (m < n && !voiced[m]) m++;
+      var end = m; // [start, end)
+      if (start > 0 && end < n && (end - start) <= 3) {
+        var prev = f0[start - 1], next = f0[end] || prev;
+        for (var q = start; q < end; q++) {
+          var frac = (q - start + 1) / (end - start + 1);
+          f0[q] = prev + (next - prev) * frac;
+          voiced[q] = 1;
+        }
+      }
+    }
+
+    var pcs = scalePcs(s.keyRoot, s.scale);
+    var scaleLen = pcs.length;
+    var strength = s.strength;
+
+    // 음표 길이를 알아야 휴머나이즈를 넣을 수 있습니다.
+    var noteStart = new Int32Array(n);
+    var noteLenFrames = new Int32Array(n);
+    var curStart = -1, curPc = -1;
+    for (m = 0; m < n; m++) {
+      if (!voiced[m]) { curStart = -1; noteLenFrames[m] = 0; continue; }
+      var mid = freqToMidi(f0[m]);
+      var pc = Math.round(mid) % 12;
+      if (curStart < 0 || pc !== curPc) { curStart = m; curPc = pc; }
+      noteStart[m] = curStart;
+    }
+    for (m = 0; m < n; m++) {
+      if (!voiced[m]) continue;
+      var st2 = noteStart[m];
+      var e = m;
+      while (e + 1 < n && voiced[e + 1] && noteStart[e + 1] === st2) e++;
+      for (var r2 = st2; r2 <= e; r2++) noteLenFrames[r2] = e - st2 + 1;
+      m = e;
+    }
+
+    var targetCents = new Float64Array(n);
+    var detMidiArr = detMidi;
+    for (m = 0; m < n; m++) {
+      if (!voiced[m]) { targetCents[m] = 0; continue; }
+      var dm = freqToMidi(f0[m]);
+      detMidiArr[m] = dm;
+      var pcF = mod12(dm);
+      var mask = masks[m];
+      var bestPc = 0, bestD = 99;
+      for (var pc2 = 0; pc2 < 12; pc2++) {
+        if (!(mask & (1 << pc2))) continue;
+        var dd = wrapSemis(pc2 - dm);
+        if (Math.abs(dd) < Math.abs(bestD)) { bestD = dd; bestPc = pc2; }
+      }
+      if (bestD === 99) bestD = 0;
+      var cents = bestD * 100 * strength;
+      // 2.5반음이 넘게 벗어나면 검출 오류로 보고 건드리지 않습니다.
+      if (Math.abs(bestD) > 2.5) cents = 0;
+      // 긴 음은 휴머나이즈만큼 보정을 풀어 숨결을 남깁니다.
+      var sustained = noteLenFrames[m] * hopTime;
+      if (sustained > 0.35) {
+        var relax = 1 - 0.45 * s.humanize;
+        cents *= relax;
+      } else if (sustained > 0.18) {
+        var ramp = (sustained - 0.18) / 0.17;
+        cents *= 1 - 0.45 * s.humanize * ramp;
+      }
+      targetCents[m] = cents;
+    }
+
+    // 리튠 속도: 목표 보정량을 지수적으로 따라갑니다(0밀리초 = 즉시).
+    var corr = new Float64Array(n);
+    var alpha = s.retuneMs <= 0 ? 1 : 1 - Math.exp(-hopTime * 1000 / s.retuneMs);
+    var prevCorr = 0;
+    for (m = 0; m < n; m++) {
+      prevCorr += (targetCents[m] - prevCorr) * alpha;
+      corr[m] = prevCorr;
+    }
+    // 뒤에서 한 번 더 부드럽게(떨림 방지)
+    var corr2 = new Float64Array(n);
+    for (m = 0; m < n; m++) {
+      var s1 = corr[Math.max(0, m - 1)], s2 = corr[m], s3 = corr[Math.min(n - 1, m + 1)];
+      corr2[m] = (s1 + 2 * s2 + s3) / 4;
+    }
+
+    var ratio = new Float32Array(n);
+    var octRatio = Math.pow(2, s.octave);
+    var vibDepth = s.vibratoDepth;
+    for (m = 0; m < n; m++) {
+      var cents2 = corr2[m];
+      if (vibDepth > 0 && voiced[m]) {
+        var sus = noteLenFrames[m] * hopTime;
+        if (sus > 0.2) {
+          var fade = clamp((sus - 0.2) / 0.15, 0, 1);
+          var tsec = m * hopTime;
+          cents2 += Math.sin(TWO_PI * s.vibratoRate * tsec) * vibDepth * fade * 0.6;
+        }
+      }
+      if (s.humanize > 0 && voiced[m]) {
+        var t2 = m * hopTime;
+        cents2 += (Math.sin(TWO_PI * 0.7 * t2 + 1.3) + 0.5 * Math.sin(TWO_PI * 1.9 * t2 + 0.4)) * s.humanize * 3;
+      }
+      var r = Math.pow(2, (cents2 + 1200 * s.octave) / 1200);
+      ratio[m] = clamp(r, 0.25, 4);
+      correctedMidi[m] = voiced[m] ? (detMidiArr[m] + corr2[m] / 100 + 12 * s.octave) : 0;
+    }
+
+    return {
+      ratio: ratio, detMidi: detMidiArr, correctedMidi: correctedMidi, voiced: voiced,
+      corrCents: corr2, confidence: confidence, masks: masks, octRatio: octRatio,
+      voicingGain: null, harmony: null, pcs: pcs, scaleLen: scaleLen
+    };
+  }
+
+  /* 화음 보이스 비율 만들기 */
+  function buildHarmonyVoices(plan, s) {
+    if (!s.harmony.on) return [];
+    var n = plan.ratio.length;
+    var pcs = plan.pcs;
+    var chromatic = s.scale === 'chromatic';
+    var defs = [];
+    if (s.harmony.third) defs.push({ key: 'third', kind: 'third', level: s.harmony.mix });
+    if (s.harmony.fifth) defs.push({ key: 'fifth', kind: 'fifth', level: s.harmony.mix * 0.9 });
+    if (s.harmony.octDown) defs.push({ key: 'octDown', kind: 'octDown', level: s.harmony.mix * 0.8 });
+    if (s.harmony.octUp) defs.push({ key: 'octUp', kind: 'octUp', level: s.harmony.mix * 0.6 });
+    var voices = [];
+    for (var v = 0; v < defs.length; v++) {
+      var d = defs[v];
+      var ratio = new Float32Array(n);
+      var gain = new Float32Array(n);
+      for (var m = 0; m < n; m++) {
+        var base = plan.ratio[m];
+        if (!plan.voiced[m]) { ratio[m] = base; gain[m] = 0; continue; }
+        var cm = plan.correctedMidi[m];
+        var pc = mod12(cm);
+        var semis;
+        if (d.kind === 'octDown') semis = -12;
+        else if (d.kind === 'octUp') semis = 12;
+        else if (chromatic) semis = d.kind === 'third' ? 3 : 7;
+        else semis = diatonicInterval(pcs, pc, d.kind === 'third' ? 2 : 4);
+        ratio[m] = clamp(base * Math.pow(2, semis / 12), 0.2, 5);
+        gain[m] = 1;
+      }
+      // 무성 구간에서 화음이 툭 끊기지 않게 살짝 다듬습니다.
+      for (var m2 = 0; m2 < n; m2++) {
+        var a2 = gain[Math.max(0, m2 - 1)], b2 = gain[m2], c2 = gain[Math.min(n - 1, m2 + 1)];
+        gain[m2] = (a2 + 2 * b2 + c2) / 4;
+      }
+      voices.push({ ratio: ratio, level: d.level, gain: gain, name: d.key });
+    }
+    return voices;
+  }
+
+  /* ---------- 위상 보코더 ---------- */
+
+  function envAt(env, pos) {
+    if (pos <= 0) return env[0];
+    var last = env.length - 1;
+    if (pos >= last) return env[last];
+    var i0 = pos | 0, fx = pos - i0;
+    return env[i0] + (env[i0 + 1] - env[i0]) * fx;
+  }
+
+  async function renderChannel(x, sr, voices, s, progress) {
+    var N = 2048, Ha = 512, Hs = 512;
+    var nb = N / 2 + 1;
+    var win = hann(N);
+    var fft = makeFFT(N);
+    var tick = makeTick();
+    var frames = Math.floor(x.length / Ha) + 1;
+    var out = new Float32Array(x.length + N);
+    var wsum = new Float32Array(x.length + N);
+    var fr = new Float64Array(N), fi = new Float64Array(N);
+    var synR = new Float64Array(N), synI = new Float64Array(N);
+    var mag = new Float64Array(nb), omega = new Float64Array(nb), phaseIn = new Float64Array(nb), prevPh = new Float64Array(nb);
+    var env = new Float64Array(nb), lm = new Float64Array(nb), pref = new Float64Array(nb + 1);
+    // 1/3 옥타브 밴드로 스펙트럼 포락선을 구합니다 (포먼트 처리용).
+    var bandEdges = [], bandLog = new Float64Array(64);
+    (function () {
+      var kk = 1;
+      while (kk < nb - 1 && bandEdges.length < 60) {
+        var next = Math.round(kk * 1.26);
+        if (next <= kk) next = kk + 1;
+        if (next > nb - 1) next = nb - 1;
+        bandEdges.push([kk, next]);
+        kk = next;
+      }
+    })();
+    var bandCount = bandEdges.length;
+    var bandCenter = new Float64Array(bandCount);
+    for (k = 0; k < bandCount; k++) bandCenter[k] = Math.sqrt(bandEdges[k][0] * Math.max(bandEdges[k][1], bandEdges[k][0] + 1));
+    var envA = new Int16Array(nb), envB = new Int16Array(nb), envF = new Float32Array(nb);
+    (function () {
+      var b = 0;
+      for (var kk = 0; kk < nb; kk++) {
+        while (b + 1 < bandCount && kk >= bandEdges[b][1]) b++;
+        envA[kk] = b;
+        envB[kk] = Math.min(bandCount - 1, b + 1);
+        var c0 = bandCenter[b], c1 = bandCenter[envB[kk]];
+        var t = (c1 > c0) ? (Math.log(kk + 0.5) - Math.log(c0)) / (Math.log(c1) - Math.log(c0)) : 0;
+        if (!isFinite(t)) t = 0;
+        envF[kk] = t < 0 ? 0 : (t > 1 ? 1 : t);
+      }
+    })();
+    var V = voices.length;
+    var acc = [];
+    for (var v0 = 0; v0 < V; v0++) acc.push(new Float64Array(nb));
+    var useFormant = s.formantPreserve > 0.01;
+    var fs2 = Math.pow(2, s.formantShift / 12);
+    var i, k, m, v;
+
+    for (m = 0; m < frames; m++) {
+      var base = m * Ha;
+      for (i = 0; i < N; i++) {
+        var idx = base + i;
+        fr[i] = (idx < x.length ? x[idx] : 0) * win[i];
+        fi[i] = 0;
+      }
+      fft(fr, fi, false);
+      for (k = 0; k < nb; k++) {
+        var re = fr[k], im = fi[k];
+        var mg = Math.sqrt(re * re + im * im);
+        mag[k] = mg;
+        var ph = Math.atan2(im, re);
+        var d = ph - prevPh[k] - TWO_PI * k * Ha / N;
+        d -= TWO_PI * Math.round(d / TWO_PI);
+        omega[k] = TWO_PI * k / N + d / Ha;
+        phaseIn[k] = ph;
+        prevPh[k] = ph;
+      }
+      // 실제 소리가 있는 마지막 빈까지만 계산합니다(빈 부분은 0).
+      var maxK = 8;
+      for (k = nb - 1; k >= 8; k--) {
+        if (mag[k] > 1e-5) { maxK = Math.min(nb - 1, k + 2); break; }
+      }
+      if (useFormant) {
+        var topK = Math.min(nb, maxK + 2);
+        for (k = 0; k < topK; k++) { lm[k] = Math.log(mag[k] + 1e-7); pref[k + 1] = pref[k] + lm[k]; }
+        for (k = topK; k < nb; k++) pref[k + 1] = pref[k];
+        for (var b2 = 0; b2 < bandCount; b2++) {
+          var lo2 = bandEdges[b2][0], hi2 = bandEdges[b2][1];
+          if (hi2 > topK) hi2 = topK;
+          if (lo2 >= hi2) { bandLog[b2] = bandLog[b2 > 0 ? b2 - 1 : 0]; continue; }
+          bandLog[b2] = (pref[hi2] - pref[lo2]) / (hi2 - lo2);
+        }
+        for (k = 0; k < topK; k++) {
+          var a2 = envA[k], b3 = envB[k], f2 = envF[k];
+          env[k] = Math.exp(bandLog[a2] * (1 - f2) + bandLog[b3] * f2);
+        }
+        var lastEnv = topK > 0 ? env[topK - 1] : 1e-6;
+        for (k = topK; k < nb; k++) env[k] = lastEnv;
+      }
+      synR.fill(0); synI.fill(0);
+      for (v = 0; v < V; v++) {
+        var voice = voices[v];
+        var r = voice.ratio[Math.min(m, voice.ratio.length - 1)] || 1;
+        var lvl = voice.level * (voice.gain ? voice.gain[Math.min(m, voice.gain.length - 1)] : 1);
+        var a = acc[v];
+        var eFac = Math.pow(r, 1 - s.formantPreserve) * fs2;
+        var applyFormant = useFormant && v === 0;
+        for (k = 0; k <= maxK; k++) {
+          var src = k / r;
+          var mm, om;
+          if (src >= nb - 1) {
+            mm = 0; om = omega[nb - 1] * r;
+          } else {
+            var i0 = src | 0, fx = src - i0;
+            var m0 = mag[i0], m1 = mag[i0 + 1];
+            mm = m0 + (m1 - m0) * fx;
+            om = (omega[i0] + (omega[i0 + 1] - omega[i0]) * fx) * r;
+          }
+          if (applyFormant && mm > 0) {
+            var se = k / eFac;
+            var sr0 = k / r;
+            var gFac = envAt(env, se) / Math.max(1e-6, envAt(env, sr0));
+            mm *= clamp(gFac, 0.2, 5);
+          }
+          if (m === 0) a[k] = phaseIn[Math.min(nb - 1, Math.round(k / r))];
+          else a[k] += om * Hs;
+          var ang = a[k];
+          synR[k] += mm * lvl * fastCos(ang);
+          synI[k] += mm * lvl * fastSin(ang);
+        }
+      }
+      for (k = 1; k < nb - 1; k++) { synR[N - k] = synR[k]; synI[N - k] = -synI[k]; }
+      synR[nb - 1] = 0; synI[nb - 1] = 0;
+      fft(synR, synI, true);
+      for (i = 0; i < N; i++) {
+        var oi = base + i;
+        if (oi < out.length) {
+          out[oi] += synR[i] * win[i];
+          wsum[oi] += win[i] * win[i];
+        }
+      }
+      if ((m & 127) === 127) {
+        if (progress) progress((m + 1) / frames);
+        await tick();
+      }
+    }
+    var res = new Float32Array(x.length);
+    for (i = 0; i < x.length; i++) {
+      var w = wsum[i];
+      res[i] = w > 1e-4 ? out[i] / w : 0;
+    }
+    if (progress) progress(1);
+    return res;
+  }
+
+  async function renderVoices(channels, sr, voices, s, onProgress) {
+    var outs = [];
+    var tick = makeTick();
+    for (var c = 0; c < channels.length; c++) {
+      var base = c / channels.length;
+      var span = 1 / channels.length;
+      outs.push(await renderChannel(channels[c], sr, voices, s, function (p) {
+        if (onProgress) onProgress(base + p * span);
+      }));
+      await tick();
+    }
+    return outs;
+  }
+
+  /* ---------- 스튜디오 체인 ---------- */
+
+  async function applyFx(channels, sr, s, onProgress) {
+    var n = channels[0].length;
+    var numCh = channels.length;
+    var mono = mixdown(channels);
+    var i, c, v;
+    var tick = makeTick();
+
+    if (s.gate.on) {
+      var th = Math.pow(10, s.gate.threshold / 20);
+      var env = 0, att = Math.exp(-1 / (sr * 0.002)), rel = Math.exp(-1 / (sr * 0.08));
+      var gain = 1, gA = 1 - Math.exp(-1 / (sr * 0.004)), gR = 1 - Math.exp(-1 / (sr * 0.12));
+      for (i = 0; i < n; i++) {
+        var a = Math.abs(mono[i]);
+        env = a > env ? env + (a - env) * (1 - att) : env * rel;
+        var target = env >= th ? 1 : 0;
+        gain += (target - gain) * (target > gain ? gA : gR);
+        for (c = 0; c < numCh; c++) channels[c][i] *= gain;
+        if ((i & 262143) === 262143) await tick();
+      }
+      if (onProgress) onProgress(0.3);
+    }
+
+    if (s.comp.on && s.comp.amount > 0) {
+      var cth = Math.pow(10, -26 / 20);
+      var ratio = 1.5 + 4.5 * s.comp.amount;
+      var makeup = Math.min(3, Math.pow(1 / cth, 1 - 1 / ratio) * 0.55);
+      var env2 = 0, att2 = Math.exp(-1 / (sr * 0.005)), rel2 = Math.exp(-1 / (sr * 0.12));
+      var g2 = 1, gA2 = 1 - Math.exp(-1 / (sr * 0.003)), gR2 = 1 - Math.exp(-1 / (sr * 0.09));
+      for (i = 0; i < n; i++) {
+        var a2 = Math.abs(mono[i]);
+        env2 = a2 > env2 ? env2 + (a2 - env2) * (1 - att2) : env2 * rel2;
+        var over = env2 / cth;
+        var tg = over > 1 ? Math.pow(over, -1 + 1 / ratio) : 1;
+        g2 += (tg - g2) * (tg < g2 ? gA2 : gR2);
+        var gAll = g2 * makeup;
+        for (c = 0; c < numCh; c++) channels[c][i] *= gAll;
+        if ((i & 262143) === 262143) await tick();
+      }
+      if (onProgress) onProgress(0.6);
+    }
+
+    if (s.reverb.on && s.reverb.mix > 0) {
+      var wet = s.reverb.mix;
+      var rt60 = 0.9 + 1.4 * wet;
+      var scale = sr / 44100;
+      for (c = 0; c < numCh; c++) {
+        var offset = c * 23;
+        var combD = [1557, 1617, 1491, 1422, 1277, 1356];
+        var apD = [225, 556];
+        var src = channels[c];
+        var wetBuf = new Float32Array(n);
+        var cb = [], kk;
+        for (kk = 0; kk < combD.length; kk++) {
+          var dl = Math.round((combD[kk] + offset) * scale);
+          cb.push({ buf: new Float32Array(dl), idx: 0, damp: 0 });
+        }
+        var ap = [];
+        for (kk = 0; kk < apD.length; kk++) {
+          var dl2 = Math.round((apD[kk] + offset) * scale);
+          ap.push({ buf: new Float32Array(dl2), idx: 0 });
+        }
+        var dampAmt = 0.35;
+        var combOut = 0;
+        for (i = 0; i < n; i++) {
+          var y = 0;
+          for (kk = 0; kk < cb.length; kk++) {
+            var cbi = cb[kk];
+            combOut = cbi.buf[cbi.idx];
+            cbi.damp = combOut * (1 - dampAmt) + cbi.damp * dampAmt;
+            cbi.buf[cbi.idx] = src[i] + cbi.damp * 0.86;
+            cbi.idx = (cbi.idx + 1) % cbi.buf.length;
+            y += combOut;
+          }
+          y /= cb.length;
+          wetBuf[i] = y;
+        }
+        for (kk = 0; kk < ap.length; kk++) {
+          var api = ap[kk];
+          for (i = 0; i < n; i++) {
+            var bufOut = api.buf[api.idx];
+            var inx = wetBuf[i];
+            api.buf[api.idx] = inx + bufOut * 0.5;
+            wetBuf[i] = bufOut - inx;
+            api.idx = (api.idx + 1) % api.buf.length;
+          }
+        }
+        for (i = 0; i < n; i++) src[i] = src[i] * (1 - wet * 0.4) + wetBuf[i] * wet * 1.2;
+        await tick();
+      }
+      if (onProgress) onProgress(0.9);
+    }
+
+    // 클리핑 방지
+    var peak = 0;
+    for (c = 0; c < numCh; c++) {
+      var ch = channels[c];
+      for (i = 0; i < n; i++) { var av = ch[i] < 0 ? -ch[i] : ch[i]; if (av > peak) peak = av; }
+    }
+    if (peak > 0.99) {
+      var sc = 0.99 / peak;
+      for (c = 0; c < numCh; c++) {
+        var ch2 = channels[c];
+        for (i = 0; i < n; i++) ch2[i] *= sc;
+      }
+    }
+    if (onProgress) onProgress(1);
+    return channels;
+  }
+
+  /* ---------- WAV ---------- */
+
+  function encodeWav(channels, sampleRate) {
+    var numCh = channels.length;
+    var len = channels[0].length;
+    var dataBytes = len * numCh * 2;
+    var ab = new ArrayBuffer(44 + dataBytes);
+    var dv = new DataView(ab);
+    function str(off, s2) { for (var i = 0; i < s2.length; i++) dv.setUint8(off + i, s2.charCodeAt(i)); }
+    str(0, 'RIFF'); dv.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE');
+    str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+    dv.setUint16(22, numCh, true); dv.setUint32(24, sampleRate, true);
+    dv.setUint32(28, sampleRate * numCh * 2, true); dv.setUint16(32, numCh * 2, true); dv.setUint16(34, 16, true);
+    str(36, 'data'); dv.setUint32(40, dataBytes, true);
+    var off = 44;
+    for (var i = 0; i < len; i++) {
+      for (var c = 0; c < numCh; c++) {
+        var v = channels[c][i];
+        v = v > 1 ? 1 : (v < -1 ? -1 : v);
+        dv.setInt16(off, Math.round(v < 0 ? v * 32768 : v * 32767), true);
+        off += 2;
+      }
+    }
+    return new Uint8Array(ab);
+  }
+
+  /* ---------- 요약 ---------- */
+
+  function buildNoteList(plan, hopTime) {
+    var notes = [];
+    var cur = null;
+    var n = plan.correctedMidi.length;
+    for (var m = 0; m < n; m++) {
+      if (!plan.voiced[m]) { if (cur) { cur.end = m * hopTime; notes.push(cur); cur = null; } continue; }
+      var midi = plan.correctedMidi[m];
+      if (!cur) {
+        cur = { start: m * hopTime, end: (m + 1) * hopTime, sum: midi, cnt: 1 };
+      } else if (Math.abs(midi - cur.sum / cur.cnt) < 0.6) {
+        cur.sum += midi; cur.cnt++; cur.end = (m + 1) * hopTime;
+      } else {
+        notes.push(cur);
+        cur = { start: m * hopTime, end: (m + 1) * hopTime, sum: midi, cnt: 1 };
+      }
+    }
+    if (cur) notes.push(cur);
+    var out = [];
+    for (var i = 0; i < notes.length; i++) {
+      var nt = notes[i];
+      var dur = nt.end - nt.start;
+      if (dur < 0.09) continue;
+      out.push({ start: nt.start, dur: dur, midi: nt.sum / nt.cnt });
+    }
+    return out;
+  }
+
+  function summaryText(track, plan, s, meta) {
+    var hopTime = track.hop / meta.sampleRate;
+    var notes = buildNoteList(plan, hopTime);
+    var i;
+    var sumAbs = 0, maxAbs = 0, voicedCount = 0;
+    for (i = 0; i < plan.corrCents.length; i++) {
+      if (!plan.voiced[i]) continue;
+      var a = Math.abs(plan.corrCents[i]);
+      sumAbs += a; voicedCount++;
+      if (a > maxAbs) maxAbs = a;
+    }
+    var avg = voicedCount ? sumAbs / voicedCount : 0;
+    var durMap = {};
+    for (i = 0; i < notes.length; i++) {
+      var pc = mod12(Math.round(notes[i].midi));
+      durMap[pc] = (durMap[pc] || 0) + notes[i].dur;
+    }
+    var pcsSorted = Object.keys(durMap).map(Number).sort(function (a2, b2) { return durMap[b2] - durMap[a2]; });
+    var topNames = [];
+    for (i = 0; i < Math.min(3, pcsSorted.length); i++) topNames.push(NOTE_NAMES[pcsSorted[i]]);
+
+    var scaleName = s.scale === 'minor' ? '자연단조' : (s.scale === 'chromatic' ? '반음계' : '장조');
+    var keyName = NOTE_NAMES[s.keyRoot];
+    var lines = [];
+    lines.push('[보정 요약]');
+    lines.push('파일: ' + meta.fileName + ' · ' + fmtDur(meta.duration) + ' · ' + meta.sampleRate.toLocaleString('ko-KR') + '헤르츠 · ' + (meta.channels === 1 ? '모노' : '스테레오'));
+    lines.push('설정: ' + keyName + ' ' + scaleName + ' · 보정 강도 ' + Math.round(s.strength * 100) + '퍼센트 · 리튠 ' + Math.round(s.retuneMs) + '밀리초 · 휴머나이즈 ' + Math.round(s.humanize * 100) + '퍼센트');
+    lines.push('포먼트: 유지 ' + Math.round(s.formantPreserve * 100) + '퍼센트 · 시프트 ' + s.formantShift + '반음 · 비브라토 ' + Math.round(s.vibratoDepth) + '센트');
+    var hm = [];
+    if (s.harmony.third) hm.push('3도 위');
+    if (s.harmony.fifth) hm.push('5도 위');
+    if (s.harmony.octDown) hm.push('옥타브 아래');
+    if (s.harmony.octUp) hm.push('옥타브 위');
+    lines.push('화음: ' + (s.harmony.on && hm.length ? hm.join(', ') + ' · 크기 ' + Math.round(s.harmony.mix * 100) + '퍼센트' : '없음'));
+    if (s.chords.on) lines.push('코드 진행: ' + chordLabels(s.keyRoot, s.chords.preset).join(' – ') + ' · 분당 ' + Math.round(s.chords.bpm) + '박자' + (s.chords.start ? ' · ' + s.chords.start + '초부터' : ''));
+    var fx = [];
+    if (s.gate.on) fx.push('노이즈 게이트');
+    if (s.comp.on) fx.push('컴프레서');
+    if (s.reverb.on) fx.push('리버브 ' + Math.round(s.reverb.mix * 100) + '퍼센트');
+    lines.push('효과: ' + (fx.length ? fx.join(', ') : '없음'));
+    if (s.octave) lines.push('옥타브 이동: ' + (s.octave > 0 ? '한 옥타브 위' : '한 옥타브 아래'));
+    lines.push('');
+    lines.push('검출된 음표: ' + notes.length + '개 · 평균 보정 ' + Math.round(avg) + '센트 · 가장 크게 보정한 음 ' + Math.round(maxAbs) + '센트');
+    lines.push('가장 많이 나온 음: ' + (topNames.length ? topNames.join(', ') : '없음'));
+    lines.push('');
+    lines.push('음표 흐름');
+    if (!notes.length) lines.push('- 검출된 음이 없습니다. 목소리가 작거나 무음 구간만 있을 수 있어요.');
+    for (i = 0; i < notes.length; i++) {
+      var nt2 = notes[i];
+      var dev = nt2.midi - Math.round(nt2.midi);
+      var devTxt = Math.abs(dev) >= 0.2 ? ' (' + (dev > 0 ? '+' : '') + Math.round(dev * 100) + '센트)' : '';
+      lines.push((i + 1) + '. ' + nt2.start.toFixed(1) + '초 ' + midiToName(nt2.midi) + devTxt + ' · ' + nt2.dur.toFixed(2) + '초');
+      if (i >= 79) { lines.push('… 외 ' + (notes.length - 80) + '개'); break; }
+    }
+    return { text: lines.join('\n'), notes: notes, avgCents: avg, maxCents: maxAbs };
+  }
+
+  function fmtDur(sec) {
+    var m = Math.floor(sec / 60), s2 = Math.round(sec - m * 60);
+    if (s2 === 60) { m += 1; s2 = 0; }
+    return m > 0 ? (m + '분 ' + s2 + '초') : (s2 + '초');
+  }
+
+  /* ---------- 전체 파이프라인 ---------- */
+
+  async function runPipeline(inputChannels, sampleRate, rawSettings, onProgress) {
+    var s = normalizeSettings(rawSettings);
+    var cb = onProgress || function () {};
+    var tick = makeTick();
+    var mono = mixdown(inputChannels);
+    cb(0.01, '음정을 분석하는 중입니다.', false);
+    var track = await detectPitch(mono, sampleRate, {
+      onProgress: function (p) { cb(0.01 + p * 0.26, '음정을 분석하는 중입니다. ' + Math.round(p * 100) + '퍼센트', false); }
+    });
+    await tick();
+    var plan = planPitch(track, sampleRate, s);
+    cb(0.28, '음정 보정과 화음을 만드는 중입니다.', false);
+    var voices = [{ ratio: plan.ratio, level: 1, gain: null, name: 'main' }];
+    var harmony = buildHarmonyVoices(plan, s);
+    for (var i = 0; i < harmony.length; i++) voices.push(harmony[i]);
+    var shifted = await renderVoices(inputChannels, sampleRate, voices, s, function (p) {
+      cb(0.28 + p * 0.56, '음정 보정과 화음을 만드는 중입니다. ' + Math.round(p * 100) + '퍼센트', false);
+    });
+    cb(0.86, '스튜디오 효과를 입히는 중입니다.', false);
+    await applyFx(shifted, sampleRate, s, function (p) {
+      cb(0.86 + p * 0.11, '스튜디오 효과를 입히는 중입니다. ' + Math.round(p * 100) + '퍼센트', false);
+    });
+    cb(0.98, '결과를 정리하는 중입니다.', false);
+    await tick();
+    var meta = {
+      fileName: (rawSettings && rawSettings.fileName) || '노래 파일',
+      duration: inputChannels[0].length / sampleRate,
+      sampleRate: sampleRate,
+      channels: inputChannels.length
+    };
+    var summary = summaryText(track, plan, s, meta);
+    cb(1, '보정이 끝났습니다.', true);
+    return { channels: shifted, sampleRate: sampleRate, summary: summary, settings: s, track: track, plan: plan };
+  }
+
+  return {
+    noteNames: NOTE_NAMES,
+    progressions: PROGRESSIONS,
+    presets: PRESETS,
+    defaults: defaults,
+    normalizeSettings: normalizeSettings,
+    chordLabels: chordLabels,
+    scalePcs: scalePcs,
+    midiToName: midiToName,
+    midiToFreq: midiToFreq,
+    freqToMidi: freqToMidi,
+    detectPitch: detectPitch,
+    planPitch: planPitch,
+    buildHarmonyVoices: buildHarmonyVoices,
+    renderChannel: renderChannel,
+    renderVoices: renderVoices,
+    applyFx: applyFx,
+    encodeWav: encodeWav,
+    summaryText: summaryText,
+    buildNoteList: buildNoteList,
+    runPipeline: runPipeline,
+    makeFFT: makeFFT,
+    hann: hann,
+    mixdown: mixdown
+  };
+})();
+/* ============================================================
+   화면 조작 (UI)
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var ATC = (typeof ATCore !== 'undefined') ? ATCore : null;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {
+    ac: null,
+    buffer: null,
+    fileName: '',
+    blobUrl: '',
+    busy: false,
+    rawBuffer: null,
+    lastPct: -1
+  };
+
+  var els = {};
+  var IDS = ['fileInput', 'fileMeta', 'status', 'error', 'keySelect', 'scaleSelect', 'strengthRange', 'strengthOut',
+    'octaveSelect', 'retuneRange', 'retuneOut', 'humanizeRange', 'humanizeOut', 'formantRange', 'formantOut',
+    'formantShiftRange', 'formantShiftOut', 'vibDepthRange', 'vibDepthOut', 'vibRateRange', 'vibRateOut',
+    'harmonyOn', 'harmonyMixRange', 'harmonyMixOut', 'hThird', 'hFifth', 'hOctDown', 'hOctUp',
+    'chordOn', 'chordPreset', 'chordPreview', 'bpmInput', 'chordStartInput',
+    'gateOn', 'gateRange', 'gateOut', 'compOn', 'compRange', 'compOut', 'reverbOn', 'reverbRange', 'reverbOut',
+    'startBtn', 'progress', 'progressText', 'playBtn', 'downloadLink', 'audioPlayer', 'summaryBox', 'copyBtn', 'againBtn'];
+  for (var d = 0; d < IDS.length; d++) els[IDS[d]] = $(IDS[d]);
+
+  /* ---------- 상태 표시 ---------- */
+  function setStatus(text, kind) {
+    els.status.textContent = text;
+    els.status.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setError(text) {
+    if (!text) {
+      els.error.textContent = '';
+      els.error.classList.add('hidden');
+      return;
+    }
+    els.error.textContent = '⚠ ' + text;
+    els.error.classList.remove('hidden');
+  }
+  function setProgress(pct, text) {
+    var v = Math.max(0, Math.min(100, Math.round(pct)));
+    els.progress.value = v;
+    els.progress.textContent = v + '퍼센트';
+    if (text) els.progressText.textContent = text + ' (' + v + '퍼센트)';
+  }
+
+  /* ---------- 값 읽기/쓰기 ---------- */
+  function val(id) { return els[id].value; }
+  function chk(id) { return els[id].checked; }
+
+  function readSettings() {
+    return {
+      keyRoot: parseInt(val('keySelect'), 10) || 0,
+      scale: val('scaleSelect'),
+      strength: parseInt(val('strengthRange'), 10) / 100,
+      octave: parseInt(val('octaveSelect'), 10) || 0,
+      retuneMs: parseInt(val('retuneRange'), 10),
+      humanize: parseInt(val('humanizeRange'), 10) / 100,
+      formantPreserve: parseInt(val('formantRange'), 10) / 100,
+      formantShift: parseInt(val('formantShiftRange'), 10),
+      vibratoDepth: parseInt(val('vibDepthRange'), 10),
+      vibratoRate: parseFloat(val('vibRateRange')),
+      harmony: {
+        on: chk('harmonyOn'),
+        mix: parseInt(val('harmonyMixRange'), 10) / 100,
+        third: chk('hThird'),
+        fifth: chk('hFifth'),
+        octDown: chk('hOctDown'),
+        octUp: chk('hOctUp')
+      },
+      chords: {
+        on: chk('chordOn'),
+        preset: val('chordPreset'),
+        bpm: parseFloat(val('bpmInput')) || 120,
+        start: parseFloat(val('chordStartInput')) || 0
+      },
+      gate: { on: chk('gateOn'), threshold: parseInt(val('gateRange'), 10) },
+      comp: { on: chk('compOn'), amount: parseInt(val('compRange'), 10) / 100 },
+      reverb: { on: chk('reverbOn'), mix: parseInt(val('reverbRange'), 10) / 100 },
+      fileName: state.fileName || '노래 파일'
+    };
+  }
+
+  function setRange(id, outId, value, text) {
+    var el = els[id];
+    el.value = value;
+    var t = text !== undefined ? text : (value + '퍼센트');
+    if (outId) els[outId].textContent = t;
+    el.setAttribute('aria-valuetext', t);
+  }
+
+  function refreshOutputs() {
+    setRange('strengthRange', 'strengthOut', val('strengthRange'), val('strengthRange') + '퍼센트');
+    setRange('retuneRange', 'retuneOut', val('retuneRange'), val('retuneRange') + '밀리초');
+    setRange('humanizeRange', 'humanizeOut', val('humanizeRange'), val('humanizeRange') + '퍼센트');
+    setRange('formantRange', 'formantOut', val('formantRange'), val('formantRange') + '퍼센트');
+    var fshift = parseInt(val('formantShiftRange'), 10);
+    setRange('formantShiftRange', 'formantShiftOut', val('formantShiftRange'), (fshift > 0 ? '+' : '') + fshift + '반음');
+    setRange('vibDepthRange', 'vibDepthOut', val('vibDepthRange'), val('vibDepthRange') + '센트');
+    setRange('vibRateRange', 'vibRateOut', val('vibRateRange'), val('vibRateRange') + '헤르츠');
+    setRange('harmonyMixRange', 'harmonyMixOut', val('harmonyMixRange'), val('harmonyMixRange') + '퍼센트');
+    setRange('gateRange', 'gateOut', val('gateRange'), val('gateRange') + '데시벨');
+    setRange('compRange', 'compOut', val('compRange'), val('compRange') + '퍼센트');
+    setRange('reverbRange', 'reverbOut', val('reverbRange'), val('reverbRange') + '퍼센트');
+  }
+
+  /* ---------- 코드 진행 ---------- */
+  function rebuildChordOptions(keep) {
+    if (!ATC) return;
+    var keyRoot = parseInt(val('keySelect'), 10) || 0;
+    var sel = els.chordPreset;
+    var current = keep || sel.value || 'I-V-vi-IV';
+    sel.innerHTML = '';
+    for (var i = 0; i < ATC.progressions.length; i++) {
+      var pr = ATC.progressions[i];
+      var labels = ATC.chordLabels(keyRoot, pr.id).join('–');
+      var opt = document.createElement('option');
+      opt.value = pr.id;
+      opt.textContent = labels + ' · ' + pr.name;
+      sel.appendChild(opt);
+    }
+    sel.value = current;
+    if (!sel.value) sel.value = 'I-V-vi-IV';
+    updateChordPreview();
+  }
+
+  function updateChordPreview() {
+    if (!ATC) return;
+    var keyRoot = parseInt(val('keySelect'), 10) || 0;
+    var labels = ATC.chordLabels(keyRoot, val('chordPreset')).join(' – ');
+    els.chordPreview.textContent = labels + (chk('chordOn') ? '' : ' (지금은 코드 잠금 꺼짐)');
+  }
+
+  /* ---------- 프리셋 ---------- */
+  function applyPreset(name) {
+    if (!ATC || !ATC.presets[name]) return;
+    var p = ATC.presets[name];
+    setRange('strengthRange', 'strengthOut', Math.round(p.strength * 100));
+    setRange('retuneRange', 'retuneOut', Math.round(p.retuneMs));
+    setRange('humanizeRange', 'humanizeOut', Math.round(p.humanize * 100));
+    setRange('formantRange', 'formantOut', Math.round(p.formantPreserve * 100));
+    setRange('formantShiftRange', 'formantShiftOut', p.formantShift);
+    setRange('vibDepthRange', 'vibDepthOut', p.vibratoDepth);
+    els.harmonyOn.checked = !!p.harmony.on;
+    setRange('harmonyMixRange', 'harmonyMixOut', Math.round(p.harmony.mix * 100));
+    els.hThird.checked = !!p.harmony.third;
+    els.hFifth.checked = !!p.harmony.fifth;
+    els.hOctDown.checked = !!p.harmony.octDown;
+    els.hOctUp.checked = !!p.harmony.octUp;
+    els.chordOn.checked = !!p.chords.on;
+    els.gateOn.checked = !!p.gate.on;
+    setRange('gateRange', 'gateOut', Math.round(p.gate.threshold));
+    els.compOn.checked = !!p.comp.on;
+    setRange('compRange', 'compOut', Math.round(p.comp.amount * 100));
+    els.reverbOn.checked = !!p.reverb.on;
+    setRange('reverbRange', 'reverbOut', Math.round(p.reverb.mix * 100));
+    refreshOutputs();
+    updateChordPreview();
+    var btns = document.querySelectorAll('.preset');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-preset') === name ? 'true' : 'false');
+    }
+    var label = { natural: '자연스러운 보컬', pop: '아이돌·팝', trap: '티페인·하드 튜닝', chorus: '풍성한 화음 코러스' }[name] || name;
+    setStatus(label + ' 프리셋을 적용했습니다. 세부 설정은 아래에서 바꿀 수 있어요.', 'is-ok');
+  }
+
+  function clearPresetMarks() {
+    var btns = document.querySelectorAll('.preset');
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', 'false');
+  }
+
+  /* ---------- 파일 읽기 ---------- */
+  function fmtDuration(sec) {
+    var m = Math.floor(sec / 60), s = Math.round(sec - m * 60);
+    if (s === 60) { m += 1; s = 0; }
+    return m > 0 ? (m + '분 ' + s + '초') : (s + '초');
+  }
+
+  function ensureAudioContext() {
+    if (!state.ac) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error('이 브라우저는 오디오 처리를 지원하지 않습니다.');
+      state.ac = new Ctx();
+    }
+    if (state.ac.state === 'suspended' && state.ac.resume) state.ac.resume();
+    return state.ac;
+  }
+
+  function decodeAudio(ac, arrayBuffer) {
+    return new Promise(function (resolve, reject) {
+      var p = ac.decodeAudioData(arrayBuffer, resolve, function (e) { reject(e || new Error('decode')); });
+      if (p && typeof p.then === 'function') p.then(resolve, reject);
+    });
+  }
+
+  function resetResult() {
+    els.playBtn.disabled = true;
+    els.playBtn.setAttribute('aria-pressed', 'false');
+    els.playBtn.textContent = '보정 결과 재생';
+    els.copyBtn.disabled = true;
+    els.againBtn.disabled = true;
+    els.downloadLink.setAttribute('aria-disabled', 'true');
+    els.downloadLink.style.pointerEvents = 'none';
+    els.downloadLink.style.opacity = '0.45';
+    els.audioPlayer.classList.add('hidden');
+    if (state.blobUrl) { URL.revokeObjectURL(state.blobUrl); state.blobUrl = ''; }
+    els.audioPlayer.removeAttribute('src');
+    els.summaryBox.value = '아직 보정 결과가 없습니다. 위에서 보정을 시작하면 검출된 음계와 음표 흐름, 보정량을 여기에 적어 드립니다.';
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    setError('');
+    resetResult();
+    setProgress(0, '파일을 읽는 중입니다');
+    setStatus('파일을 읽는 중입니다…', 'is-busy');
+    state.fileName = file.name || '노래 파일';
+    state.buffer = null;
+    els.fileMeta.textContent = '읽는 중: ' + state.fileName;
+    try {
+      var ac = ensureAudioContext();
+      var ab = await file.arrayBuffer();
+      var buf = await decodeAudio(ac, ab);
+      if (!buf || !buf.length) throw new Error('empty');
+      var dur = buf.duration;
+      if (dur > 600) {
+        throw new Error('길이 초과');
+      }
+      state.buffer = buf;
+      state.fileName = file.name;
+      var chTxt = buf.numberOfChannels === 1 ? '모노' : '스테레오';
+      var longNote = dur > 300 ? ' · 길어서 처리에 시간이 걸릴 수 있어요' : '';
+      els.fileMeta.innerHTML = '선택한 파일: <strong>' + escapeHtml(file.name) + '</strong> · ' + fmtDuration(dur) + ' · ' + buf.sampleRate.toLocaleString('ko-KR') + '헤르츠 · ' + chTxt + ' · 준비됨' + longNote;
+      setProgress(0, '준비됨');
+      setStatus('파일을 읽었습니다. ' + fmtDuration(dur) + '짜리 ' + chTxt + ' 파일이에요.' + (dur > 300 ? ' 5분이 넘어서 처리에 시간이 꽤 걸릴 수 있어요.' : '') + ' 설정을 고르고 보정을 시작하세요.', 'is-ok');
+      els.startBtn.focus();
+    } catch (err) {
+      state.buffer = null;
+      els.fileMeta.textContent = '파일을 읽지 못했습니다.';
+      var msg = '이 파일을 읽을 수 없습니다. MP3, WAV, M4A 파일인지 확인해 주세요.';
+      if (err && /길이 초과/.test(String(err.message))) msg = '10분이 넘는 파일은 처리할 수 없습니다. 노래를 10분 이내로 잘라서 올려 주세요.';
+      setError(msg);
+      setStatus('파일을 읽지 못했습니다.', 'is-busy');
+      setProgress(0, '대기');
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- 처리 실행 ---------- */
+  async function startProcessing() {
+    if (state.busy) return;
+    if (!state.buffer) {
+      setError('먼저 1단계에서 노래 파일을 골라 주세요.');
+      setStatus('노래 파일을 먼저 골라 주세요.', 'is-busy');
+      els.fileInput.focus();
+      return;
+    }
+    if (!ATC) {
+      setError('오디오 처리 코드를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.');
+      return;
+    }
+    state.busy = true;
+    setError('');
+    clearPresetMarks();
+    els.startBtn.setAttribute('aria-disabled', 'true');
+    els.startBtn.textContent = '보정하는 중…';
+    setProgress(1, '시작합니다');
+    setStatus('보정을 시작합니다. 잠시만 기다려 주세요.', 'is-busy');
+    els.playBtn.disabled = true;
+    var settings = readSettings();
+    var ac = state.ac;
+    var buf = state.buffer;
+    var channels = [];
+    for (var c = 0; c < buf.numberOfChannels; c++) channels.push(buf.getChannelData(c));
+    var started = Date.now();
+    var lastAnnounced = -100;
+    try {
+      var result = await ATC.runPipeline(channels, buf.sampleRate, settings, function (p, text, announce) {
+        setProgress(p * 100, text);
+        var pct = Math.round(p * 100);
+        if (pct >= lastAnnounced + 10 || announce) {
+          lastAnnounced = pct;
+          setStatus(text + ' (' + pct + '퍼센트)', 'is-busy');
+        }
+      });
+      // WAV 만들기
+      setProgress(99, 'WAV 파일을 만드는 중입니다');
+      var wav = ATC.encodeWav(result.channels, result.sampleRate);
+      var blob = new Blob([wav], { type: 'audio/wav' });
+      if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+      state.blobUrl = URL.createObjectURL(blob);
+      els.audioPlayer.src = state.blobUrl;
+      els.audioPlayer.classList.remove('hidden');
+      els.playBtn.disabled = false;
+      els.copyBtn.disabled = false;
+      els.againBtn.disabled = false;
+      var base = (state.fileName || 'song').replace(/\.[^.]+$/, '');
+      els.downloadLink.href = state.blobUrl;
+      els.downloadLink.setAttribute('download', base + '-autotune.wav');
+      els.downloadLink.setAttribute('aria-disabled', 'false');
+      els.downloadLink.style.pointerEvents = 'auto';
+      els.downloadLink.style.opacity = '1';
+      els.summaryBox.value = result.summary.text;
+      var secs = ((Date.now() - started) / 1000).toFixed(1);
+      setProgress(100, '보정 완료');
+      setStatus('보정이 끝났습니다. ' + secs + '초 걸렸어요. 결과 재생 버튼을 누르면 바로 들을 수 있고, 보정 요약에서 음표 흐름을 확인할 수 있어요.', 'is-ok');
+      // 화면 낭독기 사용자가 바로 결과를 들을 수 있게 재생 버튼으로 초점을 옮깁니다.
+      setTimeout(function () { try { els.playBtn.focus(); } catch (e) {} }, 120);
+    } catch (err) {
+      var m = (err && err.message) ? err.message : '알 수 없는 오류';
+      setError('보정 중 문제가 생겼습니다: ' + m + '. 파일을 더 짧게 잘라서 다시 해 보세요.');
+      setStatus('보정을 마치지 못했습니다.', 'is-busy');
+      setProgress(0, '실패');
+    } finally {
+      state.busy = false;
+      els.startBtn.removeAttribute('aria-disabled');
+      els.startBtn.textContent = '음정 보정 시작하기';
+    }
+  }
+
+  /* ---------- 재생/저장/복사 ---------- */
+  function setupPlayback() {
+    var a = els.audioPlayer;
+    els.playBtn.addEventListener('click', function () {
+      if (!a.src) return;
+      if (a.paused) {
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } else {
+        a.pause();
+      }
+    });
+    a.addEventListener('play', function () {
+      els.playBtn.setAttribute('aria-pressed', 'true');
+      els.playBtn.textContent = '결과 정지';
+    });
+    a.addEventListener('pause', function () {
+      els.playBtn.setAttribute('aria-pressed', 'false');
+      els.playBtn.textContent = '보정 결과 재생';
+    });
+    a.addEventListener('ended', function () {
+      els.playBtn.setAttribute('aria-pressed', 'false');
+      els.playBtn.textContent = '보정 결과 재생';
+    });
+  }
+
+  function setupCopy() {
+    els.copyBtn.addEventListener('click', function () {
+      var text = els.summaryBox.value;
+      function done() { setStatus('보정 요약을 복사했습니다.', 'is-ok'); }
+      function fail() {
+        try {
+          els.summaryBox.focus();
+          els.summaryBox.select();
+          document.execCommand('copy');
+          done();
+        } catch (e) {
+          setStatus('복사하지 못했습니다. 요약 칸을 길게 눌러 직접 선택해 주세요.', 'is-busy');
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fail);
+      } else fail();
+    });
+  }
+
+  /* ---------- 이벤트 연결 ---------- */
+  function bind() {
+    els.fileInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (f) handleFile(f);
+    });
+    els.startBtn.addEventListener('click', startProcessing);
+    els.againBtn.addEventListener('click', startProcessing);
+
+    var ranges = ['strengthRange', 'retuneRange', 'humanizeRange', 'formantRange', 'formantShiftRange',
+      'vibDepthRange', 'vibRateRange', 'harmonyMixRange', 'gateRange', 'compRange', 'reverbRange'];
+    ranges.forEach(function (id) {
+      els[id].addEventListener('input', function () {
+        refreshOutputs();
+        clearPresetMarks();
+      });
+    });
+
+    var toggles = ['harmonyOn', 'hThird', 'hFifth', 'hOctDown', 'hOctUp', 'chordOn', 'gateOn', 'compOn', 'reverbOn'];
+    toggles.forEach(function (id) {
+      els[id].addEventListener('change', function () {
+        if (id === 'chordOn') updateChordPreview();
+        clearPresetMarks();
+      });
+    });
+
+    els.keySelect.addEventListener('change', function () {
+      rebuildChordOptions();
+      clearPresetMarks();
+    });
+    els.scaleSelect.addEventListener('change', clearPresetMarks);
+    els.octaveSelect.addEventListener('change', clearPresetMarks);
+    els.chordPreset.addEventListener('change', function () { updateChordPreview(); clearPresetMarks(); });
+    els.bpmInput.addEventListener('change', clearPresetMarks);
+    els.chordStartInput.addEventListener('change', clearPresetMarks);
+
+    var btns = document.querySelectorAll('.preset');
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () { applyPreset(btn.getAttribute('data-preset')); });
+      })(btns[i]);
+    }
+
+    els.summaryBox.addEventListener('focus', function () { this.scrollIntoView && this.scrollIntoView({ block: 'nearest' }); });
+  }
+
+  function init() {
+    if (!ATC) {
+      setError('오디오 처리 코드를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.');
+      return;
+    }
+    refreshOutputs();
+    rebuildChordOptions();
+    setupPlayback();
+    setupCopy();
+    bind();
+    resetResult();
+    setStatus('1단계: 노래 파일을 고르면 시작할 수 있어요.', '');
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+<noscript><p style="padding:20px;color:#ffd166;">이 페이지는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
+</body>
+</html>
