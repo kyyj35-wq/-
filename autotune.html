@@ -318,6 +318,41 @@
     </div>
   </section>
 
+  <!-- 1-2. 반주(MR) 믹싱 -->
+  <section class="card" aria-labelledby="h-mr">
+    <span class="step">1단계 · 선택 사항</span>
+    <h2 id="h-mr">반주(MR) 파일 골라서 섞기</h2>
+    <p class="desc">반주 파일을 올리면 <strong>보정한 목소리에 반주를 겹쳐</strong> 한 곡으로 만들어 재생하고 WAV로 저장합니다. 반주는 음정을 건드리지 않고 원음 그대로 섞이고, 목소리에만 오토튠이 들어가요. 올리지 않으면 지금처럼 목소리만 처리합니다.</p>
+
+    <div class="field">
+      <label class="label" for="mrInput">반주(MR) 파일 선택</label>
+      <input type="file" id="mrInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" aria-describedby="mrHelp mrMeta">
+      <p class="help" id="mrHelp">선택 사항입니다. 목소리 파일과 같은 형식(MP3, WAV, M4A 등)이면 됩니다. 10분이 넘는 파일은 처리할 수 없어요.</p>
+      <p class="file-meta" id="mrMeta">아직 고른 반주 파일이 없습니다.</p>
+      <div class="btn-row" style="margin-top:12px;">
+        <button type="button" class="btn btn-ghost" id="mrClearBtn" disabled>반주 제거(초기화)</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="mrVolRange">반주 볼륨</label>
+      <div class="range-row">
+        <input type="range" id="mrVolRange" min="0" max="150" step="5" value="70" aria-describedby="mrVolHelp">
+        <span class="range-out" id="mrVolOut">70퍼센트</span>
+      </div>
+      <p class="help" id="mrVolHelp">반주 소리 크기입니다. 100퍼센트가 반주 원래 크기이고, 150퍼센트까지 키울 수 있어요. 반주 파일을 올리지 않으면 쓰이지 않습니다.</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="mrOffsetRange">보컬 싱크 오프셋</label>
+      <div class="range-row">
+        <input type="range" id="mrOffsetRange" min="-50" max="50" step="1" value="0" aria-describedby="mrOffsetHelp">
+        <span class="range-out" id="mrOffsetOut">0.0초</span>
+      </div>
+      <p class="help" id="mrOffsetHelp">목소리 시작 박자를 반주에 맞출 때 씁니다. 0.1초 단위로 조절하고, +는 목소리를 늦추고 −는 목소리를 앞당깁니다. 예를 들어 목소리가 반주보다 먼저 나오면 +쪽으로 옮기세요.</p>
+    </div>
+  </section>
+
   <!-- 2. 프리셋 -->
   <section class="card" aria-labelledby="h-preset">
     <span class="step">2단계</span>
@@ -666,7 +701,8 @@ var ATCore = (function () {
       chords: { on: false, preset: 'I-V-vi-IV', bpm: 120, start: 0 },
       gate: { on: true, threshold: -55 },
       comp: { on: true, amount: 0.35 },
-      reverb: { on: false, mix: 0.15 }
+      reverb: { on: false, mix: 0.15 },
+      backing: { volume: 0.7, offset: 0 }
     };
   }
 
@@ -676,7 +712,7 @@ var ATCore = (function () {
   function normalizeSettings(input) {
     var d = defaults();
     var s = input || {};
-    var h = s.harmony || {}, c = s.chords || {}, g = s.gate || {}, cp = s.comp || {}, r = s.reverb || {};
+    var h = s.harmony || {}, c = s.chords || {}, g = s.gate || {}, cp = s.comp || {}, r = s.reverb || {}, bk = s.backing || {};
     var scale = (s.scale === 'minor' || s.scale === 'chromatic') ? s.scale : 'major';
     return {
       keyRoot: Math.round(clamp(num(s.keyRoot, d.keyRoot), 0, 11)),
@@ -705,7 +741,11 @@ var ATCore = (function () {
       },
       gate: { on: !!g.on, threshold: clamp(num(g.threshold, d.gate.threshold), -70, -20) },
       comp: { on: !!cp.on, amount: clamp(num(cp.amount, d.comp.amount), 0, 1) },
-      reverb: { on: !!r.on, mix: clamp(num(r.mix, d.reverb.mix), 0, 1) }
+      reverb: { on: !!r.on, mix: clamp(num(r.mix, d.reverb.mix), 0, 1) },
+      backing: {
+        volume: clamp(num(bk.volume, d.backing.volume), 0, 1.5),
+        offset: clamp(num(bk.offset, d.backing.offset), -5, 5)
+      }
     };
   }
 
@@ -1445,6 +1485,125 @@ var ATCore = (function () {
     return channels;
   }
 
+  /* ---------- 반주(MR) 믹싱 ---------- */
+
+  /* 채널 배열을 스테레오 두 채널로 맞춥니다. 모노는 양쪽에 같게 넣습니다. */
+  function toStereoPair(channels, length) {
+    var n = length || (channels[0] ? channels[0].length : 0);
+    var l = new Float32Array(n), r = new Float32Array(n);
+    if (!channels.length) return [l, r];
+    var lc = channels[0];
+    l.set(lc.subarray(0, Math.min(n, lc.length)));
+    if (channels.length > 1 && channels[1]) {
+      var rc = channels[1];
+      r.set(rc.subarray(0, Math.min(n, rc.length)));
+    } else {
+      r.set(l);
+    }
+    return [l, r];
+  }
+
+  /* 표본율이 다를 때 선형 보간으로 맞춥니다(보통은 같은 표본율이라 쓰이지 않습니다). */
+  function resampleChannels(channels, fromRate, toRate) {
+    if (!channels.length || fromRate === toRate || !fromRate || !toRate) return channels;
+    var ratio = toRate / fromRate;
+    var out = [];
+    for (var c = 0; c < channels.length; c++) {
+      var src = channels[c];
+      var n = Math.max(0, Math.round(src.length * ratio));
+      var dst = new Float32Array(n);
+      for (var i = 0; i < n; i++) {
+        var pos = i / ratio;
+        var i0 = pos | 0, fx = pos - i0;
+        var a = src[i0] || 0, b = (i0 + 1 < src.length) ? src[i0 + 1] : a;
+        dst[i] = a + (b - a) * fx;
+      }
+      out.push(dst);
+    }
+    return out;
+  }
+
+  /* 피크 리미팅 — 합친 소리가 찌그러지지 않게 -1데시벨 아래로 눌러 둡니다. */
+  function limitMix(channels, sampleRate) {
+    var numCh = channels.length;
+    var n = numCh ? channels[0].length : 0;
+    var i, c;
+    var peak = 0;
+    for (c = 0; c < numCh; c++) {
+      var ch = channels[c];
+      for (i = 0; i < n; i++) { var a = ch[i] < 0 ? -ch[i] : ch[i]; if (a > peak) peak = a; }
+    }
+    var th = 0.8912509; // -1데시벨
+    var limited = false;
+    if (peak > th) {
+      limited = true;
+      var rel = Math.exp(-1 / (sampleRate * 0.15));
+      var gAtk = 1 - Math.exp(-1 / (sampleRate * 0.0006));
+      var gRel = 1 - Math.exp(-1 / (sampleRate * 0.09));
+      var env = 0, g = 1;
+      for (i = 0; i < n; i++) {
+        var mx = 0;
+        for (c = 0; c < numCh; c++) {
+          var v = channels[c][i];
+          var av = v < 0 ? -v : v;
+          if (av > mx) mx = av;
+        }
+        env = mx > env ? mx : env * rel;
+        var tgt = env > th ? th / env : 1;
+        g += (tgt - g) * (tgt < g ? gAtk : gRel);
+        for (c = 0; c < numCh; c++) channels[c][i] *= g;
+      }
+    }
+    // 미세하게 남은 피크는 전체를 살짝 줄여 확실히 막습니다.
+    var peak2 = 0;
+    for (c = 0; c < numCh; c++) {
+      var ch2 = channels[c];
+      for (i = 0; i < n; i++) { var a2 = ch2[i] < 0 ? -ch2[i] : ch2[i]; if (a2 > peak2) peak2 = a2; }
+    }
+    if (peak2 > 0.999) {
+      var sc = 0.999 / peak2;
+      for (c = 0; c < numCh; c++) {
+        var ch3 = channels[c];
+        for (i = 0; i < n; i++) ch3[i] *= sc;
+      }
+      peak2 = 0.999;
+    }
+    return { limited: limited, peak: peak2, peakDb: 20 * Math.log(Math.max(peak2, 1e-6)) / Math.LN10 };
+  }
+
+  /* 보정된 목소리(스테레오로 변환)와 반주(음정 그대로)를 한 곡으로 합칩니다. */
+  function mixBacking(vocalChannels, sampleRate, mrChannels, opts) {
+    opts = opts || {};
+    var vol = clamp(num(opts.volume, 0.7), 0, 1.5);
+    var offsetSec = clamp(num(opts.offsetSec, 0), -5, 5);
+    var vLen = vocalChannels[0] ? vocalChannels[0].length : 0;
+    var mLen = mrChannels[0] ? mrChannels[0].length : 0;
+    if (!mLen) return null;
+    var delay = Math.round(offsetSec * sampleRate);
+    var vocalStart = delay >= 0 ? delay : 0;
+    var skip = delay < 0 ? -delay : 0;
+    var vDur = Math.max(0, vLen - skip);
+    var outLen = Math.max(mLen, vocalStart + vDur);
+    var vp = toStereoPair(vocalChannels, vLen);
+    var mp = toStereoPair(mrChannels, mLen);
+    var out = [new Float32Array(outLen), new Float32Array(outLen)];
+    for (var c = 0; c < 2; c++) {
+      var o = out[c], m = mp[c], v2 = vp[c];
+      for (var i = 0; i < mLen; i++) o[i] = m[i] * vol;
+      for (var j = 0; j < vDur; j++) o[vocalStart + j] += v2[skip + j];
+    }
+    var lim = limitMix(out, sampleRate);
+    return {
+      channels: out,
+      sampleRate: sampleRate,
+      volume: vol,
+      offsetSec: offsetSec,
+      duration: outLen / sampleRate,
+      limited: lim.limited,
+      peakDb: lim.peakDb
+    };
+  }
+
   /* ---------- WAV ---------- */
 
   function encodeWav(channels, sampleRate) {
@@ -1541,6 +1700,12 @@ var ATCore = (function () {
     if (s.reverb.on) fx.push('리버브 ' + Math.round(s.reverb.mix * 100) + '퍼센트');
     lines.push('효과: ' + (fx.length ? fx.join(', ') : '없음'));
     if (s.octave) lines.push('옥타브 이동: ' + (s.octave > 0 ? '한 옥타브 위' : '한 옥타브 아래'));
+    if (meta.backing) {
+      lines.push('반주(MR): ' + meta.backing.fileName + ' · 볼륨 ' + Math.round(meta.backing.volume * 100) + '퍼센트 · 보컬 싱크 ' + offsetLabel(meta.backing.offsetSec));
+      lines.push('최종 출력: 스테레오 믹스 · 피크 ' + meta.backing.peakDb.toFixed(1) + '데시벨 · ' + (meta.backing.limited ? '피크 리미팅 적용(찌그러짐 방지)' : '피크 리미팅 불필요'));
+    } else {
+      lines.push('반주(MR): 없음 · 목소리 단독');
+    }
     lines.push('');
     lines.push('검출된 음표: ' + notes.length + '개 · 평균 보정 ' + Math.round(avg) + '센트 · 가장 크게 보정한 음 ' + Math.round(maxAbs) + '센트');
     lines.push('가장 많이 나온 음: ' + (topNames.length ? topNames.join(', ') : '없음'));
@@ -1563,9 +1728,16 @@ var ATCore = (function () {
     return m > 0 ? (m + '분 ' + s2 + '초') : (s2 + '초');
   }
 
+  /* 보컬 싱크 오프셋을 화면낭독기용 말로 바꿉니다. */
+  function offsetLabel(sec) {
+    var v = num(sec, 0);
+    if (Math.abs(v) < 0.05) return '0.0초 · 그대로';
+    return (v > 0 ? '+' : '-') + Math.abs(v).toFixed(1) + '초 · ' + (v > 0 ? '보컬을 늦춤' : '보컬을 앞당김');
+  }
+
   /* ---------- 전체 파이프라인 ---------- */
 
-  async function runPipeline(inputChannels, sampleRate, rawSettings, onProgress) {
+  async function runPipeline(inputChannels, sampleRate, rawSettings, onProgress, mrInput) {
     var s = normalizeSettings(rawSettings);
     var cb = onProgress || function () {};
     var tick = makeTick();
@@ -1587,17 +1759,40 @@ var ATCore = (function () {
     await applyFx(shifted, sampleRate, s, function (p) {
       cb(0.86 + p * 0.11, '스튜디오 효과를 입히는 중입니다. ' + Math.round(p * 100) + '퍼센트', false);
     });
+
+    // 반주(MR)는 여기서 한 번만 섞습니다. 반주에는 오토튠·화음·효과를 걸지 않습니다.
+    var finalChannels = shifted;
+    var mixInfo = null;
+    if (mrInput && mrInput.channels && mrInput.channels.length && mrInput.channels[0] && mrInput.channels[0].length) {
+      cb(0.97, '반주와 합치는 중입니다.', false);
+      await tick();
+      var mrCh = mrInput.channels;
+      if (mrInput.sampleRate && mrInput.sampleRate !== sampleRate) {
+        mrCh = resampleChannels(mrCh, mrInput.sampleRate, sampleRate);
+      }
+      mixInfo = mixBacking(shifted, sampleRate, mrCh, { volume: s.backing.volume, offsetSec: s.backing.offset });
+      if (mixInfo) finalChannels = mixInfo.channels;
+    }
+
     cb(0.98, '결과를 정리하는 중입니다.', false);
     await tick();
     var meta = {
       fileName: (rawSettings && rawSettings.fileName) || '노래 파일',
       duration: inputChannels[0].length / sampleRate,
       sampleRate: sampleRate,
-      channels: inputChannels.length
+      channels: inputChannels.length,
+      backing: (mixInfo ? {
+        fileName: mrInput.fileName || '반주 파일',
+        volume: mixInfo.volume,
+        offsetSec: mixInfo.offsetSec,
+        peakDb: mixInfo.peakDb,
+        limited: mixInfo.limited,
+        duration: mixInfo.duration
+      } : null)
     };
     var summary = summaryText(track, plan, s, meta);
     cb(1, '보정이 끝났습니다.', true);
-    return { channels: shifted, sampleRate: sampleRate, summary: summary, settings: s, track: track, plan: plan };
+    return { channels: finalChannels, sampleRate: sampleRate, summary: summary, settings: s, track: track, plan: plan, backing: meta.backing, mix: mixInfo };
   }
 
   return {
@@ -1617,6 +1812,11 @@ var ATCore = (function () {
     renderChannel: renderChannel,
     renderVoices: renderVoices,
     applyFx: applyFx,
+    mixBacking: mixBacking,
+    limitMix: limitMix,
+    toStereoPair: toStereoPair,
+    resampleChannels: resampleChannels,
+    offsetLabel: offsetLabel,
     encodeWav: encodeWav,
     summaryText: summaryText,
     buildNoteList: buildNoteList,
@@ -1638,6 +1838,8 @@ var ATCore = (function () {
     ac: null,
     buffer: null,
     fileName: '',
+    mrBuffer: null,
+    mrFileName: '',
     blobUrl: '',
     busy: false,
     rawBuffer: null,
@@ -1651,6 +1853,7 @@ var ATCore = (function () {
     'harmonyOn', 'harmonyMixRange', 'harmonyMixOut', 'hThird', 'hFifth', 'hOctDown', 'hOctUp',
     'chordOn', 'chordPreset', 'chordPreview', 'bpmInput', 'chordStartInput',
     'gateOn', 'gateRange', 'gateOut', 'compOn', 'compRange', 'compOut', 'reverbOn', 'reverbRange', 'reverbOut',
+    'mrInput', 'mrMeta', 'mrClearBtn', 'mrVolRange', 'mrVolOut', 'mrOffsetRange', 'mrOffsetOut',
     'startBtn', 'progress', 'progressText', 'playBtn', 'downloadLink', 'audioPlayer', 'summaryBox', 'copyBtn', 'againBtn'];
   for (var d = 0; d < IDS.length; d++) els[IDS[d]] = $(IDS[d]);
 
@@ -1708,6 +1911,10 @@ var ATCore = (function () {
       gate: { on: chk('gateOn'), threshold: parseInt(val('gateRange'), 10) },
       comp: { on: chk('compOn'), amount: parseInt(val('compRange'), 10) / 100 },
       reverb: { on: chk('reverbOn'), mix: parseInt(val('reverbRange'), 10) / 100 },
+      backing: {
+        volume: parseInt(val('mrVolRange'), 10) / 100,
+        offset: parseInt(val('mrOffsetRange'), 10) / 10
+      },
       fileName: state.fileName || '노래 파일'
     };
   }
@@ -1733,6 +1940,10 @@ var ATCore = (function () {
     setRange('gateRange', 'gateOut', val('gateRange'), val('gateRange') + '데시벨');
     setRange('compRange', 'compOut', val('compRange'), val('compRange') + '퍼센트');
     setRange('reverbRange', 'reverbOut', val('reverbRange'), val('reverbRange') + '퍼센트');
+    setRange('mrVolRange', 'mrVolOut', val('mrVolRange'), val('mrVolRange') + '퍼센트');
+    var offsetSec = parseInt(val('mrOffsetRange'), 10) / 10;
+    setRange('mrOffsetRange', 'mrOffsetOut', val('mrOffsetRange'),
+      (ATC && ATC.offsetLabel ? ATC.offsetLabel(offsetSec) : (offsetSec.toFixed(1) + '초')));
   }
 
   /* ---------- 코드 진행 ---------- */
@@ -1882,6 +2093,61 @@ var ATCore = (function () {
     });
   }
 
+  /* ---------- 반주(MR) 파일 ---------- */
+  async function handleMrFile(file) {
+    if (!file) return;
+    setError('');
+    setStatus('반주 파일을 읽는 중입니다…', 'is-busy');
+    els.mrMeta.textContent = '읽는 중: ' + (file.name || '반주 파일');
+    try {
+      var ac = ensureAudioContext();
+      var ab = await file.arrayBuffer();
+      var buf = await decodeAudio(ac, ab);
+      if (!buf || !buf.length) throw new Error('empty');
+      if (buf.duration > 600) throw new Error('길이 초과');
+      state.mrBuffer = buf;
+      state.mrFileName = file.name || '반주 파일';
+      var chTxt = buf.numberOfChannels === 1 ? '모노' : '스테레오';
+      els.mrMeta.innerHTML = '반주 파일: <strong>' + escapeHtml(state.mrFileName) + '</strong> · ' + fmtDuration(buf.duration) +
+        ' · ' + buf.sampleRate.toLocaleString('ko-KR') + '헤르츠 · ' + chTxt + ' · 준비됨';
+      els.mrClearBtn.disabled = false;
+      resetResult();
+      var extra = '';
+      if (state.buffer) {
+        var diff = buf.duration - state.buffer.duration;
+        if (Math.abs(diff) > 2) {
+          extra = diff > 0
+            ? ' 반주가 목소리보다 ' + fmtDuration(diff) + ' 길어서 뒤쪽 반주까지 함께 저장됩니다.'
+            : ' 반주가 목소리보다 ' + fmtDuration(-diff) + ' 짧아 끝부분은 목소리만 나갑니다.';
+        }
+      } else {
+        extra = ' 참고로 목소리 파일은 아직 고르지 않았습니다.';
+      }
+      setStatus('반주 파일을 읽었습니다. ' + fmtDuration(buf.duration) + '짜리 ' + chTxt + ' 파일이에요. 반주 볼륨과 보컬 싱크를 맞춘 뒤 보정을 시작하세요.' + extra, 'is-ok');
+    } catch (err) {
+      state.mrBuffer = null;
+      state.mrFileName = '';
+      els.mrInput.value = '';
+      els.mrMeta.textContent = '반주 파일을 읽지 못했습니다.';
+      els.mrClearBtn.disabled = true;
+      var msg = '이 반주 파일을 읽을 수 없습니다. MP3, WAV, M4A 파일인지 확인해 주세요.';
+      if (err && /길이 초과/.test(String(err.message))) msg = '10분이 넘는 반주 파일은 쓸 수 없습니다. 10분 이내로 잘라서 올려 주세요.';
+      setError(msg);
+      setStatus('반주 파일을 읽지 못했습니다.', 'is-busy');
+    }
+  }
+
+  function clearMr() {
+    state.mrBuffer = null;
+    state.mrFileName = '';
+    els.mrInput.value = '';
+    els.mrMeta.textContent = '아직 고른 반주 파일이 없습니다.';
+    els.mrClearBtn.disabled = true;
+    resetResult();
+    setError('');
+    setStatus('반주를 뺐습니다. 지금은 목소리만 보정하고 저장합니다.', '');
+  }
+
   /* ---------- 처리 실행 ---------- */
   async function startProcessing() {
     if (state.busy) return;
@@ -1908,6 +2174,12 @@ var ATCore = (function () {
     var buf = state.buffer;
     var channels = [];
     for (var c = 0; c < buf.numberOfChannels; c++) channels.push(buf.getChannelData(c));
+    var mr = null;
+    if (state.mrBuffer) {
+      var mrChannels = [];
+      for (var mc = 0; mc < state.mrBuffer.numberOfChannels; mc++) mrChannels.push(state.mrBuffer.getChannelData(mc));
+      mr = { channels: mrChannels, sampleRate: state.mrBuffer.sampleRate, fileName: state.mrFileName || '반주 파일' };
+    }
     var started = Date.now();
     var lastAnnounced = -100;
     try {
@@ -1918,7 +2190,7 @@ var ATCore = (function () {
           lastAnnounced = pct;
           setStatus(text + ' (' + pct + '퍼센트)', 'is-busy');
         }
-      });
+      }, mr);
       // WAV 만들기
       setProgress(99, 'WAV 파일을 만드는 중입니다');
       var wav = ATC.encodeWav(result.channels, result.sampleRate);
@@ -1932,14 +2204,19 @@ var ATCore = (function () {
       els.againBtn.disabled = false;
       var base = (state.fileName || 'song').replace(/\.[^.]+$/, '');
       els.downloadLink.href = state.blobUrl;
-      els.downloadLink.setAttribute('download', base + '-autotune.wav');
+      els.downloadLink.setAttribute('download', base + (result.backing ? '-mix.wav' : '-autotune.wav'));
       els.downloadLink.setAttribute('aria-disabled', 'false');
       els.downloadLink.style.pointerEvents = 'auto';
       els.downloadLink.style.opacity = '1';
       els.summaryBox.value = result.summary.text;
       var secs = ((Date.now() - started) / 1000).toFixed(1);
       setProgress(100, '보정 완료');
-      setStatus('보정이 끝났습니다. ' + secs + '초 걸렸어요. 결과 재생 버튼을 누르면 바로 들을 수 있고, 보정 요약에서 음표 흐름을 확인할 수 있어요.', 'is-ok');
+      var doneTxt = '보정이 끝났습니다. ' + secs + '초 걸렸어요.';
+      if (result.backing) {
+        doneTxt += ' 반주와 합친 스테레오 파일이에요. 반주 볼륨 ' + Math.round(result.backing.volume * 100) + '퍼센트, 보컬 싱크 ' + ATC.offsetLabel(result.backing.offsetSec) + '.';
+      }
+      doneTxt += ' 결과 재생 버튼을 누르면 바로 들을 수 있고, 보정 요약에서 음표 흐름을 확인할 수 있어요.';
+      setStatus(doneTxt, 'is-ok');
       // 화면 낭독기 사용자가 바로 결과를 들을 수 있게 재생 버튼으로 초점을 옮깁니다.
       setTimeout(function () { try { els.playBtn.focus(); } catch (e) {} }, 120);
     } catch (err) {
@@ -2008,6 +2285,11 @@ var ATCore = (function () {
     });
     els.startBtn.addEventListener('click', startProcessing);
     els.againBtn.addEventListener('click', startProcessing);
+    els.mrInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (f) handleMrFile(f);
+    });
+    els.mrClearBtn.addEventListener('click', clearMr);
 
     var ranges = ['strengthRange', 'retuneRange', 'humanizeRange', 'formantRange', 'formantShiftRange',
       'vibDepthRange', 'vibRateRange', 'harmonyMixRange', 'gateRange', 'compRange', 'reverbRange'];
@@ -2016,6 +2298,11 @@ var ATCore = (function () {
         refreshOutputs();
         clearPresetMarks();
       });
+    });
+
+    // 반주 믹싱 슬라이더는 프리셋과 무관하므로 표시만 갱신합니다.
+    ['mrVolRange', 'mrOffsetRange'].forEach(function (id) {
+      els[id].addEventListener('input', refreshOutputs);
     });
 
     var toggles = ['harmonyOn', 'hThird', 'hFifth', 'hOctDown', 'hOctUp', 'chordOn', 'gateOn', 'compOn', 'reverbOn'];
