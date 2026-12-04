@@ -554,7 +554,7 @@ const CHARS = [
   },
   {
     id: 'glacier', name: '빙하사자', emoji: '🦁', attr: '빙결', color: '#9adfff',
-    tag: '빙판 그립', passive: '코너 감속 -10%',
+    tag: '빙판 그립', passive: '코너 그립 +8%',
     active: { name: '빙하 송곳니', desc: '3.5초 얼음길, 뒤따르는 라이벌 미끄러짐', dur: 3.5, type: 'ice', power: 1.17, color: '#9adfff' },
     skill: '빙판 그립 — 코너 감속 -10% · 각성 「빙하 송곳니」'
   },
@@ -1529,7 +1529,14 @@ const Race = {
       rivals.forEach(r => { if (Math.abs(r.progress - car.progress) < 700) this.applySlow(r, 0.8, 2.0); });
       this.flash('#9adfff', 0.25);
     } else if (a.type === 'gale') {
-      rivals.forEach(r => { if (r.progress > car.progress - 200 && r.progress < car.progress + 500) { r.progressPush = (r.progressPush || 0) - 70; this.applySlow(r, 0.85, 1.2); } });
+      rivals.forEach(r => {
+        if (r.progress > car.progress - 200 && r.progress < car.progress + 500) {
+          this.applySlow(r, 0.85, 1.2);
+          const f = trackFrameAt(this.track, r.s - 55);
+          r.x = f.x + f.nor.x * r.lateral * 0.8; r.y = f.y + f.nor.y * r.lateral * 0.8; r.idx = f.i;
+          this.spark(r.x, r.y, '#9df0ff', 8);
+        }
+      });
       this.flash('#9df0ff', 0.2);
     } else if (a.type === 'blink') {
       const f = trackFrameAt(this.track, car.s + 240);
