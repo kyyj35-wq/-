@@ -2599,7 +2599,7 @@ const KART_UI = {
     d.textContent = text;
     wrap.appendChild(d);
     setTimeout(() => d.remove(), 950);
-    if (this.announce === 'high' || cls === 'gold' || cls === 'pink') this.say(text.replace(/×/g, ' 곱하기 '));
+    if (this.announce === 'high' || cls === 'gold' || cls === 'pink' || cls === 'red') this.say(text.replace(/×/g, ' 곱하기 '));
   },
   countdown(n) {
     const el = document.getElementById('countdown');
@@ -2756,7 +2756,7 @@ window.__kartState = function () {
     drifting: p.drifting, driftCharge: Math.round(p.driftCharge),
     segments: p.segments, boostT: +p.boostT.toFixed(2), awake: Math.round(p.awake),
     awakenT: +p.awakenT.toFixed(2), combo: p.combo, synergyT: +p.synergyT.toFixed(2),
-    stats: p.stats, bestLap: p.bestLap, finishTime: p.finishTime,
+    stats: p.stats, bestLap: p.bestLap, lapTimes: p.lapTimes.slice(), finishTime: p.finishTime,
     course: Race.course.id, mode: Race.mode, finished: Race.finished,
     ranking: (Race.ranking || []).map(c => ({ name: c.isPlayer ? 'ME' : c.name, lap: c.lap, prog: Math.round(c.progress), rank: c.rank }))
   };
