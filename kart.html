@@ -153,9 +153,14 @@
   .popup.gold{border-color:var(--gold);color:var(--gold)}
   .popup.pink{border-color:var(--pink);color:var(--pink)}
   .popup.red{border-color:var(--red);color:#ffb3a5}
+  @keyframes fadein{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
   @keyframes pop{0%{transform:translateY(12px) scale(.9);opacity:0}18%{transform:translateY(0) scale(1.04);opacity:1}72%{opacity:1}100%{transform:translateY(-18px) scale(1);opacity:0}}
+  .introcard{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .4s ease;pointer-events:none;text-shadow:0 6px 24px #000}
+  .introcard.on{opacity:1}
+  .introcard b{display:block;color:var(--gold);font-size:clamp(22px,4.4vw,40px);font-weight:900;letter-spacing:-.5px}
+  .introcard span{display:block;margin-top:4px;color:var(--cyan);font-size:clamp(13px,2vw,17px);font-weight:800;letter-spacing:1px}
   .finishcard{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(7,6,13,.55);backdrop-filter:blur(2px);text-align:center}
-  .finishcard.on{display:flex;animation:pop .5s ease-out}
+  .finishcard.on{display:flex;animation:fadein .45s ease-out}
   .finishcard .fc-eyebrow{color:var(--cyan);font-size:13px;font-weight:900;letter-spacing:4px}
   .finishcard .fc-title{color:var(--gold);font-size:clamp(40px,9vw,84px);font-weight:900;letter-spacing:6px;line-height:1.05}
   .finishcard .fc-rank{color:#fff;font-size:clamp(34px,7vw,64px);font-weight:900}
@@ -369,6 +374,10 @@
           <button class="touchbtn itembtn" type="button" data-touch="item" aria-label="아이템 사용">🎁<small>아이템</small></button>
           <button class="touchbtn awakebtn" type="button" data-touch="awake" aria-label="스피릿 각성 발동">✨<small>스피릿 각성</small></button>
         </div>
+      </div>
+      <div class="introcard" id="introCard" aria-hidden="true">
+        <b id="introTitle"></b>
+        <span id="introSub"></span>
       </div>
       <div class="finishcard" id="finishCard" aria-hidden="true">
         <div class="fc-eyebrow">SPIRIT KART</div>
@@ -1129,7 +1138,8 @@ const Race = {
         if (window.KART_UI) KART_UI.countdown(0);
         if (window.Sfx) Sfx.go();
       }
-      // 출발 전 미세 정렬
+      // 출발 전 HUD도 갱신
+      if (window.KART_UI) KART_UI.updateHud(this);
       return;
     }
     this.raceTime += dt;
@@ -1498,6 +1508,7 @@ const Race = {
       car.synergyT = Math.max(car.synergyT, 1.4);
       car.awakenT += 0.6;
       car.awake = 12;
+      car.stats.syn = (car.stats.syn || 0) + 1;
       if (car.isPlayer) { this.popup('각성 × 부스터 동시 발동!', 'pink'); }
       if (window.Sfx) Sfx.boost(true);
     }
@@ -1779,9 +1790,16 @@ const Race = {
     // 각성: 부스터와 겹칠 때 노린다
     let awake = false;
     if (car.awake >= 100 && car.awakenT <= 0) {
-      if (car.boostT > 0.35) awake = true;
+      car.fullT = (car.fullT || 0) + dt;
+      if (car.isPlayer && this.demo) {
+        // 시연: 각성 게이지가 차면 부스터와 '동시 발동'을 노린다
+        if (car.boostT > 0.05) awake = true;
+        else if (car.segments > 0) { boost = true; awake = true; }
+        else if (car.fullT > 7) awake = true;
+      } else if (car.boostT > 0.35) awake = true;
       else if (mid.strength < 0.2 && Math.random() < 0.03) awake = true;
-    }
+    } else if (car.awakenT > 0) car.fullT = 0;
+    else car.fullT = 0;
     if (Math.abs(car.lateral) > t.width * 0.34) steer += -Math.sign(car.lateral) * 0.3;
     // 드리프트 중에는 트랙 접선 방향으로 자세를 안정시킨다(벽 스침 방지)
     if (car.drifting) {
@@ -2468,6 +2486,16 @@ const KART_UI = {
     Race.announce = this.announce;
     Race.start({ course, char, kart, mode, laps, config: { assist: !!cfg.assist, auto: !!cfg.auto, reduceFx: !!SETTINGS.reduceFx }, rivals: cfg.rivals, playerName: '나', gp, demo: !!cfg.demo });
     Sfx.startEngine();
+    const ic = document.getElementById('introCard');
+    if (ic) {
+      document.getElementById('introTitle').textContent = course.name;
+      document.getElementById('introSub').textContent = `${char.name} · ${kart.name} · ${laps}랩 ${mode === 'item' ? '아이템전' : mode === 'time' ? '타임어택' : mode === 'gp' ? '그랑프리' : '스피드전'}`;
+      ic.classList.add('on');
+      clearTimeout(this._introT);
+      this._introT = setTimeout(() => ic.classList.remove('on'), 3600);
+    }
+    // 카운트다운 동안에도 HUD를 실제 값으로
+    setTimeout(() => { if (Race.player) this.updateHud(Race); }, 60);
     this.say(`${course.name}, ${laps}랩 ${mode === 'item' ? '아이템전' : mode === 'time' ? '타임어택' : '스피드전'} 레이스. ${char.name}, ${kart.name}. 3, 2, 1 후 출발합니다.`);
   },
 
