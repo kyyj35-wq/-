@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>스피릿 유니버스 계정 인증</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #241a44 0%, #0d0b18 58%, #08060f 100%);
+    color: #f1eefb;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: calc(22px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+  }
+  .card {
+    width: 100%; max-width: 460px;
+    background: #140f2b; border: 2px solid #ffd166; border-radius: 18px;
+    padding: 24px 20px; text-align: center;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6);
+  }
+  .icon { font-size: 46px; line-height: 1; }
+  h1 { font-size: 21px; color: #ffd166; margin: 8px 0 6px; letter-spacing: -.2px; }
+  .lead { font-size: 14px; color: #a0a5cc; line-height: 1.6; margin: 0 0 16px; word-break: keep-all; }
+  .code-box {
+    background: #0a0815; border: 2px solid #2ed573; border-radius: 14px;
+    padding: 18px 12px; margin: 0 0 14px;
+  }
+  .code {
+    font-size: clamp(38px, 13vw, 58px); font-weight: 900; letter-spacing: 8px;
+    color: #5effa0; font-variant-numeric: tabular-nums; line-height: 1.1;
+    user-select: text; -webkit-user-select: text;
+  }
+  .code-label { font-size: 12.5px; color: #8a90b8; margin-top: 8px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; }
+  button {
+    min-height: 48px; padding: 12px 18px; border-radius: 10px; cursor: pointer;
+    font-size: 15px; font-weight: 800; font-family: inherit;
+  }
+  #say-btn { background: #1e183d; border: 1px solid #00f0ff; color: #00f0ff; flex: 1 1 150px; }
+  #copy-btn { background: #1e183d; border: 1px solid #ffd166; color: #ffd166; flex: 1 1 150px; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .status { min-height: 22px; font-size: 13px; font-weight: 700; color: #5effa0; margin-top: 8px; }
+  .note {
+    font-size: 12.5px; color: #8a90b8; line-height: 1.7; margin-top: 16px;
+    border-top: 1px solid #28214d; padding-top: 14px; text-align: left;
+  }
+  .err { border-color: #ff4757; }
+  .err h1 { color: #ff6b81; }
+  .err .lead { color: #ff9aa8; }
+  .hidden { display: none; }
+  a { color: #00f0ff; }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="icon" aria-hidden="true">🛡️</div>
+  <h1 id="page-title" tabindex="-1">스피릿 유니버스 계정 인증</h1>
+
+  <div id="ok-area">
+    <p class="lead">아래 <b>인증 번호 6자리</b>를 게임 화면의 인증 번호 칸에 그대로 입력해 주세요.</p>
+    <div class="code-box" role="group" aria-label="인증 번호">
+      <div class="code" id="code" aria-live="polite">------</div>
+      <div class="code-label">이 번호는 이 QR 코드로만 열립니다</div>
+    </div>
+    <div class="btns">
+      <button type="button" id="say-btn">🔊 번호 듣기</button>
+      <button type="button" id="copy-btn">📋 번호 복사</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="note">
+      · 번호를 다 입력하면 게임 화면의 <b>[✅ 인증하고 가입 완료]</b>를 누르세요.<br>
+      · 이 화면은 잠깐만 쓰고 닫아도 됩니다.<br>
+      · QR을 다시 찍었거나 번호가 맞지 않으면, 게임 화면에서 <b>[🔄 새 QR]</b>을 눌러 새로 받아 주세요.
+    </div>
+  </div>
+
+  <div id="err-area" class="hidden">
+    <p class="lead">인증 링크가 올바르지 않습니다. 게임 화면으로 돌아가 QR 코드를 다시 찍어 주세요.</p>
+  </div>
+</main>
+
+<script>
+// ── SHA-256 (표준 구현, 32비트 연산) ────────────────────────────────────
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+function shaRotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+function toUtf8Bytes(str) {
+  const out = [];
+  for (let i = 0; i < str.length; i++) {
+    let c = str.charCodeAt(i);
+    if (c < 0x80) { out.push(c); }
+    else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length &&
+             str.charCodeAt(i + 1) >= 0xdc00 && str.charCodeAt(i + 1) <= 0xdfff) {
+      const cp = 0x10000 + ((c - 0xd800) << 10) + (str.charCodeAt(i + 1) - 0xdc00);
+      out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      i++;
+    } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+  }
+  return out;
+}
+function sha256Hex(str) {
+  const bytes = toUtf8Bytes(String(str));
+  const len = bytes.length;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  const hi = Math.floor(len / 536870912);
+  const lo = (len * 8) >>> 0;
+  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);
+  bytes.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const w = new Array(64);
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let t = 0; t < 16; t++) {
+      w[t] = (bytes[off + t * 4] << 24) | (bytes[off + t * 4 + 1] << 16) | (bytes[off + t * 4 + 2] << 8) | bytes[off + t * 4 + 3];
+    }
+    for (let t = 16; t < 64; t++) {
+      const x = w[t - 15], y = w[t - 2];
+      const s0 = shaRotr(x, 7) ^ shaRotr(x, 18) ^ (x >>> 3);
+      const s1 = shaRotr(y, 17) ^ shaRotr(y, 19) ^ (y >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let t = 0; t < 64; t++) {
+      const S1 = shaRotr(e, 6) ^ shaRotr(e, 11) ^ shaRotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA256_K[t] + w[t]) | 0;
+      const S0 = shaRotr(a, 2) ^ shaRotr(a, 13) ^ shaRotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  let out = '';
+  for (let i = 0; i < 8; i++) out += ((H[i] >>> 0) + 0x100000000).toString(16).slice(1);
+  return out;
+}
+
+// ── QR 인증 번호 유도 (verify.html 과 완전히 같은 규칙) ─────────────────
+//   토큰은 회원가입 때마다 새로 만든다. 인증 번호는 토큰에서만 나오므로
+//   QR 링크를 실제로 연 화면에만 번호가 보인다.
+function spiritQrCode(token) {
+  const h = sha256Hex('spirit-qr-v1|' + String(token || ''));
+  const n = parseInt(h.slice(0, 8), 16) % 1000000;
+  return ('000000' + n).slice(-6);
+}
+
+(function () {
+  'use strict';
+  var params = new URLSearchParams(window.location.search || '');
+  var token = (params.get('t') || '').trim();
+  var codeEl = document.getElementById('code');
+  var statusEl = document.getElementById('status');
+  var title = document.getElementById('page-title');
+
+  function showError() {
+    document.getElementById('ok-area').classList.add('hidden');
+    document.getElementById('err-area').classList.remove('hidden');
+    document.getElementById('card').classList.add('err');
+    title.textContent = '인증 링크 오류';
+    try { title.focus(); } catch (e) {}
+  }
+
+  if (!/^[0-9a-f]{16,64}$/i.test(token)) { showError(); return; }
+
+  var code = spiritQrCode(token);
+  var spaced = code.slice(0, 3) + ' ' + code.slice(3);
+  codeEl.textContent = spaced;
+
+  function say() {
+    var text = '인증 번호는 ' + code.split('').join(' ') + ' 입니다. 다시 들으려면 번호 듣기를 누르세요.';
+    var spoken = false;
+    try {
+      if (window.speechSynthesis) {
+        var u = new SpeechSynthesisUtterance('인증 번호는 ' + code.split('').join(' ') + ' 입니다.');
+        u.lang = 'ko-KR';
+        u.rate = 0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+        spoken = true;
+      }
+    } catch (e) {}
+    if (statusEl) statusEl.textContent = spoken ? '인증 번호를 소리로 읽어 드렸습니다.' : '인증 번호: ' + spaced;
+    try { title.focus(); title.setAttribute('aria-label', '스피릿 유니버스 계정 인증. 인증 번호는 ' + code.split('').join(' ') + ' 입니다.'); } catch (e) {}
+  }
+
+  function copy() {
+    var done = function () { if (statusEl) statusEl.textContent = '인증 번호 ' + spaced + ' 를 복사했습니다.'; };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done).catch(fallback);
+      } else { fallback(); }
+    } catch (e) { fallback(); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', 'readonly');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, code.length);
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e2) {
+        if (statusEl) statusEl.textContent = '복사가 막혔습니다. 화면의 번호를 길게 눌러 선택해 주세요.';
+      }
+    }
+  }
+
+  var sayBtn = document.getElementById('say-btn');
+  var copyBtn = document.getElementById('copy-btn');
+  if (sayBtn) sayBtn.addEventListener('click', say);
+  if (copyBtn) copyBtn.addEventListener('click', copy);
+  setTimeout(function () {
+    try { sayBtn.focus(); } catch (e) {}
+  }, 120);
+})();
+</script>
+</body>
+</html>
