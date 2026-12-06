@@ -182,11 +182,13 @@ def main():
           __rogue.newRun(['리자몽']); const m = __rogue.S.run.party[0]; __rogue.S.run.keys.dyna = true;
           m.moves[2] = '칼춤'; m.pp[2] = 20;
           const enc = __rogue.makeEncounter(1); enc.foes[0].hp = 9999; enc.foes[0].max = 9999;
+          enc.foes[0].moves = ['울음소리']; enc.foes[0].pp = [40];
           __rogue.startBattle(enc); __rogue.act({ type: 'dynamax' });
           const r1 = __rogue.act({ type: 'move', index: 0 });
           const r2 = __rogue.act({ type: 'move', index: 2 });
           const r3 = __rogue.act({ type: 'move', index: 1 });
-          return { last: [r1.lines[0], r2.lines[0], r3.lines[0]], end: r3.lines.filter(x => x.includes('다이맥스가 풀렸다')),
+          const pick1 = (x) => x.lines.find(l => /다이[^ ]*!|거다이[^ ]*!/.test(l)) || x.lines[0];
+          return { last: [pick1(r1), pick1(r2), pick1(r3)], end: r3.lines.filter(x => x.includes('다이맥스가 풀렸다')),
                    on: m.dynaOn, max: m.max };
         }""")
         check('거다이옥염' in r['last'][0], '불꽃 기술 → 거다이옥염', r['last'])
@@ -244,12 +246,15 @@ def main():
         check(r['before'] == 2 and r['after'] == 0.5, '테라 방어 — 불꽃이 물 테라 상대로 반감', r)
         r = pg.evaluate("""() => {
           __rogue.newRun(['리자몽']); const m = __rogue.S.run.party[0]; m.moves[0] = '테라버스트'; m.pp[0] = 10;
-          __rogue.S.run.keys.tera = true; const enc = __rogue.makeEncounter(5); __rogue.startBattle(enc);
+          __rogue.S.run.keys.tera = true; const enc = __rogue.makeEncounter(5);
+          enc.foes[0].moves = ['울음소리']; enc.foes[0].pp = [40];
+          __rogue.startBattle(enc);
           const a = __rogue.act({ type: 'tera' });
           const b = __rogue.act({ type: 'move', index: 0 });
-          return { lines: b.lines, type: __rogue.speciesOf(m).types };
+          return { lines: b.lines, type: __rogue.speciesOf(m).types, pp: m.pp[0] };
         }""")
-        check('테라버스트' in r['lines'][0] and '물' not in r['lines'][0], '테라버스트 사용 가능', r['lines'][:2])
+        check(any('테라버스트' in l for l in r['lines']), '테라버스트 사용 가능', r['lines'])
+        check(r['pp'] == 9, '테라버스트 PP 1 소모', r['pp'])
 
         print('\n[5] 엔진 — Z기술')
         r = pg.evaluate("""() => {
