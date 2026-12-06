@@ -701,7 +701,6 @@ function renderCatch() {
   const mon = c.mon;
   const sp = speciesOf(mon);
   const dex = (S.meta.dex[mon.name] || { caught: 0 });
-  const full = S.run.party.length >= 6;
   const unlockLine2 = c.base
     ? (c.wasUnlocked ? esc(c.base) + ' 계열은 이미 해금되어 있습니다(사탕 1개 추가).'
                      : '■ ' + esc(c.base) + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + esc(c.base) + '부터 키울 수 있습니다.')

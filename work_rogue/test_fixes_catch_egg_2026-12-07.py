@@ -399,6 +399,39 @@ def main():
                     check(pg.inner_text('#egg-msg').startswith('알에서'), '연속 부화에서도 최신 결과 유지', pg.inner_text('#egg-msg')[:40])
         pg.set_viewport_size({'width': 390, 'height': 844})
         check(errs == [], '새 화면 포함 콘솔/페이지 오류 0건', errs[:4])
+
+        # ------------------------------------------------------- ⑧ axe 접근성
+        print('\n[8] axe WCAG 검사 — 새 화면')
+        axe = '/workspace/work_tmp/kart/axe.min.js'
+        if os.path.isfile(axe):
+            pg.set_viewport_size({'width': 390, 'height': 844})
+            pg.evaluate("""() => {
+              __rogue.newRun(['파이리']); __rogue.S.run.wave = 8;
+              for (const n of ['꼬부기','치코리타','브케인','리아코','나무지기']) __rogue.addToParty(__rogue.makeMon(n,{fixedLv:10}));
+              __rogue.S.run.bag['마스터볼']=1;
+              const enc=__rogue.makeEncounter(8); __rogue.startBattle(enc); __rogue.go('battle');
+            }""")
+            pg.wait_for_timeout(150)
+            pg.click('[data-act="ball"][data-item="마스터볼"]')
+            pg.wait_for_timeout(300)
+            pg.add_script_tag(path=axe)
+            run_axe = """async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>v.id+':'+v.nodes.length);}"""
+            v1 = pg.evaluate(run_axe)
+            check(v1 == [], '포획 선택 화면 axe WCAG 위반 0건', v1)
+            pg.click('[data-act="catch-swap"]')
+            pg.wait_for_timeout(150)
+            v2 = pg.evaluate(run_axe)
+            check(v2 == [], '교체 후보 화면 axe WCAG 위반 0건', v2)
+            pg.click('[data-act="catch-swap-cancel"]')
+            pg.wait_for_timeout(100)
+            pg.evaluate("() => { __rogue.S.run.vouchers = 2; __rogue.go('egg'); }")
+            pg.wait_for_timeout(200)
+            pg.click('[data-act="open-egg"]')
+            pg.wait_for_timeout(250)
+            v3 = pg.evaluate(run_axe)
+            check(v3 == [], '알·부화 기록 화면 axe WCAG 위반 0건', v3)
+        else:
+            print('  --   axe-core 없음 — 수동 접근성 검사로 대체')
         ctx.close()
         b.close()
 
