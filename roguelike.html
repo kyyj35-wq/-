@@ -202,6 +202,7 @@ footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 3
       <h3>모험</h3>
       <ul>
         <li>스타터를 <strong>코스트 10</strong> 안에서 최대 3마리 고릅니다. 해금하거나 사탕을 모으면 코스트가 내려갑니다.</li>
+        <li>처음부터 고를 수 있는 것은 <strong>1~9세대 스타팅 1단계 27마리</strong>뿐입니다. 나머지는 야생에서 잡거나 알에서 부화해 해금합니다.</li>
         <li>웨이브를 하나씩 올라가며, 10웨이브마다 <strong>체육관 관장·사천왕·챔피언</strong>이 나옵니다. 100웨이브를 넘기면 <strong>무한 모드</strong>입니다.</li>
         <li>보스전을 앞두면 포켓몬센터에서 전원 회복합니다. 웨이브를 이기면 체력이 조금 회복되고 기술 PP도 모두 돌아옵니다.</li>
         <li>바이옴은 풀숲 → 동굴 → 바다 → 화산 → 유적 → 우주 순으로 바뀝니다.</li>
@@ -217,7 +218,8 @@ footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 3
       <ul>
         <li>웨이브를 이기면 <strong>3개 중 1개 보상</strong>을 고르고, 상점에서 코인으로 회복약·볼·사탕을 삽니다.</li>
         <li>포켓몬을 잡으면 그 종의 <strong>사탕</strong>이 쌓여 영구히 강해지고 코스트가 내려갑니다.</li>
-        <li>보스를 이기면 <strong>바우처</strong>를 받아 <strong>알 뽑기</strong>로 새 포켓몬을 해금합니다.</li>
+        <li>보스를 이기면 <strong>바우처</strong>를 받아 <strong>알 뽑기</strong>로 스타팅 계열의 1단계를 해금합니다.</li>
+        <li>야생에서 진화형을 잡거나 알에서 부화하면, 그 계열의 <strong>가장 낮은 1단계</strong>가 해금됩니다. 다음 모험에서 1단계부터 키워 진화시키면 됩니다.</li>
         <li>이로치(색이 다른 포켓몬)는 낮은 확률로 나타납니다.</li>
       </ul>
       <h3>저장</h3>
@@ -263,6 +265,8 @@ footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 3
     <p id="cost-line" class="mono" aria-live="polite">코스트 0 / 10</p>
     <p class="small">최대 3마리까지, 코스트 합계 10 안에서 고르세요. 코스트가 높을수록 강한 포켓몬입니다.
       해금한 포켓몬과 사탕이 쌓인 포켓몬은 코스트가 내려갑니다.</p>
+    <p class="small">처음에는 <strong>1~9세대 스타팅 1단계 27마리</strong>만 해금되어 있습니다. 목록에는 해금된 포켓몬만 나옵니다.
+      다른 포켓몬은 야생에서 잡거나 알에서 부화하면 그 계열의 1단계가 해금되고, 그 1단계부터 진화시켜 키우면 됩니다.</p>
   </div>
   <div id="starter-selected" class="panel tight"></div>
   <div id="starter-list"></div>
@@ -1899,6 +1903,51 @@ function autoLearn(sp) {
   }
 })();
 
+/* ---------------------------------------------------------------------
+   스타팅 1단계 — 포켓로그 정통 해금 규칙
+   처음부터 스타터로 고를 수 있는 1~9세대 스타팅 1단계는 아래 27마리뿐이다.
+   나머지는 야생에서 잡거나 알에서 부화해 그 계열의 1단계를 해금하고,
+   그 1단계부터 진화시켜 키운다.
+   --------------------------------------------------------------------- */
+const STARTER_BASES = [
+  '이상해씨', '파이리', '꼬부기',             /* 1세대 */
+  '치코리타', '브케인', '리아코',             /* 2세대 */
+  '나무지기', '아차모', '물짱이',             /* 3세대 */
+  '모부기', '불꽃숭이', '팽도리',             /* 4세대 */
+  '주리비얀', '뚜꾸리', '수댕이',             /* 5세대 */
+  '도치마론', '푸호꼬', '개구마르',           /* 6세대 */
+  '나몰빼미', '냐오불', '누리공',             /* 7세대 */
+  '흥나숭', '염버니', '울머기',               /* 8세대 */
+  '나오하', '뜨아거', '꾸왁스',               /* 9세대 */
+];
+const STARTER_BASE_SET = {};
+for (const n of STARTER_BASES) STARTER_BASE_SET[n] = true;
+
+let EVO_PREV_MAP = null;
+function evoPrevMap() {
+  if (!EVO_PREV_MAP) {
+    EVO_PREV_MAP = {};
+    for (const n of Object.keys(SPECIES)) {
+      const e = SPECIES[n].evo;
+      if (e && e.to && SPECIES[e.to] && !EVO_PREV_MAP[e.to]) EVO_PREV_MAP[e.to] = n;
+    }
+  }
+  return EVO_PREV_MAP;
+}
+/* 진화 계열의 가장 낮은 1단계(기초 단계) */
+function baseOf(name) {
+  const prev = evoPrevMap();
+  let cur = name;
+  for (let i = 0; i < 8 && prev[cur]; i++) cur = prev[cur];
+  return cur;
+}
+/* 그 계열의 1단계가 스타팅 27마리 중 하나면 그 이름, 아니면 null */
+function baseStarterOf(name) {
+  const root = baseOf(name);
+  return STARTER_BASE_SET[root] ? root : null;
+}
+function isStarterBase(name) { return !!STARTER_BASE_SET[name]; }
+
 </script>
 <script>
 /* =====================================================================
@@ -1923,11 +1972,25 @@ let pending = null; /* UI 보조 상태: 아이템 대상 선택 등 */
 
 function zeroStages() { return { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 }; }
 
+/* 스타팅 1단계 27마리 — 새 게임에도, 기존 세이브에도 항상 해금되어 있다 */
+function starterUnlockMap() {
+  const o = {};
+  for (const n of STARTER_BASES) o[n] = true;
+  return o;
+}
+function ensureStarterUnlocks(meta) {
+  for (const n of STARTER_BASES) {
+    if (!meta.unlocked[n]) meta.unlocked[n] = true;
+    if (!meta.dex[n]) meta.dex[n] = { seen: 0, caught: 0 };
+  }
+  return meta;
+}
+
 function defaultSave() {
   return {
     v: 1,
     run: null,
-    meta: { unlocked: {}, candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0 },
+    meta: { unlocked: starterUnlockMap(), candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0 },
     settings: { bgm: 25, sfx: 60, muted: false, autoRead: true, fontScale: 1 },
   };
 }
@@ -1939,6 +2002,10 @@ function loadSave() {
     const obj = JSON.parse(raw);
     S = Object.assign(defaultSave(), obj);
     S.meta = Object.assign(defaultSave().meta, obj.meta || {});
+    S.meta.unlocked = Object.assign(starterUnlockMap(), (obj.meta && obj.meta.unlocked) || {});
+    S.meta.candy = S.meta.candy || {};
+    S.meta.dex = S.meta.dex || {};
+    ensureStarterUnlocks(S.meta);
     S.settings = Object.assign(defaultSave().settings, obj.settings || {});
     return true;
   } catch (e) {
@@ -2093,6 +2160,12 @@ function newRun(starterNames) {
 function unlock(name) {
   if (!S.meta.unlocked[name]) S.meta.unlocked[name] = true;
   if (!S.meta.dex[name]) S.meta.dex[name] = { seen: 0, caught: 0 };
+}
+/* 포켓로그 정통 — 진화형을 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다 */
+function unlockLine(name) {
+  const base = baseStarterOf(name);
+  if (base) unlock(base);
+  return base;
 }
 
 function biomeFor(wave) {
@@ -2602,7 +2675,10 @@ function act(action) {
     lines.push(ball + josa(ball, '을/를') + ' 던졌다! (포획 확률 ' + Math.round(p * 100) + '%)');
     if (Math.random() < p) {
       lines.push('■ ' + monName(foe) + josa(monName(foe), '을/를') + ' 잡았다!');
+      const base = baseStarterOf(foe.name);
+      const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
       addToParty(foe);
+      if (base && !wasUnlocked) lines.push('■ ' + base + ' 계열이 해금되었다! 다음 모험에서 ' + base + '부터 키워 진화시킬 수 있다.');
       B.over = true; B.outcome = 'caught';
       return { lines, outcome: 'caught' };
     }
@@ -2671,7 +2747,7 @@ function addToParty(mon) {
   S.meta.dex[mon.name].caught = (S.meta.dex[mon.name].caught || 0) + 1;
   addCandy(mon.name, 1);
   S.run.totalCaught++;
-  unlock(mon.name);
+  unlockLine(mon.name);
   if (S.run.party.length < 6) S.run.party.push(mon);
   return S.run.party.length;
 }
@@ -2825,11 +2901,12 @@ function openEgg() {
   let r = Math.random() * total;
   let name = all[0];
   for (const n of all) { r -= Math.max(1, 11 - SPECIES[n].cost); if (r <= 0) { name = n; break; } }
-  const dup = !!S.meta.unlocked[name];
-  unlock(name);
+  const base = baseStarterOf(name);
+  const dup = base ? !!S.meta.unlocked[base] : true;
+  if (base) unlock(base);
   if (dup) addCandy(name, 2);
   saveNow();
-  return { ok: true, name, dup };
+  return { ok: true, name, dup, base: base || null };
 }
 
 /* ------------------------------------------------------------------ 디버그 */
@@ -3135,7 +3212,7 @@ const Music = {
    ===================================================================== */
 let draft = [];
 const MAX_COST = 10;
-let starterFilter = { q: '', band: 'all', gen: '1' };
+let starterFilter = { q: '', band: 'all', gen: 'all' };
 let dexFilter = { q: '', gen: '1' };
 let bagState = { item: null, target: null, tmSlot: null };
 let toastTimer = null;
@@ -3257,13 +3334,13 @@ function applyGen(names, gen) {
   return names;
 }
 function starterCandidates() {
-  let names = Object.keys(SPECIES);
+  /* 스타터 화면에는 해금된(갖고 있는) 포켓몬만 보여 준다 — 미해금은 도감에서 확인 */
+  let names = Object.keys(SPECIES).filter((n) => S.meta.unlocked[n]);
   names = applyGen(names, starterFilter.gen);
   if (starterFilter.q) names = names.filter((n) => n.includes(starterFilter.q) || SPECIES[n].no === parseInt(starterFilter.q, 10));
   if (starterFilter.band === 'low') names = names.filter((n) => costOf(n) <= 3);
   else if (starterFilter.band === 'mid') names = names.filter((n) => costOf(n) >= 4 && costOf(n) <= 6);
   else if (starterFilter.band === 'high') names = names.filter((n) => costOf(n) >= 7);
-  else if (starterFilter.band === 'unlocked') names = names.filter((n) => S.meta.unlocked[n]);
   return names.sort((a, b) => costOf(b) - costOf(a) || SPECIES[a].no - SPECIES[b].no);
 }
 
@@ -3284,13 +3361,17 @@ function renderStarter() {
     genOptions().map(([v, l]) => '<option value="' + v + '"' + (starterFilter.gen === v ? ' selected' : '') + '>' + l + '</option>').join('') +
     '</select></p>' +
     '<p><label for="st-band">코스트 범위</label> <select id="st-band" data-act="st-band" style="width:100%;min-height:48px;background:#1d2430;border:2px solid #38445a;border-radius:10px;padding:8px">' +
-    ['all:전체', 'low:코스트 1~3', 'mid:코스트 4~6', 'high:코스트 7~10', 'unlocked:해금한 포켓몬만'].map((x) => {
+    ['all:전체 (해금한 포켓몬)', 'low:코스트 1~3', 'mid:코스트 4~6', 'high:코스트 7~10'].map((x) => {
       const [v, l] = x.split(':');
       return '<option value="' + v + '"' + (starterFilter.band === v ? ' selected' : '') + '>' + l + '</option>';
     }).join('') + '</select></p>' +
-    '<p class="small" aria-live="polite">조건에 맞는 포켓몬 ' + names.length + '마리 (전국도감 ' + Object.keys(SPECIES).length + '종)</p></div>';
+    '<p class="small" aria-live="polite">조건에 맞는 포켓몬 ' + names.length + '마리 · 해금 ' +
+    Object.keys(S.meta.unlocked).length + '종 / 전국도감 ' + Object.keys(SPECIES).length + '종. 해금되지 않은 포켓몬은 도감에서 확인할 수 있습니다.</p></div>';
 
   html += '<div id="starter-grid">';
+  if (!names.length) {
+    html += '<p class="small">조건에 맞는 해금 포켓몬이 없습니다. 세대·코스트 필터를 넓히거나 도감에서 미해금 포켓몬을 확인하세요.</p>';
+  }
   let lastCost = null;
   for (const n of names) {
     const sp = SPECIES[n];
@@ -3304,7 +3385,7 @@ function renderStarter() {
     const disabled = used + c > MAX_COST || draft.length >= 3 || draft.includes(n);
     html += '<button class="btn' + (draft.includes(n) ? ' primary' : '') + '" data-act="pick-starter" data-name="' + esc(n) + '"' +
       (disabled ? ' disabled' : '') + ' aria-label="' + esc(n + ', ' + sp.gen + '세대, ' + sp.types.join('/') + ', 코스트 ' + c + ', 특성 ' + sp.ab +
-        ', ' + (S.meta.unlocked[n] ? '해금됨' : '미해금') + (candy ? ', 사탕 ' + candy : '')) + '">' +
+        ', 해금됨' + (candy ? ', 사탕 ' + candy : '')) + '">' +
       esc(n) + ' <span class="meta">No.' + sp.no + ' · ' + sp.gen + '세대 · ' + sp.types.join('/') + ' · 코스트 ' + c + ' · 특성 ' + sp.ab + '</span>' +
       '<span class="hint" style="color:#b9c3d4">' + tags.join(' ') + '</span></button>';
   }
@@ -3726,11 +3807,13 @@ function render() {
 function startNewRun() {
   draft = [];
   evoQueue = []; evoCurrent = null;
+  starterFilter = { q: '', band: 'all', gen: 'all' };
   if (evoTimer) { clearTimeout(evoTimer); evoTimer = null; }
   go('starter');
 }
 function beginRun() {
   if (!draft.length) { toast('포켓몬을 한 마리 이상 고르세요.'); Sound.sfx('error'); return; }
+  if (draft.some((n) => !S.meta.unlocked[n])) { toast('해금되지 않은 포켓몬은 스타터로 고를 수 없습니다.'); Sound.sfx('error'); return; }
   newRun(draft.slice());
   S.screen = 'map';
   saveNow();
@@ -3768,6 +3851,7 @@ document.addEventListener('click', (e) => {
     case 'pick-starter': {
       const n = b.getAttribute('data-name');
       if (draft.includes(n)) break;
+      if (!S.meta.unlocked[n]) { toast('해금되지 않은 포켓몬입니다. 야생에서 잡거나 알에서 부화하면 그 계열의 1단계가 해금됩니다.'); Sound.sfx('error'); break; }
       const used = draft.reduce((a, x) => a + costOf(x), 0);
       if (draft.length >= 3 || used + costOf(n) > MAX_COST) { toast('코스트가 부족합니다.'); Sound.sfx('error'); break; }
       draft.push(n); Sound.sfx('select'); renderStarter(); break;
@@ -3870,8 +3954,12 @@ document.addEventListener('click', (e) => {
       if (!r.ok) { $('egg-msg').textContent = r.msg; Sound.sfx('error'); break; }
       Sound.sfx('catch');
       const sp = SPECIES[r.name];
-      $('egg-msg').textContent = '알에서 ' + (r.dup ? '이미 해금한 ' : '') + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
-        sp.types.join('/') + ' · 코스트 ' + costOf(r.name) + (r.dup ? ' · 사탕 2개를 받았습니다.' : ' · 이제 스타터로 고를 수 있습니다.');
+      $('egg-msg').textContent = '알에서 ' + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
+        sp.types.join('/') + ' · 코스트 ' + costOf(r.name) +
+        (r.base
+          ? (r.dup ? ' · ' + r.base + ' 계열은 이미 해금되어 있어 사탕 2개를 받았습니다.'
+                   : ' · 이제 ' + r.base + '부터 스타터로 고를 수 있습니다.')
+          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.');
       if (S.settings.autoRead) { try { $('egg-msg').focus({ preventScroll: true }); } catch (err) { } }
       renderEgg(); $('egg-msg').textContent = $('egg-msg').textContent || '';
       break;
@@ -3976,6 +4064,8 @@ window.__rogue = {
   act, doAct, render, go, makeMon, makeEncounter, startBattle, newRun, nextWave, syncLevels, evolutionQueue, applyEvolution,
   debugWin, openEgg, rollRewards, grantItem, levelOf, statsOf, speciesOf, costOf, draft: () => draft,
   setDraft: (d) => { draft = d; }, saveNow, loadSave, useBagItem, MAX_COST,
+  addToParty, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
+  starterCandidates, starterFilter: () => starterFilter, beginRun,
 };
 
 </script>

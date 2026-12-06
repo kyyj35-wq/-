@@ -291,7 +291,7 @@ const Music = {
    ===================================================================== */
 let draft = [];
 const MAX_COST = 10;
-let starterFilter = { q: '', band: 'all', gen: '1' };
+let starterFilter = { q: '', band: 'all', gen: 'all' };
 let dexFilter = { q: '', gen: '1' };
 let bagState = { item: null, target: null, tmSlot: null };
 let toastTimer = null;
@@ -413,13 +413,13 @@ function applyGen(names, gen) {
   return names;
 }
 function starterCandidates() {
-  let names = Object.keys(SPECIES);
+  /* 스타터 화면에는 해금된(갖고 있는) 포켓몬만 보여 준다 — 미해금은 도감에서 확인 */
+  let names = Object.keys(SPECIES).filter((n) => S.meta.unlocked[n]);
   names = applyGen(names, starterFilter.gen);
   if (starterFilter.q) names = names.filter((n) => n.includes(starterFilter.q) || SPECIES[n].no === parseInt(starterFilter.q, 10));
   if (starterFilter.band === 'low') names = names.filter((n) => costOf(n) <= 3);
   else if (starterFilter.band === 'mid') names = names.filter((n) => costOf(n) >= 4 && costOf(n) <= 6);
   else if (starterFilter.band === 'high') names = names.filter((n) => costOf(n) >= 7);
-  else if (starterFilter.band === 'unlocked') names = names.filter((n) => S.meta.unlocked[n]);
   return names.sort((a, b) => costOf(b) - costOf(a) || SPECIES[a].no - SPECIES[b].no);
 }
 
@@ -440,13 +440,17 @@ function renderStarter() {
     genOptions().map(([v, l]) => '<option value="' + v + '"' + (starterFilter.gen === v ? ' selected' : '') + '>' + l + '</option>').join('') +
     '</select></p>' +
     '<p><label for="st-band">코스트 범위</label> <select id="st-band" data-act="st-band" style="width:100%;min-height:48px;background:#1d2430;border:2px solid #38445a;border-radius:10px;padding:8px">' +
-    ['all:전체', 'low:코스트 1~3', 'mid:코스트 4~6', 'high:코스트 7~10', 'unlocked:해금한 포켓몬만'].map((x) => {
+    ['all:전체 (해금한 포켓몬)', 'low:코스트 1~3', 'mid:코스트 4~6', 'high:코스트 7~10'].map((x) => {
       const [v, l] = x.split(':');
       return '<option value="' + v + '"' + (starterFilter.band === v ? ' selected' : '') + '>' + l + '</option>';
     }).join('') + '</select></p>' +
-    '<p class="small" aria-live="polite">조건에 맞는 포켓몬 ' + names.length + '마리 (전국도감 ' + Object.keys(SPECIES).length + '종)</p></div>';
+    '<p class="small" aria-live="polite">조건에 맞는 포켓몬 ' + names.length + '마리 · 해금 ' +
+    Object.keys(S.meta.unlocked).length + '종 / 전국도감 ' + Object.keys(SPECIES).length + '종. 해금되지 않은 포켓몬은 도감에서 확인할 수 있습니다.</p></div>';
 
   html += '<div id="starter-grid">';
+  if (!names.length) {
+    html += '<p class="small">조건에 맞는 해금 포켓몬이 없습니다. 세대·코스트 필터를 넓히거나 도감에서 미해금 포켓몬을 확인하세요.</p>';
+  }
   let lastCost = null;
   for (const n of names) {
     const sp = SPECIES[n];
@@ -460,7 +464,7 @@ function renderStarter() {
     const disabled = used + c > MAX_COST || draft.length >= 3 || draft.includes(n);
     html += '<button class="btn' + (draft.includes(n) ? ' primary' : '') + '" data-act="pick-starter" data-name="' + esc(n) + '"' +
       (disabled ? ' disabled' : '') + ' aria-label="' + esc(n + ', ' + sp.gen + '세대, ' + sp.types.join('/') + ', 코스트 ' + c + ', 특성 ' + sp.ab +
-        ', ' + (S.meta.unlocked[n] ? '해금됨' : '미해금') + (candy ? ', 사탕 ' + candy : '')) + '">' +
+        ', 해금됨' + (candy ? ', 사탕 ' + candy : '')) + '">' +
       esc(n) + ' <span class="meta">No.' + sp.no + ' · ' + sp.gen + '세대 · ' + sp.types.join('/') + ' · 코스트 ' + c + ' · 특성 ' + sp.ab + '</span>' +
       '<span class="hint" style="color:#b9c3d4">' + tags.join(' ') + '</span></button>';
   }
@@ -882,11 +886,13 @@ function render() {
 function startNewRun() {
   draft = [];
   evoQueue = []; evoCurrent = null;
+  starterFilter = { q: '', band: 'all', gen: 'all' };
   if (evoTimer) { clearTimeout(evoTimer); evoTimer = null; }
   go('starter');
 }
 function beginRun() {
   if (!draft.length) { toast('포켓몬을 한 마리 이상 고르세요.'); Sound.sfx('error'); return; }
+  if (draft.some((n) => !S.meta.unlocked[n])) { toast('해금되지 않은 포켓몬은 스타터로 고를 수 없습니다.'); Sound.sfx('error'); return; }
   newRun(draft.slice());
   S.screen = 'map';
   saveNow();
@@ -924,6 +930,7 @@ document.addEventListener('click', (e) => {
     case 'pick-starter': {
       const n = b.getAttribute('data-name');
       if (draft.includes(n)) break;
+      if (!S.meta.unlocked[n]) { toast('해금되지 않은 포켓몬입니다. 야생에서 잡거나 알에서 부화하면 그 계열의 1단계가 해금됩니다.'); Sound.sfx('error'); break; }
       const used = draft.reduce((a, x) => a + costOf(x), 0);
       if (draft.length >= 3 || used + costOf(n) > MAX_COST) { toast('코스트가 부족합니다.'); Sound.sfx('error'); break; }
       draft.push(n); Sound.sfx('select'); renderStarter(); break;
@@ -1026,8 +1033,12 @@ document.addEventListener('click', (e) => {
       if (!r.ok) { $('egg-msg').textContent = r.msg; Sound.sfx('error'); break; }
       Sound.sfx('catch');
       const sp = SPECIES[r.name];
-      $('egg-msg').textContent = '알에서 ' + (r.dup ? '이미 해금한 ' : '') + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
-        sp.types.join('/') + ' · 코스트 ' + costOf(r.name) + (r.dup ? ' · 사탕 2개를 받았습니다.' : ' · 이제 스타터로 고를 수 있습니다.');
+      $('egg-msg').textContent = '알에서 ' + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
+        sp.types.join('/') + ' · 코스트 ' + costOf(r.name) +
+        (r.base
+          ? (r.dup ? ' · ' + r.base + ' 계열은 이미 해금되어 있어 사탕 2개를 받았습니다.'
+                   : ' · 이제 ' + r.base + '부터 스타터로 고를 수 있습니다.')
+          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.');
       if (S.settings.autoRead) { try { $('egg-msg').focus({ preventScroll: true }); } catch (err) { } }
       renderEgg(); $('egg-msg').textContent = $('egg-msg').textContent || '';
       break;
@@ -1132,4 +1143,6 @@ window.__rogue = {
   act, doAct, render, go, makeMon, makeEncounter, startBattle, newRun, nextWave, syncLevels, evolutionQueue, applyEvolution,
   debugWin, openEgg, rollRewards, grantItem, levelOf, statsOf, speciesOf, costOf, draft: () => draft,
   setDraft: (d) => { draft = d; }, saveNow, loadSave, useBagItem, MAX_COST,
+  addToParty, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
+  starterCandidates, starterFilter: () => starterFilter, beginRun,
 };

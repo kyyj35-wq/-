@@ -20,11 +20,25 @@ let pending = null; /* UI 보조 상태: 아이템 대상 선택 등 */
 
 function zeroStages() { return { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 }; }
 
+/* 스타팅 1단계 27마리 — 새 게임에도, 기존 세이브에도 항상 해금되어 있다 */
+function starterUnlockMap() {
+  const o = {};
+  for (const n of STARTER_BASES) o[n] = true;
+  return o;
+}
+function ensureStarterUnlocks(meta) {
+  for (const n of STARTER_BASES) {
+    if (!meta.unlocked[n]) meta.unlocked[n] = true;
+    if (!meta.dex[n]) meta.dex[n] = { seen: 0, caught: 0 };
+  }
+  return meta;
+}
+
 function defaultSave() {
   return {
     v: 1,
     run: null,
-    meta: { unlocked: {}, candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0 },
+    meta: { unlocked: starterUnlockMap(), candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0 },
     settings: { bgm: 25, sfx: 60, muted: false, autoRead: true, fontScale: 1 },
   };
 }
@@ -36,6 +50,10 @@ function loadSave() {
     const obj = JSON.parse(raw);
     S = Object.assign(defaultSave(), obj);
     S.meta = Object.assign(defaultSave().meta, obj.meta || {});
+    S.meta.unlocked = Object.assign(starterUnlockMap(), (obj.meta && obj.meta.unlocked) || {});
+    S.meta.candy = S.meta.candy || {};
+    S.meta.dex = S.meta.dex || {};
+    ensureStarterUnlocks(S.meta);
     S.settings = Object.assign(defaultSave().settings, obj.settings || {});
     return true;
   } catch (e) {
@@ -190,6 +208,12 @@ function newRun(starterNames) {
 function unlock(name) {
   if (!S.meta.unlocked[name]) S.meta.unlocked[name] = true;
   if (!S.meta.dex[name]) S.meta.dex[name] = { seen: 0, caught: 0 };
+}
+/* 포켓로그 정통 — 진화형을 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다 */
+function unlockLine(name) {
+  const base = baseStarterOf(name);
+  if (base) unlock(base);
+  return base;
 }
 
 function biomeFor(wave) {
@@ -699,7 +723,10 @@ function act(action) {
     lines.push(ball + josa(ball, '을/를') + ' 던졌다! (포획 확률 ' + Math.round(p * 100) + '%)');
     if (Math.random() < p) {
       lines.push('■ ' + monName(foe) + josa(monName(foe), '을/를') + ' 잡았다!');
+      const base = baseStarterOf(foe.name);
+      const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
       addToParty(foe);
+      if (base && !wasUnlocked) lines.push('■ ' + base + ' 계열이 해금되었다! 다음 모험에서 ' + base + '부터 키워 진화시킬 수 있다.');
       B.over = true; B.outcome = 'caught';
       return { lines, outcome: 'caught' };
     }
@@ -768,7 +795,7 @@ function addToParty(mon) {
   S.meta.dex[mon.name].caught = (S.meta.dex[mon.name].caught || 0) + 1;
   addCandy(mon.name, 1);
   S.run.totalCaught++;
-  unlock(mon.name);
+  unlockLine(mon.name);
   if (S.run.party.length < 6) S.run.party.push(mon);
   return S.run.party.length;
 }
@@ -922,11 +949,12 @@ function openEgg() {
   let r = Math.random() * total;
   let name = all[0];
   for (const n of all) { r -= Math.max(1, 11 - SPECIES[n].cost); if (r <= 0) { name = n; break; } }
-  const dup = !!S.meta.unlocked[name];
-  unlock(name);
+  const base = baseStarterOf(name);
+  const dup = base ? !!S.meta.unlocked[base] : true;
+  if (base) unlock(base);
   if (dup) addCandy(name, 2);
   saveNow();
-  return { ok: true, name, dup };
+  return { ok: true, name, dup, base: base || null };
 }
 
 /* ------------------------------------------------------------------ 디버그 */

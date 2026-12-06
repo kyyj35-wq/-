@@ -511,3 +511,48 @@ function autoLearn(sp) {
     }
   }
 })();
+
+/* ---------------------------------------------------------------------
+   스타팅 1단계 — 포켓로그 정통 해금 규칙
+   처음부터 스타터로 고를 수 있는 1~9세대 스타팅 1단계는 아래 27마리뿐이다.
+   나머지는 야생에서 잡거나 알에서 부화해 그 계열의 1단계를 해금하고,
+   그 1단계부터 진화시켜 키운다.
+   --------------------------------------------------------------------- */
+const STARTER_BASES = [
+  '이상해씨', '파이리', '꼬부기',             /* 1세대 */
+  '치코리타', '브케인', '리아코',             /* 2세대 */
+  '나무지기', '아차모', '물짱이',             /* 3세대 */
+  '모부기', '불꽃숭이', '팽도리',             /* 4세대 */
+  '주리비얀', '뚜꾸리', '수댕이',             /* 5세대 */
+  '도치마론', '푸호꼬', '개구마르',           /* 6세대 */
+  '나몰빼미', '냐오불', '누리공',             /* 7세대 */
+  '흥나숭', '염버니', '울머기',               /* 8세대 */
+  '나오하', '뜨아거', '꾸왁스',               /* 9세대 */
+];
+const STARTER_BASE_SET = {};
+for (const n of STARTER_BASES) STARTER_BASE_SET[n] = true;
+
+let EVO_PREV_MAP = null;
+function evoPrevMap() {
+  if (!EVO_PREV_MAP) {
+    EVO_PREV_MAP = {};
+    for (const n of Object.keys(SPECIES)) {
+      const e = SPECIES[n].evo;
+      if (e && e.to && SPECIES[e.to] && !EVO_PREV_MAP[e.to]) EVO_PREV_MAP[e.to] = n;
+    }
+  }
+  return EVO_PREV_MAP;
+}
+/* 진화 계열의 가장 낮은 1단계(기초 단계) */
+function baseOf(name) {
+  const prev = evoPrevMap();
+  let cur = name;
+  for (let i = 0; i < 8 && prev[cur]; i++) cur = prev[cur];
+  return cur;
+}
+/* 그 계열의 1단계가 스타팅 27마리 중 하나면 그 이름, 아니면 null */
+function baseStarterOf(name) {
+  const root = baseOf(name);
+  return STARTER_BASE_SET[root] ? root : null;
+}
+function isStarterBase(name) { return !!STARTER_BASE_SET[name]; }
