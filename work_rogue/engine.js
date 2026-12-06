@@ -17,6 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let S = null;      /* 저장 전체 */
 let B = null;      /* 진행 중인 배틀 */
 let pending = null; /* UI 보조 상태: 아이템 대상 선택 등 */
+let lastCatch = null; /* 방금 잡은 포켓몬 — 파티가 가득 찼을 때의 선택 화면이 쓴다 */
 
 function zeroStages() { return { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 }; }
 
@@ -38,7 +39,8 @@ function defaultSave() {
   return {
     v: 1,
     run: null,
-    meta: { unlocked: starterUnlockMap(), candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0 },
+    meta: { unlocked: starterUnlockMap(), candy: {}, dex: {}, voucher: 0, classicCleared: false, bestWave: 0, eggs: 0, eggHistory: [] },
+    pendingCatch: null,
     settings: { bgm: 25, sfx: 60, muted: false, autoRead: true, fontScale: 1 },
   };
 }
@@ -53,8 +55,11 @@ function loadSave() {
     S.meta.unlocked = Object.assign(starterUnlockMap(), (obj.meta && obj.meta.unlocked) || {});
     S.meta.candy = S.meta.candy || {};
     S.meta.dex = S.meta.dex || {};
+    S.meta.eggHistory = Array.isArray(S.meta.eggHistory) ? S.meta.eggHistory.slice(-20) : [];
     ensureStarterUnlocks(S.meta);
     S.settings = Object.assign(defaultSave().settings, obj.settings || {});
+    /* 예전 세이브의 '레벨 고정(fixedLv)' 파티원을 웨이브에 따라 오르는 방식으로 바꾼다 */
+    if (migrateRunLevels(S.run)) saveNow();
     return true;
   } catch (e) {
     S = defaultSave();
@@ -74,10 +79,32 @@ function speciesOf(mon) {
   }
   return sp;
 }
+/* 포켓몬의 지금 레벨. 야생/보스(fixedLv)만 고정 레벨을 쓰고,
+   내 파티원은 '잡은 웨이브의 레벨 + 이후 오른 웨이브 수 + 사탕·이상한사탕'으로 계속 오른다. */
 function levelOf(mon) {
   if (mon.fixedLv) return clamp(mon.fixedLv, 1, 100);
   const candy = Math.min(10, (S.meta.candy[mon.name] || 0));
   return clamp(4 + S.run.wave + (mon.lvBonus || 0) + candy, 1, 100);
+}
+/* 사탕(영구 성장)이 주는 레벨 보너스 */
+function candyBonus(name) { return Math.min(10, (S.meta && S.meta.candy && S.meta.candy[name]) || 0); }
+/* 아무 보너스 없이 그 웨이브에서 가질 기본 레벨 */
+function waveBaseLevel() { return 4 + (S && S.run ? S.run.wave : 1); }
+/* 예전 저장(포획한 파티원의 fixedLv 고정) 마이그레이션 — 지금 레벨은 그대로 두고
+   이후로는 웨이브를 따라 오르도록 lvBonus 로 옮긴다. */
+function migrateRunLevels(run) {
+  if (!run || !Array.isArray(run.party)) return 0;
+  let n = 0;
+  for (const p of run.party) {
+    if (!p || !(p.fixedLv > 0)) continue;
+    const fixed = clamp(p.fixedLv, 1, 100);
+    p.fixedLv = 0;
+    p.lvBonus = fixed - (waveBaseLevel() + candyBonus(p.name));
+    p.caughtLv = p.caughtLv || fixed;
+    p.lvSeen = Math.max(p.lvSeen || 0, fixed);
+    n++;
+  }
+  return n;
 }
 function statsOf(mon) {
   const sp = speciesOf(mon);
@@ -723,10 +750,18 @@ function act(action) {
     lines.push(ball + josa(ball, '을/를') + ' 던졌다! (포획 확률 ' + Math.round(p * 100) + '%)');
     if (Math.random() < p) {
       lines.push('■ ' + monName(foe) + josa(monName(foe), '을/를') + ' 잡았다!');
-      const base = baseStarterOf(foe.name);
-      const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
-      addToParty(foe);
-      if (base && !wasUnlocked) lines.push('■ ' + base + ' 계열이 해금되었다! 다음 모험에서 ' + base + '부터 키워 진화시킬 수 있다.');
+      /* 도감·사탕·해금은 파티에 넣을지와 상관없이 지금 남긴다 */
+      const rec = recordCatch(foe);
+      if (rec.base && !rec.wasUnlocked) lines.push('■ ' + rec.base + ' 계열이 해금되었다! 다음 모험에서 ' + rec.base + '부터 키워 진화시킬 수 있다.');
+      /* 여섯 마리 전에는 묻지 않고 바로 파티에 넣는다. 가득 찼을 때만 화면에서 교체할지 고른다. */
+      const auto = S.run.party.length < 6;
+      if (auto) {
+        addToParty(foe);
+        lines.push('■ ' + monName(foe) + josa(monName(foe), '이/가') + ' 파티에 들어왔다. (Lv.' + levelOf(foe) + ', 파티 ' + S.run.party.length + '/6)');
+      } else {
+        lines.push('■ 파티가 6마리로 가득 찼다. 이어서 파티에 넣을지 고른다.');
+      }
+      lastCatch = { mon: foe, base: rec.base, wasUnlocked: rec.wasUnlocked, auto: auto };
       B.over = true; B.outcome = 'caught';
       return { lines, outcome: 'caught' };
     }
@@ -787,17 +822,42 @@ function act(action) {
   return { lines, outcome: afterFaints(lines) };
 }
 
-function addToParty(mon) {
-  mon.fixedLv = levelOf(mon) || 0;
-  mon.stages = zeroStages(); mon.status = null; mon.megaOn = false; mon.bondOn = false;
-  mon.lvBonus = 0;
+/* 포획한 순간의 기록 — 도감·사탕·해금·누적 포획 수. 파티에 넣지 않아도 남는다. */
+function recordCatch(mon) {
+  const base = baseStarterOf(mon.name);
+  const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
+  if (mon._recorded) return { base: base || null, wasUnlocked };
+  mon._recorded = true;
   S.meta.dex[mon.name] = S.meta.dex[mon.name] || { seen: 0, caught: 0 };
   S.meta.dex[mon.name].caught = (S.meta.dex[mon.name].caught || 0) + 1;
   addCandy(mon.name, 1);
-  S.run.totalCaught++;
+  S.run.totalCaught = (S.run.totalCaught || 0) + 1;
   unlockLine(mon.name);
-  if (S.run.party.length < 6) S.run.party.push(mon);
-  return S.run.party.length;
+  return { base: base || null, wasUnlocked };
+}
+
+/* 파티에 넣기 — 잡은 순간의 레벨을 기준점으로 잡아 lvBonus 로 옮긴다.
+   그래서 잡은 웨이브에서는 잡을 때 레벨 그대로이고, 다음 웨이브부터 같이 오르며
+   이상한사탕·경험치공유·사탕에도 그대로 반응한다(fixedLv 처럼 얼어붙지 않는다). */
+function addToParty(mon, replaceIdx) {
+  const rec = recordCatch(mon);
+  const caughtLv = mon.fixedLv ? clamp(mon.fixedLv, 1, 100) : levelOf(mon);
+  mon.fixedLv = 0;
+  mon.caughtLv = caughtLv;
+  mon.lvBonus = caughtLv - (waveBaseLevel() + candyBonus(mon.name));
+  mon.stages = zeroStages(); mon.status = null; mon.megaOn = false; mon.bondOn = false;
+  mon.lvSeen = caughtLv;
+  const i = (replaceIdx == null || replaceIdx === '') ? -1 : Math.floor(Number(replaceIdx));
+  if (i >= 0 && i < S.run.party.length) {
+    const old = S.run.party[i];
+    S.run.party[i] = mon;
+    return { added: true, replaced: old ? monName(old) : null, index: i, rec };
+  }
+  if (S.run.party.length < 6) {
+    S.run.party.push(mon);
+    return { added: true, replaced: null, index: S.run.party.length - 1, rec };
+  }
+  return { added: false, replaced: null, index: -1, rec };
 }
 function addCandy(name, n) { S.meta.candy[name] = Math.min(10, (S.meta.candy[name] || 0) + n); }
 
@@ -953,8 +1013,11 @@ function openEgg() {
   const dup = base ? !!S.meta.unlocked[base] : true;
   if (base) unlock(base);
   if (dup) addCandy(name, 2);
+  /* 부화 기록 — 언제나 다시 펼쳐 볼 수 있게 최근 20개를 남긴다 */
+  const rec = { name, base: base || null, dup, wave: S.run ? S.run.wave : 0, at: Date.now() };
+  S.meta.eggHistory = (Array.isArray(S.meta.eggHistory) ? S.meta.eggHistory : []).concat(rec).slice(-20);
   saveNow();
-  return { ok: true, name, dup, base: base || null };
+  return { ok: true, name, dup, base: base || null, wave: rec.wave, at: rec.at };
 }
 
 /* ------------------------------------------------------------------ 디버그 */

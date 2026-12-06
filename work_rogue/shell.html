@@ -59,8 +59,10 @@
       <h3>성장</h3>
       <ul>
         <li>웨이브를 이기면 <strong>3개 중 1개 보상</strong>을 고르고, 상점에서 코인으로 회복약·볼·사탕을 삽니다.</li>
-        <li>포켓몬을 잡으면 그 종의 <strong>사탕</strong>이 쌓여 영구히 강해지고 코스트가 내려갑니다.</li>
-        <li>보스를 이기면 <strong>바우처</strong>를 받아 <strong>알 뽑기</strong>로 스타팅 계열의 1단계를 해금합니다.</li>
+        <li>포켓몬을 잡으면 그 종의 <strong>사탕</strong>이 쌓여 영구히 강해지고 코스트가 내려갑니다.
+          잡은 포켓몬은 <strong>여섯 마리 전까지는 자동으로 파티에 들어가고</strong>, 파티가 가득 차면 잡은 포켓몬을 넣을지·누구와 바꿀지 직접 고릅니다(도감·사탕·해금은 넣지 않아도 남습니다).</li>
+        <li>잡은 포켓몬의 레벨은 잡은 웨이브의 레벨에서 시작해, <strong>웨이브를 오를 때마다 파티와 함께 오르고</strong> 이상한사탕·경험치공유·사탕에도 그대로 오릅니다.</li>
+        <li>보스를 이기면 <strong>바우처</strong>를 받습니다. 바우처 1장으로 <strong>알 뽑기</strong>를 하면 기다리지 않고 <strong>그 자리에서 바로 부화</strong>하며, 지난 부화 결과는 알 화면의 기록에 남습니다.</li>
         <li>야생에서 진화형을 잡거나 알에서 부화하면, 그 계열의 <strong>가장 낮은 1단계</strong>가 해금됩니다. 다음 모험에서 1단계부터 키워 진화시키면 됩니다.</li>
         <li>이로치(색이 다른 포켓몬)는 낮은 확률로 나타납니다.</li>
       </ul>
@@ -132,6 +134,14 @@
   <div id="battle-log-box"></div>
 </section>
 
+<!-- ============================ 포획 결과 ============================ -->
+<section class="screen" id="scr-catch" aria-labelledby="h-catch" hidden>
+  <h2 id="h-catch" tabindex="-1">포획한 포켓몬</h2>
+  <div id="catch-body"></div>
+  <p class="announce" id="catch-msg" role="status" aria-live="polite" tabindex="-1"></p>
+  <div id="catch-actions"></div>
+</section>
+
 <!-- ============================ 보상 ============================ -->
 <section class="screen" id="scr-reward" aria-labelledby="h-reward" hidden>
   <h2 id="h-reward" tabindex="-1">보상 선택</h2>
@@ -163,8 +173,11 @@
 <section class="screen" id="scr-egg" aria-labelledby="h-egg" hidden>
   <h2 id="h-egg" tabindex="-1">알 뽑기</h2>
   <p id="egg-info" class="mono"></p>
+  <p class="small">바우처 1장으로 알을 뽑으면 <strong>그 자리에서 바로 부화</strong>합니다(웨이브를 기다리지 않습니다).
+    바우처는 10웨이브마다 나오는 보스를 이기면 1장씩 받습니다.</p>
   <p class="announce" id="egg-msg" role="status" aria-live="polite" tabindex="-1"></p>
   <div id="egg-actions"></div>
+  <div id="egg-history"></div>
 </section>
 
 <!-- ============================ 진화 ============================ -->
@@ -191,7 +204,7 @@
 </main>
 
 <footer>
-  <p>비공식 팬 게임 v1.0.0 · 무료 · 개인 즐기기용 · 전국도감 1~1025<br>
+  <p>무한의 탑 v1.0.2 · 무료 · 개인 즐기기용 · 전국도감 1~1025<br>
     BGM은 외부 음원 없이 Web Audio 칩튠으로 연주됩니다.<br>
     포켓몬과 기술·특성 이름의 저작권은 닌텐도·게임프리크·크리에이처스에 있습니다.</p>
 </footer>

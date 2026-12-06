@@ -308,7 +308,7 @@ function go(screen, focus) {
   S.screen = screen;
   render();
   soundForScreen(screen);
-  const h = { title: 'h-title', starter: 'h-starter', map: 'h-map', battle: 'h-battle', reward: 'h-reward', shop: 'h-shop', bag: 'h-bag', egg: 'h-egg', dex: 'h-dex', evo: 'h-evo', end: 'h-end' }[screen];
+  const h = { title: 'h-title', starter: 'h-starter', map: 'h-map', battle: 'h-battle', catch: 'h-catch', reward: 'h-reward', shop: 'h-shop', bag: 'h-bag', egg: 'h-egg', dex: 'h-dex', evo: 'h-evo', end: 'h-end' }[screen];
   if (h && $(h)) { try { $(h).focus({ preventScroll: false }); } catch (e) { } }
   if (focus) { const f = $(focus); if (f) f.focus(); }
   window.scrollTo(0, 0);
@@ -659,12 +659,87 @@ function onVictory() {
   if (S.settings.autoRead) { try { $('reward-line').focus({ preventScroll: true }); } catch (e) { } }
 }
 function onCaught() {
-  const gain = Math.floor((60 + S.run.wave * 15) * (S.run.amulet ? 1.5 : 1));
+  const c = lastCatch;
+  B = null;
+  /* 파티가 가득 차지 않았다면(자동으로 들어간 경우) 바로 보상으로 간다 */
+  if (c && !c.auto) {
+    S.pendingCatch = { mon: c.mon, base: c.base, wasUnlocked: c.wasUnlocked };
+    go('catch');
+    saveNow();
+    return;
+  }
+  finishCatch(c ? catchJoinedText(c.mon) : '');
+}
+/* 잡은 포켓몬의 정보를 한 줄로 — 화면 낭독기로도 한 번에 읽힌다 */
+function catchInfoText(mon) {
+  const sp = speciesOf(mon);
+  return monName(mon) + ' Lv.' + levelOf(mon) + ', 타입 ' + sp.types.join('/') + ', 특성 ' + sp.ab +
+    ', 기술 ' + mon.moves.join('·') + ', 체력 ' + hpLine(mon) + (mon.shiny ? ', 색이 다른 포켓몬(이로치)' : '');
+}
+function catchJoinedText(mon) {
+  return catchInfoText(mon) + ' — 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).';
+}
+/* 포획 뒤 공통 — 코인·보상을 주고 보상 화면으로 */
+function finishCatch(note) {
+  const wave = S.run.wave;
+  const gain = Math.floor((60 + wave * 15) * (S.run.amulet ? 1.5 : 1));
   S.run.coins += gain;
   S.run.pendingRewards = rollRewards();
-  B = null; saveNow();
+  B = null; lastCatch = null; S.pendingCatch = null;
+  saveNow();
   go('reward');
-  $('reward-line').textContent = '포획 성공! 코인 ' + gain + '을 받았습니다. 기절하기 전에 잡은 포켓몬은 파티에 들어갑니다(가득 차면 도감 등록). 셋 중 하나를 고르세요.';
+  $('reward-line').textContent = '포획 성공! 코인 ' + gain + '을 받았습니다. ' + (note ? note + ' ' : '') + '셋 중 하나를 고르세요.';
+  if (S.settings.autoRead) { try { $('reward-line').focus({ preventScroll: true }); } catch (e) { } }
+}
+
+/* =====================================================================
+   8c. 포획한 포켓몬 — 파티가 가득 찼을 때만 고르는 화면
+   ===================================================================== */
+function renderCatch() {
+  const c = lastCatch;
+  if (!c || !c.mon) { go(S.run ? 'map' : 'title'); return; }
+  const mon = c.mon;
+  const sp = speciesOf(mon);
+  const dex = (S.meta.dex[mon.name] || { caught: 0 });
+  const full = S.run.party.length >= 6;
+  const unlockLine2 = c.base
+    ? (c.wasUnlocked ? esc(c.base) + ' 계열은 이미 해금되어 있습니다(사탕 1개 추가).'
+                     : '■ ' + esc(c.base) + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + esc(c.base) + '부터 키울 수 있습니다.')
+    : '스타팅 계열이 아니라 해금은 없고 사탕 1개를 받았습니다.';
+  $('catch-body').innerHTML =
+    '<div class="panel">' +
+    '<h3>' + esc(monName(mon)) + josa(monName(mon), '을/를') + ' 잡았습니다</h3>' +
+    '<ul class="party">' +
+    '<li>이름: <b>' + esc(monName(mon)) + '</b>' + (mon.shiny ? ' — 색이 다른 포켓몬(이로치)입니다' : ' — 평범한 색입니다') + '</li>' +
+    '<li>레벨: Lv.' + levelOf(mon) + ' (앞으로 웨이브를 올라가면 같이 오릅니다)</li>' +
+    '<li>타입: ' + sp.types.map(esc).join('/') + ' · 특성: ' + esc(sp.ab) + '</li>' +
+    '<li>체력: ' + esc(hpLine(mon)) + '</li>' +
+    '<li>기술: ' + mon.moves.map((m, i) => esc(m) + ' (PP ' + mon.pp[i] + '/' + ((MOVES[m] && MOVES[m].pp) || 0) + ')').join(', ') + '</li>' +
+    '<li>도감: ' + esc(mon.name) + ' 잡은 횟수 ' + (dex.caught || 0) + '회 · 사탕 ' + candyBonus(mon.name) + '개</li>' +
+    '<li>' + unlockLine2 + '</li>' +
+    '</ul></div>' +
+    '<div class="panel tight"><p class="small">파티가 6마리로 가득 찼습니다. 파티에 넣지 않아도 도감·사탕·해금은 그대로 남습니다.</p></div>';
+  $('catch-actions').innerHTML =
+    '<button class="btn primary" data-act="catch-swap" data-k="1" aria-label="파티 포켓몬과 교체하기">파티 포켓몬과 교체하기</button>' +
+    '<button class="btn" data-act="catch-skip" data-k="2" aria-label="넣지 않기, 도감과 해금만 하기">넣지 않기 (도감·해금만)</button>';
+  const msg = catchInfoText(mon) + ' 파티가 가득 차서, 누구와 교체할지 고르거나 넣지 않을 수 있습니다.';
+  $('catch-msg').textContent = msg;
+  if (S.settings.autoRead) { try { $('catch-msg').focus({ preventScroll: true }); } catch (e) { } }
+}
+
+function renderCatchSwap() {
+  const c = lastCatch;
+  if (!c || !c.mon) { go(S.run ? 'map' : 'title'); return; }
+  $('catch-msg').textContent = '누구를 ' + c.mon.name + josa(c.mon.name, '과/와') + ' 교체할까요? 고른 포켓몬은 파티에서 빠집니다.';
+  $('catch-actions').innerHTML = '<div class="panel tight"><h3>교체할 파티 포켓몬을 고르세요</h3>' +
+    '<ul class="party">' + S.run.party.map((p, i) =>
+      '<li><button class="btn" data-act="catch-replace" data-idx="' + i + '" data-k="' + (i + 1) + '" aria-label="' +
+      esc(monName(p) + ', Lv.' + levelOf(p) + ', ' + hpLine(p) + (p.hp <= 0 ? ', 기절' : '') + ', 이 포켓몬과 교체') + '">' +
+      esc(monName(p)) + ' <span class="meta">Lv.' + levelOf(p) + ' · ' + speciesOf(p).types.join('/') + ' · ' + esc(hpLine(p)) +
+      (p.hp <= 0 ? ' · 기절' : '') + '</span></button></li>').join('') + '</ul>' +
+    '<button class="btn" data-act="catch-swap-cancel" data-k="9">교체 취소</button></div>';
+  const f = $('catch-actions').querySelector('button:not([disabled])');
+  if (f) f.focus();
 }
 function onDefeat() {
   S.meta.bestWave = Math.max(S.meta.bestWave || 0, S.run.wave);
@@ -809,13 +884,40 @@ function afterItemUse(key, lines) {
 /* =====================================================================
    11. 알·도감
    ===================================================================== */
-function renderEgg() {
+function fmtClock(at) {
+  try {
+    const d = new Date(at);
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return ''; }
+}
+function eggResultText(h) {
+  const tag = h.base
+    ? (h.dup ? h.base + ' 계열 이미 해금 → 사탕 2개' : h.base + ' 계열 해금')
+    : '사탕 2개';
+  return h.name + ' — ' + tag + ' · 웨이브 ' + (h.wave || 1) + ' · ' + fmtClock(h.at);
+}
+function renderEggHistory() {
+  const el = $('egg-history');
+  if (!el) return;
+  const hist = (Array.isArray(S.meta.eggHistory) ? S.meta.eggHistory : []).slice().reverse();
+  if (!hist.length) {
+    el.innerHTML = '<p class="small">아직 부화한 알이 없습니다.</p>';
+    return;
+  }
+  el.innerHTML = '<div class="panel tight"><h3>부화 기록 — 최근 ' + hist.length + '개</h3><ol>' +
+    hist.map((h) => '<li>' + esc(eggResultText(h)) + '</li>').join('') + '</ol></div>';
+}
+/* keepMsg 가 참이면 방금 나온 부화 결과 문구를 그대로 둔다(예전에는 덮어써서 결과가 사라졌다) */
+function renderEgg(keepMsg) {
   const v = S.run ? S.run.vouchers : 0;
   $('egg-info').textContent = '바우처 ' + v + '장 · 지금까지 부화 ' + (S.meta.eggs || 0) + '개';
   $('egg-actions').innerHTML =
-    '<button class="btn primary" data-act="open-egg" data-k="1"' + (v > 0 ? '' : ' disabled') + '>알 뽑기 (바우처 1장)</button>' +
+    '<button class="btn primary" data-act="open-egg" data-k="1"' + (v > 0 ? '' : ' disabled') + '>알 뽑기 — 바로 부화 (바우처 1장)</button>' +
     '<button class="btn" data-act="back" data-k="2">뒤로</button>';
-  if (!v) $('egg-msg').textContent = '바우처가 없습니다. 10웨이브마다 오는 보스를 이기면 1장씩 받습니다.';
+  renderEggHistory();
+  if (keepMsg) return;
+  $('egg-msg').textContent = v ? '' : '바우처가 없습니다. 10웨이브마다 오는 보스를 이기면 1장씩 받습니다.';
 }
 function renderDex() {
   let all = Object.keys(SPECIES);
@@ -860,7 +962,7 @@ function renderEnd() {
    13. 렌더 분기
    ===================================================================== */
 function render() {
-  const screens = ['title', 'starter', 'map', 'battle', 'reward', 'shop', 'bag', 'egg', 'dex', 'evo', 'end'];
+  const screens = ['title', 'starter', 'map', 'battle', 'catch', 'reward', 'shop', 'bag', 'egg', 'dex', 'evo', 'end'];
   const cur = S.screen || 'title';
   for (const s of screens) {
     const el = $('scr-' + s);
@@ -871,6 +973,7 @@ function render() {
   else if (cur === 'starter') renderStarter();
   else if (cur === 'map') renderMap();
   else if (cur === 'battle') renderBattle();
+  else if (cur === 'catch') renderCatch();
   else if (cur === 'reward') renderReward();
   else if (cur === 'shop') renderShop();
   else if (cur === 'bag') renderBag();
@@ -1028,19 +1131,53 @@ document.addEventListener('click', (e) => {
     case 'cancel-item': $('bag-targets').innerHTML = ''; renderBag(); break;
     case 'bag-to-battle': bagState.fromBattle = false; go('battle'); break;
     case 'egg': go('egg'); break;
+    case 'catch-keep': {
+      if (!lastCatch) break;
+      const c = lastCatch;
+      const j = addToParty(c.mon);
+      if (!j.added) { toast('파티가 가득 차서 넣지 못했습니다. 교체를 골라 주세요.'); Sound.sfx('error'); break; }
+      lastCatch = null; S.pendingCatch = null;
+      Sound.sfx('catch');
+      finishCatch(catchJoinedText(c.mon));
+      break;
+    }
+    case 'catch-replace': {
+      if (!lastCatch) break;
+      const idx = +b.getAttribute('data-idx');
+      const oldName = S.run.party[idx] ? monName(S.run.party[idx]) : null;
+      const c = lastCatch;
+      const j = addToParty(c.mon, idx);
+      if (!j.added) { toast('그 자리와는 교체할 수 없습니다.'); Sound.sfx('error'); break; }
+      lastCatch = null; S.pendingCatch = null;
+      Sound.sfx('catch');
+      finishCatch(catchInfoText(c.mon) + ' — ' + (oldName ? oldName + josa(oldName, '을/를') + ' 대신' : '') + ' 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).');
+      break;
+    }
+    case 'catch-skip': {
+      const c = lastCatch;
+      if (!c) break;
+      lastCatch = null; S.pendingCatch = null;
+      finishCatch(catchInfoText(c.mon) + ' — 파티에는 넣지 않고 도감·사탕만 남겼습니다.');
+      break;
+    }
+    case 'catch-swap': renderCatchSwap(); break;
+    case 'catch-swap-cancel': renderCatch(); break;
     case 'open-egg': {
       const r = openEgg();
       if (!r.ok) { $('egg-msg').textContent = r.msg; Sound.sfx('error'); break; }
       Sound.sfx('catch');
       const sp = SPECIES[r.name];
-      $('egg-msg').textContent = '알에서 ' + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
+      const msg = '알에서 ' + r.name + josa(r.name, '이/가') + ' 태어났다! ' +
         sp.types.join('/') + ' · 코스트 ' + costOf(r.name) +
         (r.base
           ? (r.dup ? ' · ' + r.base + ' 계열은 이미 해금되어 있어 사탕 2개를 받았습니다.'
                    : ' · 이제 ' + r.base + '부터 스타터로 고를 수 있습니다.')
-          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.');
+          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.') +
+        ' 남은 바우처 ' + S.run.vouchers + '장.';
+      /* 화면(바우처·기록)을 먼저 갱신하고, 부화 결과 문구는 덮어쓰지 않고 그대로 둔다 */
+      renderEgg(true);
+      $('egg-msg').textContent = msg;
       if (S.settings.autoRead) { try { $('egg-msg').focus({ preventScroll: true }); } catch (err) { } }
-      renderEgg(); $('egg-msg').textContent = $('egg-msg').textContent || '';
       break;
     }
     case 'dex': go('dex'); break;
@@ -1129,9 +1266,11 @@ document.addEventListener('keydown', (e) => {
    ===================================================================== */
 function boot() {
   loadSave();
+  if (S.pendingCatch && S.pendingCatch.mon) lastCatch = S.pendingCatch;
   if (!S.screen) S.screen = 'title';
   if (['battle', 'reward', 'shop', 'bag', 'egg', 'evo'].includes(S.screen)) S.screen = S.run ? 'map' : 'title';
-  if (!S.run && ['map', 'dex'].includes(S.screen)) S.screen = 'title';
+  if (S.screen === 'catch' && !lastCatch) S.screen = S.run ? 'map' : 'title';
+  if (!S.run && ['map', 'dex', 'catch'].includes(S.screen)) S.screen = 'title';
   render();
   syncSettingsUI();
   Sound.applyVolumes();
@@ -1139,10 +1278,10 @@ function boot() {
 boot();
 
 window.__rogue = {
-  get S() { return S; }, get B() { return B; }, get pending() { return pending; },
+  get S() { return S; }, get B() { return B; }, get pending() { return pending; }, get lastCatch() { return lastCatch; },
   act, doAct, render, go, makeMon, makeEncounter, startBattle, newRun, nextWave, syncLevels, evolutionQueue, applyEvolution,
   debugWin, openEgg, rollRewards, grantItem, levelOf, statsOf, speciesOf, costOf, draft: () => draft,
   setDraft: (d) => { draft = d; }, saveNow, loadSave, useBagItem, MAX_COST,
-  addToParty, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
-  starterCandidates, starterFilter: () => starterFilter, beginRun,
+  addToParty, recordCatch, migrateRunLevels, candyBonus, waveBaseLevel, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
+  starterCandidates, starterFilter: () => starterFilter, beginRun, finishCatch, renderCatch, renderEgg, renderEggHistory, catchInfoText,
 };
