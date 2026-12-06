@@ -491,6 +491,8 @@ function renderMap() {
     return '<li ' + (i === run.active ? 'style="border-left:4px solid #ffd34d;padding-left:8px"' : '') + '>' +
       monLine(p) + ' — ' + hpLine(p) + statusLine(p) + stageLine(p) +
       (p.item ? ' · 지닌 도구: ' + esc(p.item) : '') +
+      ' · 테라 ' + esc(p.teraType || (speciesOf(p).types[0] || '노말')) +
+      (p.gmax ? ' · 거다이맥스 가능' : '') +
       '<br><span class="small">기술: ' + p.moves.map((m, k) => esc(m) + ' (' + p.pp[k] + ')' + (MOVES[m] ? '[' + MOVES[m].type + ']' : '')).join(', ') + '</span></li>';
   }).join('');
 
@@ -500,6 +502,9 @@ function renderMap() {
     '<p class="small">다음 웨이브에서는 ' + (boss ? esc(boss.name) + '의 포켓몬 ' + boss.team.length + '마리와 연전' : '야생 포켓몬과 배틀') + '입니다. 레벨 ' + (boss ? run.wave + 3 : run.wave + 2) + '.</p>' +
     (boss ? '<p class="small" style="color:#8fe0a8">보스전을 앞두고 포켓몬센터에서 전원 회복하고 시작합니다.</p>' : '') +
     '<p>' + (run.amulet ? '부적금화 효과 적용 중 · ' : '') + '코인 <b>' + run.coins + '</b> · 바우처 <b>' + run.vouchers + '</b></p>' +
+    '<p class="small">기믹: 다이맥스밴드 ' + (run.keys && run.keys.dyna ? '있음' : '없음') + ' · 테라오브 ' +
+    (run.keys && run.keys.tera ? '있음' : '없음') + ' · Z링 ' + (run.keys && run.keys.z ? '있음' : '없음') +
+    ' — 가방에서 쓰면 이번 모험 동안 켜집니다.</p>' +
     '<h3>내 파티</h3><ul class="party">' + party + '</ul>' +
     '</div>' +
     '<div class="panel tight"><p class="small">코인은 배틀 승리와 사탕으로 모입니다. 상점에서 회복약과 볼을 살 수 있습니다.</p></div>';
@@ -549,6 +554,8 @@ function renderBattle() {
     '</div>';
   $('me-box').innerHTML =
     '<div class="side me">' + monLine(me) + (me.item ? ' <span class="tag">' + esc(me.item) + '</span>' : '') +
+    (me.teraOn ? ' <span class="tag">테라 ' + esc(me.teraType) + '</span>' : '') +
+    (me.dynaOn ? ' <span class="tag">다이맥스 ' + me.dynaTurns + '턴</span>' : '') +
     '<div>' + hpBar(me) + '<span class="mono">' + hpLine(me) + '</span></div>' +
     '<div class="tags">' + statusLine(me).trim() + ' ' + stageLine(me).trim() + '</div></div>';
 
@@ -567,28 +574,34 @@ function renderBattle() {
       '<span class="hint' + cls + '">' + esc(hint) + '</span></button>';
   }).join('');
 
-  const canMega = (() => {
-    const sp = SPECIES[me.name];
-    if (!sp || me.megaOn || !me.item) return null;
-    if (sp.mega && sp.mega.stone === me.item) return sp.mega;
-    if (sp.mega2 && sp.mega2.stone === me.item) return sp.mega2;
-    return null;
-  })();
+  const canMega = canMegaEvolve(me);
+  const keys = S.run.keys || {};
+  const used = B.used || {};
+  const canDyna = keys.dyna && !used.dyna && !me.dynaOn && !me.megaOn;
+  const canTera = keys.tera && !used.tera && !me.teraOn;
+  const zc = me.item && typeof Z_CRYSTALS !== 'undefined' ? Z_CRYSTALS[me.item] : null;
+  const zBase = zc && !zc.exclusive
+    ? me.moves.map((m, i) => ({ m, i })).filter((x) => MOVES[x.m] && MOVES[x.m].cat !== '변화' && me.pp[x.i] > 0 && x.m !== '테라버스트' && MOVES[x.m].type === zc.type)
+    : [];
+  const canZ = keys.z && zc && !used.z && (zc.exclusive ? zc.species === me.name : zBase.length > 0);
 
   const balls = Object.keys(S.run.bag).filter((k) => ITEMS[k] && ITEMS[k].kind === 'ball' && S.run.bag[k] > 0);
   let actions = '<div class="row" style="margin-bottom:4px">' + moves + '</div>';
   actions += '<div class="panel tight" style="margin-top:6px">';
   if (B.kind !== 'boss' && balls.length) {
     actions += '<h3>포획</h3><div class="row">' + balls.map((b, i) =>
-      '<button class="btn" data-act="ball" data-item="' + esc(b) + '" data-k="' + (i < 2 ? 8 + i : '') + '" aria-label="' +
+      '<button class="btn" data-act="ball" data-item="' + esc(b) + '" aria-label="' +
       esc(b + ' 던지기, ' + S.run.bag[b] + '개 남음') + '">' + esc(b) + ' 던지기 <span class="meta">' + S.run.bag[b] + '개 · ' +
       esc(ITEMS[b].desc) + '</span></button>').join('') + '</div>';
   }
   actions += '<div class="row">';
   actions += '<button class="btn" data-act="open-switch" data-k="5" aria-label="포켓몬 교체">포켓몬 교체 <span class="meta">다른 파티원과 바꿉니다</span></button>';
   actions += '<button class="btn" data-act="bag-battle" aria-label="전투 중 가방 열기">가방 <span class="meta">회복약을 쓰고 다시 싸웁니다</span></button>';
-  if (canMega) actions += '<button class="btn primary" data-act="mega" data-k="6" aria-label="' + esc(canMega.name + '으로 메가진화') + '">메가진화 — ' + esc(canMega.name) + '</button>';
-  if (B.canRun) actions += '<button class="btn" data-act="run" data-k="7" aria-label="도망치기">도망치기 <span class="meta">50% 확률, 실패하면 공격받습니다</span></button>';
+  if (canMega) actions += '<button class="btn primary" data-act="mega" data-k="6" aria-label="' + esc(canMega.name + josa(canMega.name, '으로/로') + ' 메가진화. 특성 ' + (canMega.ab || '') + ', 타입 ' + canMega.types.join('/')) + '">메가진화 — ' + esc(canMega.name) + '</button>';
+  if (canDyna) actions += '<button class="btn primary" data-act="dynamax" data-k="7" aria-label="다이맥스. 3턴 동안 체력 1.5배, 기술이 다이맥스 기술로 바뀝니다' + (me.gmax && GMAX[me.name] ? ', 거다이맥스 전용 기술 ' + GMAX[me.name].move : '') + '">다이맥스' + (me.gmax && GMAX[me.name] ? ' — 거다이' + GMAX[me.name].move : '') + '</button>';
+  if (canTera) actions += '<button class="btn primary" data-act="tera" data-k="8" aria-label="테라스탈. 방어 타입이 ' + esc(me.teraType + josa(me.teraType, '으로/로')) + ' 바뀌고 ' + esc(me.teraType) + ' 기술 자속 보정이 올라갑니다">테라스탈 — ' + esc(me.teraType) + ' 타입</button>';
+  if (canZ) actions += '<button class="btn primary" data-act="z-open" data-k="9" aria-label="Z기술 사용. ' + esc(zc.exclusive ? zc.name : Z_MOVES[zc.type]) + '. 배틀에 한 번만 쓸 수 있습니다">Z기술 — ' + esc(zc.exclusive ? zc.name : Z_MOVES[zc.type]) + '</button>';
+  if (B.canRun) actions += '<button class="btn" data-act="run" aria-label="도망치기">도망치기 <span class="meta">50% 확률, 실패하면 공격받습니다</span></button>';
   actions += '</div></div>';
   actions += '<button class="btn" data-act="repeat" aria-label="지난 턴 다시 듣기">지난 턴 다시 듣기 (R)</button>';
   $('battle-actions').innerHTML = actions;
@@ -603,6 +616,27 @@ function renderBattle() {
         (p.hp <= 0 ? ' · 기절' : '') + '</span></button>').join('') +
       (B.needSwitch ? '' : '<button class="btn" data-act="close-switch">교체 취소</button>') + '</div>';
   } else { sw.hidden = true; sw.innerHTML = ''; }
+
+  const zb = $('z-box');
+  if (zb) {
+    if (B.zOpen && zc) {
+      zb.hidden = false;
+      let list = '';
+      if (zc.exclusive) {
+        list = '<button class="btn primary" data-act="zmove" data-idx="-1" aria-label="' + esc(zc.name + ', ' + zc.type + ' 타입, 위력 ' + zc.pow) + '">' + esc(zc.name) +
+          ' <span class="meta">' + esc(zc.type + ' 타입 · 특수한 Z기술') + '</span></button>';
+      } else {
+        list = zBase.map((x) => {
+          const mv = MOVES[x.m];
+          const zp = zMovePower(mv.pow);
+          return '<button class="btn primary" data-act="zmove" data-idx="' + x.i + '" aria-label="' + esc(mv.type + ' Z기술 ' + Z_MOVES[mv.type] + ', ' + mv.cat + ', 위력 ' + zp + '. 기반 기술 ' + x.m) + '">' +
+            esc(Z_MOVES[mv.type] + ' — ' + x.m) + ' <span class="meta">' + esc(mv.cat + ' · 위력 ' + mv.pow + ' → Z기술 위력 ' + zp) + '</span></button>';
+        }).join('');
+      }
+      zb.innerHTML = '<div class="panel"><h3>' + esc(me.item) + ' — Z기술로 쓸 기술을 고르세요</h3>' + list +
+        '<button class="btn" data-act="z-close" aria-label="Z기술 취소">Z기술 취소</button></div>';
+    } else { zb.hidden = true; zb.innerHTML = ''; }
+  }
 
   const hist = (B.history || []).slice(-30).reverse();
   $('battle-log-box').innerHTML = '<details><summary>전투 기록 (' + (B.history || []).length + '줄)</summary><ol id="log">' +
@@ -628,6 +662,7 @@ function handleLines(lines) {
 
 function doAct(action) {
   Sound.init();
+  if (B && action.type !== 'zmove') B.zOpen = false;
   const r = act(action);
   if (r.lines && r.lines.length) handleLines(r.lines);
   saveNow();
@@ -643,6 +678,10 @@ function doAct(action) {
 
 function onVictory() {
   const wave = S.run.wave;
+  /* 배틀이 끝나면 다이맥스 상태를 원래대로 돌린다 */
+  for (const p of S.run.party) {
+    if (p.dynaOn) { p.dynaOn = false; p.dynaTurns = 0; if (p.baseMax) { p.max = p.baseMax; p.baseMax = 0; } p.hp = Math.min(p.hp, p.max); }
+  }
   /* 승리 후 잠깐 쉬며 체력을 25% 회복한다 */
   for (const p of S.run.party) if (p.hp > 0) p.hp = Math.min(p.max, p.hp + Math.ceil(p.max * 0.25));
   const boss = B.kind === 'boss';
@@ -801,10 +840,20 @@ function renderReward() {
     '<button class="btn" data-act="bag" data-k="5">가방 보기</button>';
 }
 
-const SHOP_STOCK = ['상처약', '좋은상처약', '풀회복약', '기력의조각', '몬스터볼', '슈퍼볼', '하이퍼볼', '이상한사탕', '경험치공유', '부적금화', '기술머신', '유대변화의증표'];
+const SHOP_STOCK = ['상처약', '좋은상처약', '풀회복약', '기력의조각', '몬스터볼', '슈퍼볼', '하이퍼볼', '이상한사탕', '경험치공유', '부적금화', '기술머신', '유대변화의증표',
+  '다이맥스밴드', '테라오브', 'Z링', '다이버섯', '메가스톤상자', 'Z크리스탈상자', '테라피스상자'];
 function renderShop() {
   $('shop-coins').textContent = '코인 ' + S.run.coins;
-  $('shop-list').innerHTML = '<div class="panel tight">' + SHOP_STOCK.map((name, i) => {
+  const ps = partyMegaStoneCandidate();
+  const pz = partyZCrystalCandidate();
+  let extra = '';
+  if (ps) extra += '<button class="btn" data-act="buy-stone"' + (S.run.coins >= 3000 ? '' : ' disabled') +
+    ' aria-label="' + esc('파티 메가스톤 사기, 3000 코인. 지금 파티가 쓸 수 있는 ' + ps) + '">파티 메가스톤 — ' + esc(ps) +
+    ' <span class="meta">3000 코인 · 지금 파티가 바로 쓸 수 있다</span></button>';
+  if (pz) extra += '<button class="btn" data-act="buy-zcrystal"' + (S.run.coins >= 2400 ? '' : ' disabled') +
+    ' aria-label="' + esc('파티 Z크리스탈 사기, 2400 코인. 지금 파티 타입에 맞는 ' + pz) + '">파티 Z크리스탈 — ' + esc(pz) +
+    ' <span class="meta">2400 코인 · 지금 파티 타입</span></button>';
+  $('shop-list').innerHTML = '<div class="panel tight">' + extra + SHOP_STOCK.map((name, i) => {
     const it = ITEMS[name];
     const owned = name === '기술머신' ? '' : (S.run.bag[name] ? ' · 보유 ' + S.run.bag[name] : '');
     const can = S.run.coins >= it.price;
@@ -826,7 +875,7 @@ function renderBag() {
   else {
     $('bag-list').innerHTML = '<div class="panel tight">' + keys.map((k, i) => {
       const it = ITEMS[k] || (k.startsWith('기술머신:') ? { desc: '기술을 가르친다.' } : {});
-      const usable = !it.kind || ['heal', 'revive', 'candy', 'megastone', 'bond', 'tm'].includes(it.kind) || k === '부적금화' || k === '경험치공유';
+      const usable = !it.kind || ['heal', 'revive', 'candy', 'megastone', 'bond', 'tm', 'key', 'terashard', 'gmax', 'stonebox', 'zcrystalbox', 'terashardbox', 'zcrystal'].includes(it.kind) || k === '부적금화' || k === '경험치공유';
       return '<button class="btn" data-act="pick-item" data-name="' + esc(k) + '" data-k="' + (i + 1) + '"' + (usable ? '' : ' disabled') +
         ' aria-label="' + esc(itemLabel(k) + ', ' + bag[k] + '개. ' + (it.desc || '')) + '">' + esc(itemLabel(k)) +
         ' <span class="meta">' + bag[k] + '개 · ' + esc(it.desc || '') + '</span></button>';
@@ -840,7 +889,7 @@ function renderBag() {
 
 function showTargets(key) {
   const it = ITEMS[key] || {};
-  const need = it.kind === 'heal' || it.kind === 'revive' || it.kind === 'candy' || it.kind === 'megastone' || it.kind === 'bond' || key.startsWith('기술머신:');
+  const need = it.kind === 'heal' || it.kind === 'revive' || it.kind === 'candy' || it.kind === 'megastone' || it.kind === 'bond' || it.kind === 'terashard' || it.kind === 'gmax' || it.kind === 'zcrystal' || key.startsWith('기술머신:');
   if (!need) {
     const lines = useBagItem(key);
     afterItemUse(key, lines);
@@ -860,7 +909,7 @@ function afterItemUse(key, lines) {
   const msg = lines.join(' ');
   $('bag-msg').textContent = msg;
   if (S.settings.autoRead) { try { $('bag-msg').focus({ preventScroll: true }); } catch (e) { } }
-  if (/회복|되살|레벨이|지녔다|깃들|바꿨다|1.5배/.test(msg)) Sound.sfx('heal');
+  if (/회복|되살|레벨이|지녔다|깃들|바꿨다|1.5배|테라|다이맥스|Z기술|나왔다/.test(msg)) Sound.sfx('heal');
   const bag = S.run.bag;
   if (bag[key] !== undefined) {
     /* 기술머신은 슬롯을 고른 뒤에만 소모한다 */
@@ -1064,6 +1113,11 @@ document.addEventListener('click', (e) => {
     }
     case 'move': doAct({ type: 'move', index: +b.getAttribute('data-idx') }); break;
     case 'mega': doAct({ type: 'mega' }); break;
+    case 'dynamax': doAct({ type: 'dynamax' }); break;
+    case 'tera': doAct({ type: 'tera' }); break;
+    case 'z-open': B.zOpen = true; renderBattle(); { const f = $('z-box') && $('z-box').querySelector('button'); if (f) f.focus(); } break;
+    case 'z-close': B.zOpen = false; renderBattle(); break;
+    case 'zmove': B.zOpen = false; doAct({ type: 'zmove', index: +b.getAttribute('data-idx') }); break;
     case 'ball': doAct({ type: 'ball', item: b.getAttribute('data-item') }); break;
     case 'run': doAct({ type: 'run' }); break;
     case 'open-switch': {
@@ -1090,6 +1144,22 @@ document.addEventListener('click', (e) => {
       grantItem(n);
       Sound.sfx('coin'); saveNow(); renderShop();
       toast(n + josa(n, '을/를') + ' 샀습니다.');
+      break;
+    }
+    case 'buy-stone': {
+      const st = partyMegaStoneCandidate();
+      if (!st) { toast('지금 파티에 맞는 메가스톤이 없습니다.'); Sound.sfx('error'); break; }
+      if (S.run.coins < 3000) { toast('코인이 부족합니다.'); Sound.sfx('error'); break; }
+      S.run.coins -= 3000; grantItem(st); Sound.sfx('coin'); saveNow(); renderShop();
+      toast(st + josa(st, '을/를') + ' 샀습니다. 가방에서 지니게 하세요.');
+      break;
+    }
+    case 'buy-zcrystal': {
+      const z = partyZCrystalCandidate();
+      if (!z) { toast('지금 파티에 맞는 Z크리스탈이 없습니다.'); Sound.sfx('error'); break; }
+      if (S.run.coins < 2400) { toast('코인이 부족합니다.'); Sound.sfx('error'); break; }
+      S.run.coins -= 2400; grantItem(z); Sound.sfx('coin'); saveNow(); renderShop();
+      toast(z + josa(z, '을/를') + ' 샀습니다. 가방에서 지니게 하세요.');
       break;
     }
     case 'bag': bagState.fromBattle = false; go('bag'); break;
@@ -1283,4 +1353,5 @@ window.__rogue = {
   setDraft: (d) => { draft = d; }, saveNow, loadSave, useBagItem, MAX_COST,
   addToParty, recordCatch, migrateRunLevels, candyBonus, waveBaseLevel, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
   starterCandidates, starterFilter: () => starterFilter, beginRun, finishCatch, renderCatch, renderEgg, renderEggHistory, catchInfoText,
+  defTypesOf, canMegaEvolve, megaFormFor, megaFormsOf, startDynamax, endDynamax, damageOf,
 };

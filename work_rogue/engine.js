@@ -45,6 +45,17 @@ function defaultSave() {
   };
 }
 
+function migrateGimmicks() {
+  if (!S.run) return 0;
+  let n = 0;
+  if (!S.run.keys || typeof S.run.keys !== 'object') { S.run.keys = { dyna: false, tera: true, z: false }; n++; }
+  else S.run.keys = Object.assign({ dyna: false, tera: true, z: false }, S.run.keys);
+  for (const p of (S.run.party || [])) {
+    if (!p.teraType) { p.teraType = (SPECIES[p.name] && SPECIES[p.name].types[0]) || '노말'; n++; }
+    if (p.dynaOn) { p.dynaOn = false; p.dynaTurns = 0; if (p.baseMax) { p.max = p.baseMax; p.baseMax = 0; } p.hp = Math.min(p.hp, p.max); n++; }
+  }
+  return n;
+}
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -60,6 +71,7 @@ function loadSave() {
     S.settings = Object.assign(defaultSave().settings, obj.settings || {});
     /* 예전 세이브의 '레벨 고정(fixedLv)' 파티원을 웨이브에 따라 오르는 방식으로 바꾼다 */
     if (migrateRunLevels(S.run)) saveNow();
+    migrateGimmicks();
     return true;
   } catch (e) {
     S = defaultSave();
@@ -71,9 +83,35 @@ function saveNow() {
 }
 
 /* ------------------------------------------------------------------ 계산 */
+/* ------------------------------------------------------------------ 4대 기믹 */
+function megaFormsOf(name) { const sp = SPECIES[name]; return (sp && sp.megas) || []; }
+function megaFormFor(mon) {
+  if (!mon.megaOn) return null;
+  const forms = megaFormsOf(mon.name);
+  if (!forms.length) return null;
+  if (!mon.item) return forms.find((f) => !f.stone && (!f.needMove || mon.moves.includes(f.needMove))) || null;
+  return forms.find((f) => f.stone && f.stone === mon.item) || null;
+}
+function canMegaEvolve(mon) {
+  if (!mon || mon.megaOn || mon.dynaOn) return null;
+  const forms = megaFormsOf(mon.name);
+  if (!forms.length) return null;
+  if (!mon.item) return forms.find((f) => !f.stone && (!f.needMove || mon.moves.includes(f.needMove))) || null;
+  return forms.find((f) => f.stone && f.stone === mon.item) || null;
+}
+function defTypesOf(mon) {
+  if (mon.teraOn && mon.teraType) return [mon.teraType];
+  return speciesOf(mon).types;
+}
+function moveTypeOf(att, move) {
+  if (move && move.fx && move.fx.teraBlast && att && att.teraOn && att.teraType) return att.teraType;
+  return move ? move.type : '노말';
+}
+
 function speciesOf(mon) {
   const sp = SPECIES[mon.name];
-  if (mon.megaOn && sp.mega) return sp.mega;
+  const mf = megaFormFor(mon);
+  if (mf) return mf;
   if (mon.bondOn && mon.name === '개굴닌자') {
     return { types: ['물', '악'], base: [72, 145, 67, 153, 71, 132], ab: '유대변화' };
   }
@@ -167,6 +205,9 @@ function makeMon(name, opts) {
     status: null, sleepTurns: 0, confTurns: 0, toxicN: 0,
     stages: zeroStages(), megaOn: false, bondOn: false, protect: false, charging: false,
     lvSeen: 0,
+    teraType: (SPECIES[name] && SPECIES[name].types[0]) || '노말', teraOn: false,
+    dynaOn: false, dynaTurns: 0, baseMax: 0,
+    gmax: !!opts.gmax || (typeof GMAX_SPECIES !== 'undefined' && GMAX_SPECIES.includes(name)),
     bond: !!opts.bond || name === '개굴닌자' && false,
   };
   mon.pp = mon.moves.map((m) => (MOVES[m] ? MOVES[m].pp : 10));
@@ -221,6 +262,7 @@ function newRun(starterNames) {
   S.run = {
     wave: 1, coins: 500, party: [], active: 0, bag: { '상처약': 2, '몬스터볼': 5 },
     vouchers: meta.voucher || 0, amulet: false, cleared: false, endless: false,
+    keys: { dyna: false, tera: true, z: false },
     startedAt: Date.now(), lastReward: null, biome: '풀숲', totalCaught: 0, eggsOpened: 0,
   };
   for (const n of starterNames) {
@@ -328,9 +370,14 @@ function startBattle(enc) {
     foeParty: enc.foes, foeIdx: 0,
     turn: 0, over: false, needSwitch: false, outcome: null,
     history: [], megaReady: false, canRun: !enc.boss, runTries: 0,
+    used: { mega: false, dyna: false, tera: false, z: false },
   };
+  if (!S.run.keys) S.run.keys = { dyna: false, tera: false, z: false };
   for (const p of S.run.party) {
     p.stages = zeroStages(); p.protect = false; p.megaOn = false; p.charging = false;
+    p.teraOn = false; p.dynaOn = false; p.dynaTurns = 0;
+    if (p.baseMax) { p.max = p.baseMax; p.baseMax = 0; }
+    if (p.hp > p.max) p.hp = p.max;
     if (p.hp <= 0) p.status = null;
   }
   const first = S.run.party.findIndex((p) => p.hp > 0);
@@ -357,7 +404,18 @@ function hasBatchim(word) {
 }
 function josa(word, pair) {
   const [a, b] = pair.split('/');
-  if (pair === '으로/로') return hasBatchim(word) ? '으로' : '로';
+  if (pair === '으로/로') {
+    const str = String(word);
+    const last = str[str.length - 1];
+    if (/[A-Za-z0-9]/.test(last)) return '로';
+    const m = str.replace(/[^가-힣]+$/, '');
+    if (!m.length) return '로';
+    const c = m.charCodeAt(m.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return '로';
+    const jong = (c - 0xAC00) % 28;
+    if (jong === 0 || jong === 8) return '로';
+    return '으로';
+  }
   return hasBatchim(word) ? a : b;
 }
 
@@ -408,20 +466,24 @@ function damageOf(att, def, move) {
   const dfn = defBase * stageMul(def.stages[phys ? 'def' : 'spd']);
   const L = levelOf(att);
   let dmg = Math.floor(Math.floor((Math.floor((2 * L) / 5) + 2) * move.pow * atk / Math.max(1, dfn)) / 50) + 2;
+  const mt = moveTypeOf(att, move);
   const sp = speciesOf(att);
-  if (sp.types.includes(move.type)) dmg = Math.floor(dmg * 1.5);
-  const eff = typeEff(move.type, speciesOf(def).types);
+  const origStab = sp.types.includes(mt);
+  const teraStab = !!(att.teraOn && att.teraType === mt);
+  const stabMul = teraStab ? (origStab ? 2 : 1.5) : (origStab ? 1.5 : 1);
+  if (stabMul !== 1) dmg = Math.floor(dmg * stabMul);
+  const eff = typeEff(mt, defTypesOf(def));
   dmg = Math.floor(dmg * eff);
   /* 특성 */
   const ab = sp.ab;
-  if ((ab === '맹화' && move.type === '불꽃') || (ab === '급류' && move.type === '물') || (ab === '심록' && move.type === '풀')) {
+  if ((ab === '맹화' && mt === '불꽃') || (ab === '급류' && mt === '물') || (ab === '심록' && mt === '풀')) {
     if (att.hp <= att.max / 3) dmg = Math.floor(dmg * 1.5);
   }
-  if (ab === '적응력' && sp.types.includes(move.type)) dmg = Math.floor(dmg * 4 / 3);
+  if (ab === '적응력' && sp.types.includes(mt)) dmg = Math.floor(dmg * 4 / 3);
   if (def && speciesOf(def).ab === '두꺼운지방') {
-    if (move.type === '불꽃' || move.type === '얼음') dmg = Math.floor(dmg / 2);
+    if (mt === '불꽃' || mt === '얼음') dmg = Math.floor(dmg / 2);
   }
-  if (sp.ab === '메가런처' && (move.type === '물' || move.type === '악')) dmg = Math.floor(dmg * 1.5);
+  if (sp.ab === '메가런처' && (mt === '물' || mt === '악')) dmg = Math.floor(dmg * 1.5);
   if (sp.ab === '단단한발톱' && (move.fx && move.fx.crit)) dmg = Math.floor(dmg * 4 / 3);
   const crit = chance(move.fx && move.fx.crit ? 12.5 : 6.25);
   if (crit) dmg = Math.floor(dmg * 1.5);
@@ -429,11 +491,35 @@ function damageOf(att, def, move) {
   return { dmg: Math.max(1, dmg), eff, crit };
 }
 
-function useMove(att, def, moveName, lines) {
-  const move = MOVES[moveName];
-  if (!move) return;
+function useMove(att, def, moveName, lines, override) {
+  const base = MOVES[moveName];
+  if (!base && !override) return;
+  let move = Object.assign({}, base || {}, override || {});
+  let label = (override && override.name) || moveName;
+  let dynaFx = null;
+  /* 다이맥스 중에는 기술이 다이맥스 기술(또는 거다이맥스 기술)로 바뀐다 */
+  if (att.dynaOn && !override) {
+    if (move.cat === '변화') {
+      label = '다이월';
+      move = { type: '노말', cat: '변화', pow: 0, acc: null, fx: { protect: 1 } };
+    } else {
+      const mt = moveTypeOf(att, move);
+      const gAll = (att.gmax && typeof GMAX !== 'undefined' && GMAX[att.name]) ? [GMAX[att.name]].concat(GMAX[att.name].alt || []) : [];
+      const g = gAll.find((x) => x.type === mt) || null;
+      if (g) {
+        dynaFx = g.fx || null;
+        label = g.move;
+        move = Object.assign({}, move, { type: mt, pow: g.pow || maxMovePower(move.pow), acc: null });
+      } else {
+        const mx = MAX_MOVES[mt] || MAX_MOVES['노말'];
+        dynaFx = mx.fx || null;
+        label = mx.name;
+        move = Object.assign({}, move, { type: mt, pow: maxMovePower(move.pow), acc: null });
+      }
+    }
+  }
   if (att.charging) { att.charging = false; }
-  lines.push(monName(att) + '의 ' + moveName + '!');
+  lines.push(monName(att) + '의 ' + label + '!');
   /* 명중 판정 */
   if (move.acc !== null) {
     const acc = move.acc * accMul(att.stages.acc) / accMul(def.stages.eva);
@@ -442,8 +528,9 @@ function useMove(att, def, moveName, lines) {
       return;
     }
   }
-  if (def.protect) { lines.push(monName(def) + josa(monName(def), '이/가') + ' 방어막으로 막았다!'); return; }
-  const eff = move.cat === '변화' ? 1 : typeEff(move.type, speciesOf(def).types);
+  if (def.protect && !move.pierce) { lines.push(monName(def) + josa(monName(def), '이/가') + ' 방어막으로 막았다!'); return; }
+  if (def.protect && move.pierce) { lines.push(monName(def) + '의 방어막을 뚫고 공격했다!'); move = Object.assign({}, move, { pow: Math.max(1, Math.floor(move.pow / 4)) }); }
+  const eff = move.cat === '변화' ? 1 : typeEff(moveTypeOf(att, move), defTypesOf(def));
   if (move.cat !== '변화' && eff === 0) {
     lines.push(monName(def) + '에게 효과가 없다!');
     return;
@@ -451,6 +538,18 @@ function useMove(att, def, moveName, lines) {
   const fx = move.fx || {};
   /* 변화 기술 */
   if (move.cat === '변화') {
+    if (fx.allStats) {
+      for (const k of STAT_KEYS) applyStage(att, k, fx.allStats);
+      lines.push('■ ' + monName(att) + '의 모든 능력이 크게 올라갔다! ' + stageLine(att).trim());
+      if (att.dynaOn) applyGimmickFx(dynaFx, att, def, lines, move.type);
+      return;
+    }
+    if (fx.fixedFoeHp && def.hp > 0) {
+      const d = Math.max(1, Math.floor(def.hp * fx.fixedFoeHp));
+      def.hp = Math.max(0, def.hp - d);
+      lines.push(monName(def) + '에게 ' + d + ' 피해! (' + hpLine(def) + ')');
+      return;
+    }
     if (fx.protect) { att.protect = true; lines.push(monName(att) + josa(monName(att), '이/가') + ' 방어 태세를 갖췄다!'); return; }
     if (fx.heal) {
       const heal = Math.floor(att.max * fx.heal);
@@ -536,6 +635,7 @@ function useMove(att, def, moveName, lines) {
   }
   if (fx.status && def.hp > 0 && (!fx.chance || chance(fx.chance))) tryStatus(def, fx.status, lines, monName(def));
   if (fx.flinch && def.hp > 0 && chance(fx.flinch)) def.flinched = true;
+  if (dynaFx) applyGimmickFx(dynaFx, att, def, lines, move.type);
   /* 유대변화 각성 */
   if (def.hp <= 0 && att.name === '개굴닌자' && !att.bondOn && (att.bond || speciesOf(att).ab === '유대변화')) {
     att.bondOn = true;
@@ -544,6 +644,52 @@ function useMove(att, def, moveName, lines) {
     att.max = nm;
     lines.push('■ ' + (att.shiny ? '이로치 ' : '') + att.name + josa(att.name, '이/가') + ' 유대변화로 각성했다! 「지우개굴닌자」의 힘이 깨어났다!');
   }
+}
+
+/* 다이맥스·거다이맥스 기술의 부가 효과 */
+function applyGimmickFx(fx, att, def, lines, mtype) {
+  if (!fx) return;
+  if (fx.field) lines.push('■ ' + fx.field + ' 효과가 필드에 깔렸다!');
+  if (fx.self) {
+    const k = fx.self[0], n = fx.self[1];
+    const d = applyStage(att, k, n);
+    if (d) lines.push(monName(att) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d > 0 ? '올라갔다' : '떨어졌다') + '!');
+  }
+  if (fx.foe && def.hp > 0) {
+    const k = fx.foe[0], n = fx.foe[1];
+    const d = applyStage(def, k, n);
+    if (d) lines.push(monName(def) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d > 0 ? '올라갔다' : '떨어졌다') + '!');
+  }
+  if (fx.status && def.hp > 0) tryStatus(def, fx.status, lines, monName(def));
+  if (fx.randomStatus && def.hp > 0) tryStatus(def, pick(fx.randomStatus), lines, monName(def));
+  if (fx.heal) {
+    const h = Math.max(1, Math.floor(att.max / fx.heal));
+    att.hp = Math.min(att.max, att.hp + h);
+    lines.push(monName(att) + josa(monName(att), '은/는') + ' 체력을 ' + h + ' 회복했다. (' + hpLine(att) + ')');
+  }
+  if (fx.cure && att.status) { att.status = null; att.toxicN = 0; lines.push(monName(att) + '의 상태이상이 치료되었다!'); }
+  if (fx.residual && def.hp > 0) {
+    def.dynaResidual = { turns: 4, type: mtype };
+    lines.push('■ ' + monName(def) + josa(monName(def), '은/는') + ' ' + (mtype || '') + ' 타입의 잔불에 휩싸였다!');
+  }
+}
+
+function startDynamax(mon, lines) {
+  mon.dynaOn = true; mon.dynaTurns = 3;
+  mon.baseMax = mon.max;
+  const nm = Math.floor(mon.max * 1.5);
+  mon.hp = Math.min(nm, mon.hp + (nm - mon.max));
+  mon.max = nm;
+  const g = (mon.gmax && typeof GMAX !== 'undefined') ? GMAX[mon.name] : null;
+  lines.push('◆ ' + monName(mon) + josa(monName(mon), '은/는') + ' 다이맥스했다! 체력이 1.5배가 되었다. (' + hpLine(mon) + ')' +
+    (g ? ' 거다이맥스! 전용 기술 ' + g.move + josa(g.move, '을/를') + ' 쓸 수 있다.' : ''));
+  lines.push('3턴 동안 공격 기술이 ' + (g ? '거다이' : '다이') + '맥스 기술로 바뀐다.');
+}
+function endDynamax(mon, lines) {
+  mon.dynaOn = false; mon.dynaTurns = 0;
+  if (mon.baseMax) { mon.max = mon.baseMax; mon.baseMax = 0; }
+  mon.hp = Math.min(mon.hp, mon.max);
+  lines.push('■ ' + monName(mon) + '의 다이맥스가 풀렸다. (' + hpLine(mon) + ')');
 }
 
 function chooseEnemyMove(att, def) {
@@ -559,7 +705,7 @@ function chooseEnemyMove(att, def) {
       if (mv.fx && mv.fx.heal && att.hp < att.max * 0.4) score = 60;
       if (mv.fx && mv.fx.status && !def.status) score = 45;
     } else {
-      const eff = typeEff(mv.type, speciesOf(def).types);
+      const eff = typeEff(mv.type, defTypesOf(def));
       score = mv.pow * eff * (mv.acc === null ? 1 : mv.acc / 100);
       if (mv.fx && mv.fx.pri) score += 15;
     }
@@ -626,6 +772,16 @@ function doAttack(side, lines) {
 function endOfTurn(lines) {
   for (const mon of [cur(), foeCur()]) {
     if (!mon || mon.hp <= 0) continue;
+    if (mon.dynaResidual && mon.dynaResidual.turns > 0) {
+      const t = mon.dynaResidual.type;
+      if (!speciesOf(mon).types.includes(t)) {
+        const d = Math.max(1, Math.floor(mon.max / 6));
+        mon.hp = Math.max(0, mon.hp - d);
+        lines.push(monName(mon) + josa(monName(mon), '은/는') + ' ' + t + ' 타입의 잔불로 ' + d + ' 피해. (' + hpLine(mon) + ')');
+      }
+      mon.dynaResidual.turns--;
+      if (mon.dynaResidual.turns <= 0) mon.dynaResidual = null;
+    }
     if (mon.status === '화상') {
       const d = Math.max(1, Math.floor(mon.max / 16));
       mon.hp = Math.max(0, mon.hp - d);
@@ -644,6 +800,10 @@ function endOfTurn(lines) {
       const d = Math.max(1, Math.floor(mon.max / 4));
       mon.hp = Math.max(0, mon.hp - d);
       lines.push(monName(mon) + josa(monName(mon), '은/는') + ' 저주로 ' + d + ' 피해.');
+    }
+    if (mon.dynaOn) {
+      mon.dynaTurns--;
+      if (mon.dynaTurns <= 0) endDynamax(mon, lines);
     }
   }
 }
@@ -673,6 +833,7 @@ function afterFaints(lines) {
 function checkPlayerFaint(lines) {
   const me = cur();
   if (me.hp <= 0) {
+    if (me.dynaOn) { me.dynaOn = false; me.dynaTurns = 0; if (me.baseMax) { me.max = me.baseMax; me.baseMax = 0; } me.hp = 0; }
     lines.push('■ ' + monName(me) + josa(monName(me), '이/가') + ' 쓰러졌다!');
     me.status = null;
     if (aliveParty().length === 0) {
@@ -699,23 +860,83 @@ function act(action) {
 
   if (action.type === 'mega') {
     const me = cur();
-    const stone = me.item;
-    const sp = SPECIES[me.name];
-    const megaDef = sp && (sp.mega && sp.mega.stone === stone ? sp.mega : (sp.mega2 && sp.mega2.stone === stone ? sp.mega2 : null));
-    if (!megaDef) { lines.push('지금은 메가진화할 수 없다. (해당 메가스톤을 지니고 있어야 한다)'); return { lines, outcome: 'continue' }; }
     if (me.megaOn) { lines.push('이미 메가진화했다.'); return { lines, outcome: 'continue' }; }
+    if (me.dynaOn) { lines.push('다이맥스 중에는 메가진화할 수 없다.'); return { lines, outcome: 'continue' }; }
+    const megaDef = canMegaEvolve(me);
+    if (!megaDef) {
+      const forms = megaFormsOf(me.name);
+      if (forms.some((f) => !f.stone)) lines.push('화룡점정을 배운 레쿠쟈만 메가진화할 수 있다.');
+      else lines.push('지금은 메가진화할 수 없다. (해당 메가스톤을 지니고 있어야 한다)');
+      return { lines, outcome: 'continue' };
+    }
     me.megaOn = true;
     const nm = maxHpOf(me);
     me.hp = Math.min(nm, me.hp + (nm - me.max)); me.max = nm;
     B.megaReady = true;
+    if (B.used) B.used.mega = true;
     lines.push('◆ ' + megaDef.name + josa(megaDef.name, '으로/로') + ' 메가진화했다! (' + speciesOf(me).types.join('/') + ', ' + hpLine(me) + ')');
+    if (megaDef.ab) lines.push('특성이 ' + megaDef.ab + josa(megaDef.ab, '으로/로') + ' 바뀌었다.');
     return { lines, outcome: 'continue' };
+  }
+
+  if (action.type === 'dynamax') {
+    const me = cur();
+    if (!S.run.keys || !S.run.keys.dyna) { lines.push('다이맥스밴드가 없다. 보상이나 상점에서 다이맥스밴드를 얻어 가방에서 써야 한다.'); return { lines, outcome: 'continue' }; }
+    if (B.used && B.used.dyna) { lines.push('이번 배틀에서는 이미 다이맥스를 썼다.'); return { lines, outcome: 'continue' }; }
+    if (me.dynaOn) { lines.push('이미 다이맥스 중이다. 남은 턴 ' + me.dynaTurns + '턴.'); return { lines, outcome: 'continue' }; }
+    if (me.megaOn) { lines.push('메가진화한 포켓몬은 다이맥스할 수 없다.'); return { lines, outcome: 'continue' }; }
+    startDynamax(me, lines);
+    if (B.used) B.used.dyna = true;
+    return { lines, outcome: 'continue' };
+  }
+
+  if (action.type === 'tera') {
+    const me = cur();
+    if (!S.run.keys || !S.run.keys.tera) { lines.push('테라오브가 없다. 보상이나 상점에서 테라오브를 얻어 가방에서 써야 한다.'); return { lines, outcome: 'continue' }; }
+    if (B.used && B.used.tera) { lines.push('이번 배틀에서는 이미 테라스탈을 썼다.'); return { lines, outcome: 'continue' }; }
+    if (me.teraOn) { lines.push('이미 테라스탈 중이다. 테라 타입은 ' + me.teraType + '이다.'); return { lines, outcome: 'continue' }; }
+    me.teraOn = true;
+    if (B.used) B.used.tera = true;
+    const orig = speciesOf(me).types;
+    lines.push('◆ ' + monName(me) + josa(monName(me), '은/는') + ' 테라스탈했다! 방어 타입이 ' + me.teraType + josa(me.teraType, '으로/로') + ' 바뀌었다.');
+    if (orig.includes(me.teraType)) lines.push('원래 타입과 같은 테라 타입이라 ' + me.teraType + ' 기술의 자속 보정이 2배가 된다!');
+    else lines.push(me.teraType + ' 기술도 자속 보정 1.5배를 받는다. 테라버스트는 ' + me.teraType + ' 타입이 된다.');
+    return { lines, outcome: 'continue' };
+  }
+
+  if (action.type === 'zmove') {
+    const me = cur(), foe = foeCur();
+    if (!S.run.keys || !S.run.keys.z) { lines.push('Z링이 없다. 보상이나 상점에서 Z링을 얻어 가방에서 써야 한다.'); return { lines, outcome: 'continue' }; }
+    if (B.used && B.used.z) { lines.push('이번 배틀에서는 이미 Z기술을 썼다.'); return { lines, outcome: 'continue' }; }
+    const crystal = me.item && typeof Z_CRYSTALS !== 'undefined' ? Z_CRYSTALS[me.item] : null;
+    if (!crystal) { lines.push('Z크리스탈을 지니고 있어야 Z기술을 쓸 수 있다.'); return { lines, outcome: 'continue' }; }
+    let zdef = null;
+    if (crystal.exclusive) {
+      if (crystal.species !== me.name) { lines.push(me.item + josa(me.item, '은/는') + ' ' + crystal.species + '만 쓸 수 있는 Z크리스탈이다.'); return { lines, outcome: 'continue' }; }
+      zdef = { name: crystal.name, type: crystal.type, cat: crystal.cat, pow: crystal.pow || 1, acc: null, fx: Object.assign({ pierce: 1 }, crystal.fx || {}) };
+    } else {
+      const mi = action.index;
+      const mvName = mi >= 0 ? me.moves[mi] : null;
+      const mv = mvName ? MOVES[mvName] : null;
+      if (!mv || mv.cat === '변화') { lines.push('Z기술로 강화할 수 있는 공격 기술을 골라야 한다.'); return { lines, outcome: 'continue' }; }
+      if (me.pp[mi] <= 0) { lines.push('그 기술은 PP가 없다.'); return { lines, outcome: 'continue' }; }
+      if (moveTypeOf(me, mv) !== crystal.type) { lines.push(me.item + josa(me.item, '은/는') + ' ' + crystal.type + ' 타입 기술에만 쓸 수 있다.'); return { lines, outcome: 'continue' }; }
+      me.pp[mi]--;
+      zdef = { name: Z_MOVES[crystal.type], type: crystal.type, cat: mv.cat, pow: zMovePower(mv.pow), acc: null, fx: { pierce: 1 } };
+    }
+    if (B.used) B.used.z = true;
+    lines.push('★ ' + monName(me) + josa(monName(me), '은/는') + ' ' + me.item + '의 힘을 해방했다!');
+    useMove(me, foe, '몸통박치기', lines, zdef);
+    if (foe.hp > 0) doAttack('e', lines);
+    endOfTurn(lines);
+    return { lines, outcome: afterFaints(lines) };
   }
 
   if (action.type === 'switch') {
     const tgt = S.run.party[action.index];
     if (!tgt || tgt.hp <= 0) { lines.push('그 포켓몬은 싸울 수 없다.'); return { lines, outcome: 'continue' }; }
     if (action.index === S.run.active) { lines.push('이미 나와 있다.'); return { lines, outcome: 'continue' }; }
+    if (cur().dynaOn) endDynamax(cur(), lines);
     S.run.active = action.index;
     tgt.stages = zeroStages();
     B.needSwitch = false; B.switchOpen = false;
@@ -846,6 +1067,9 @@ function addToParty(mon, replaceIdx) {
   mon.caughtLv = caughtLv;
   mon.lvBonus = caughtLv - (waveBaseLevel() + candyBonus(mon.name));
   mon.stages = zeroStages(); mon.status = null; mon.megaOn = false; mon.bondOn = false;
+  mon.teraOn = false; mon.dynaOn = false; mon.dynaTurns = 0;
+  if (mon.baseMax) { mon.max = mon.baseMax; mon.baseMax = 0; }
+  if (!mon.teraType) mon.teraType = (SPECIES[mon.name] && SPECIES[mon.name].types[0]) || '노말';
   mon.lvSeen = caughtLv;
   const i = (replaceIdx == null || replaceIdx === '') ? -1 : Math.floor(Number(replaceIdx));
   if (i >= 0 && i < S.run.party.length) {
@@ -866,20 +1090,53 @@ const REWARD_POOL = [
   ['상처약', 14], ['좋은상처약', 10], ['풀회복약', 5], ['기력의조각', 5],
   ['몬스터볼', 12], ['슈퍼볼', 9], ['하이퍼볼', 6], ['이상한사탕', 8],
   ['부적금화', 4], ['경험치공유', 4], ['기술머신', 7], ['유대변화의증표', 2],
-  ['리자몽나이트X', 1], ['루카리오나이트', 1], ['가디안나이트', 1], ['한카리아스나이트', 1],
-  ['갸라도스나이트', 1], ['보만다나이트', 1], ['메타그로스나이트', 1], ['마기라스나이트', 1],
-  ['이상해꽃나이트', 1], ['거북왕나이트', 1], ['리자몽나이트Y', 1],
+  ['메가스톤상자', 5], ['Z크리스탈상자', 4], ['다이버섯', 4],
 ];
+/* 지금 파티가 바로 쓸 수 있는 메가스톤 — 보상·상점에서 우선 나온다 */
+function partyMegaStoneCandidate() {
+  if (!S.run || !S.run.party) return null;
+  const cands = [];
+  for (const p of S.run.party) {
+    for (const f of megaFormsOf(p.name)) if (f.stone) cands.push(f.stone);
+  }
+  return cands.length ? pick(cands) : null;
+}
+function partyZCrystalCandidate() {
+  if (!S.run || !S.run.party) return null;
+  const cands = [];
+  for (const p of S.run.party) {
+    const sp = SPECIES[p.name];
+    if (!sp) continue;
+    for (const t of sp.types) cands.push(t + 'Z');
+  }
+  return cands.length ? pick(cands) : null;
+}
+function keyRewardCandidate() {
+  if (!S.run || !S.run.keys) return null;
+  if (!S.run.keys.dyna) return '다이맥스밴드';
+  if (!S.run.keys.z) return 'Z링';
+  return null;
+}
 function rollRewards() {
   const out = [];
-  const pool = REWARD_POOL.slice();
+  const key = keyRewardCandidate();
+  if (key) out.push(key);
+  if (out.length < 3) {
+    const st = partyMegaStoneCandidate();
+    if (st && chance(out.length === 0 ? 50 : 30) && !out.includes(st)) out.push(st);
+  }
+  if (out.length < 3) {
+    const z = partyZCrystalCandidate();
+    if (z && chance(30) && !out.includes(z)) out.push(z);
+  }
+  const pool = REWARD_POOL.filter(([n]) => !out.includes(n));
   while (out.length < 3 && pool.length) {
     const total = pool.reduce((a, b) => a + b[1], 0);
     let r = Math.random() * total;
     let idx = 0;
     for (; idx < pool.length; idx++) { r -= pool[idx][1]; if (r <= 0) break; }
     const [name] = pool.splice(Math.min(idx, pool.length - 1), 1)[0];
-    out.push(name);
+    if (!out.includes(name)) out.push(name);
   }
   return out;
 }
@@ -940,6 +1197,41 @@ function useBagItem(key, targetIdx) {
     lines.push('경험치공유를 썼다! 파티 전원의 레벨이 1 올랐다.');
     return lines;
   }
+  if (key === '다이맥스밴드') {
+    S.run.keys = S.run.keys || {}; S.run.keys.dyna = true;
+    lines.push('다이맥스밴드를 썼다! 이번 모험 동안 배틀에서 다이맥스·거다이맥스를 쓸 수 있다.');
+    return lines;
+  }
+  if (key === '테라오브') {
+    S.run.keys = S.run.keys || {}; S.run.keys.tera = true;
+    lines.push('테라오브를 썼다! 이번 모험 동안 배틀에서 테라스탈을 쓸 수 있다.');
+    return lines;
+  }
+  if (key === 'Z링') {
+    S.run.keys = S.run.keys || {}; S.run.keys.z = true;
+    lines.push('Z링을 썼다! 이제 Z크리스탈을 지닌 포켓몬이 배틀에서 Z기술을 쓸 수 있다.');
+    return lines;
+  }
+  if (key === '메가스톤상자') {
+    const st = partyMegaStoneCandidate();
+    if (!st) { lines.push('지금 파티에는 메가진화할 수 있는 포켓몬이 없다.'); return lines; }
+    grantItem(st);
+    lines.push('메가스톤상자에서 ' + st + josa(st, '이/가') + ' 나왔다! 가방에서 파티원에게 지니게 하자.');
+    return lines;
+  }
+  if (key === 'Z크리스탈상자') {
+    const z = partyZCrystalCandidate();
+    if (!z) { lines.push('지금 파티에 맞는 Z크리스탈이 없다.'); return lines; }
+    grantItem(z);
+    lines.push('Z크리스탈상자에서 ' + z + josa(z, '이/가') + ' 나왔다! 가방에서 파티원에게 지니게 하자.');
+    return lines;
+  }
+  if (key === '테라피스상자') {
+    const t = pick(TERA_TYPES);
+    grantItem(t + '테라피스');
+    lines.push('테라피스상자에서 ' + t + '테라피스' + josa(t + '테라피스', '이/가') + ' 나왔다!');
+    return lines;
+  }
   const mon = S.run.party[targetIdx];
   if (!mon) { lines.push('대상이 없다.'); return lines; }
   if (key === '이상한사탕') { mon.lvBonus = (mon.lvBonus || 0) + 1; syncLevels(); lines.push(monName(mon) + '의 레벨이 1 올랐다! (Lv.' + levelOf(mon) + ')'); return lines; }
@@ -960,13 +1252,32 @@ function useBagItem(key, targetIdx) {
     return lines;
   }
   if (it.kind === 'megastone') {
-    if (it.stone === '리자몽나이트X' || it.stone === '리자몽나이트Y') {
-      if (mon.name !== '리자몽') { lines.push('리자몽만 쓸 수 있는 메가스톤이다.'); return lines; }
-    } else if (MEGA_STONES[it.stone] !== mon.name) {
+    if (MEGA_STONES[it.stone] !== mon.name) {
       lines.push(MEGA_STONES[it.stone] + '만 쓸 수 있는 메가스톤이다.'); return lines;
     }
     mon.item = it.stone;
     lines.push(monName(mon) + josa(monName(mon), '이/가') + ' ' + it.stone + josa(it.stone, '을/를') + ' 지녔다. 배틀에서 메가진화할 수 있다!');
+    return lines;
+  }
+  if (it.kind === 'zcrystal') {
+    const z = Z_CRYSTALS[it.crystal];
+    if (z && z.exclusive && z.species !== mon.name) {
+      lines.push(it.crystal + josa(it.crystal, '은/는') + ' ' + z.species + '만 쓸 수 있는 Z크리스탈이다.'); return lines;
+    }
+    mon.item = it.crystal;
+    lines.push(monName(mon) + josa(monName(mon), '이/가') + ' ' + it.crystal + josa(it.crystal, '을/를') + ' 지녔다. 배틀에서 Z기술을 쓸 수 있다!');
+    return lines;
+  }
+  if (it.kind === 'terashard') {
+    mon.teraType = it.type;
+    lines.push(monName(mon) + '의 테라 타입이 ' + it.type + josa(it.type, '으로/로') + ' 바뀌었다. 배틀에서 테라스탈하면 ' + it.type + ' 타입이 된다!');
+    return lines;
+  }
+  if (it.kind === 'gmax') {
+    if (!GMAX[mon.name]) { lines.push(mon.name + josa(mon.name, '은/는') + ' 거다이맥스할 수 없는 포켓몬이다.'); return lines; }
+    if (mon.gmax) { lines.push(monName(mon) + josa(monName(mon), '은/는') + ' 이미 거다이맥스 인자를 가지고 있다.'); return lines; }
+    mon.gmax = true;
+    lines.push(monName(mon) + '에게 거다이맥스 인자가 깃들었다! 다이맥스하면 ' + GMAX[mon.name].move + josa(GMAX[mon.name].move, '을/를') + ' 쓸 수 있다.');
     return lines;
   }
   if (it.kind === 'bond') {
