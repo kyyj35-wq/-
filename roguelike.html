@@ -3359,8 +3359,7 @@ function renderMap() {
 function moveDesc(m, foe) {
   const mv = MOVES[m];
   if (!mv) return m;
-  return m + ' — ' + mv.type + ' · ' + mv.cat + ' · 위력 ' + (mv.pow || '—') + ' · 명중 ' + (mv.acc === null ? '필중' : mv.acc) +
-    ' · PP ' + (mv.pp || 0);
+  return m + ' — ' + mv.type + ' · ' + mv.cat + ' · 위력 ' + (mv.pow || '—') + ' · 명중 ' + (mv.acc === null ? '필중' : mv.acc);
 }
 function moveHint(m, foe) {
   const mv = MOVES[m];
@@ -3398,7 +3397,7 @@ function renderBattle() {
     ? '<button class="btn" data-act="move" data-idx="-1" data-k="1" aria-label="발버둥. 모든 기술의 PP가 떨어졌다. 노말 물리 위력 50, 반동 피해">발버둥 <span class="meta">노말 · 물리 · 위력 50 · 반동</span><span class="hint">모든 기술의 PP가 떨어졌다</span></button>'
     : me.moves.map((m, i) => {
     const mv = MOVES[m];
-    const label = (i + 1) + '. ' + moveDesc(m, foe) + ' (' + me.pp[i] + '/' + (mv ? mv.pp : 0) + ')';
+    const label = (i + 1) + '. ' + moveDesc(m, foe) + ' · PP ' + me.pp[i] + '/' + (mv ? mv.pp : 0);
     const hint = moveHint(m, foe);
     const eff = mv && mv.cat !== '변화' ? typeEff(mv.type, speciesOf(foe).types) : 1;
     const cls = eff >= 2 ? '' : (eff === 0 || eff < 1 ? ' miss' : '');
