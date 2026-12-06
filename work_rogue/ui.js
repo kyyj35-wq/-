@@ -231,6 +231,12 @@ const Music = {
   resume() {
     if (Sound.ready && this.name && !this.playing) this.start(this.name);
   },
+  playOnce(name) {
+    if (!Sound.ready) { this.name = name; return; }
+    this.stop();
+    this.name = name;
+    this.start(name);
+  },
   tick() {
     if (!this.playing || !Sound.ctx) return;
     const ctx = Sound.ctx;
@@ -309,7 +315,7 @@ function go(screen, focus) {
 }
 function soundForScreen(screen) {
   if (screen === 'battle') Music.set(B && B.kind === 'boss' ? 'boss' : 'battle');
-  else if (screen === 'reward') { Music.set(null); Sound.sfx('win'); }
+  else if (screen === 'reward') { Music.playOnce('victory'); Sound.sfx('coin'); }
   else Music.set('title');
 }
 
