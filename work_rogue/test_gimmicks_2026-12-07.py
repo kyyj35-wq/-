@@ -228,9 +228,17 @@ def main():
           m.teraType = '물';
           const otherTera = __rogue.damageOf(m, foe, fire).dmg;
           Math.random = old;
-          return { base, sameTera, otherTera };
+          /* 자속·반올림이 단계마다 floor 되므로, 같은 base 를 내는 기저 데미지 X 를 찾아 2배 기대값을 만든다
+             (0.925 = 고정 난수 0.5, 효과 2배) */
+          const expected = [];
+          for (let X = 1; X <= 40; X++) {
+            const sim = Math.floor(Math.floor(Math.floor(X * 1.5) * 2) * 0.925);
+            if (sim === base) expected.push(Math.floor(Math.floor(X * 2) * 2 * 0.925));
+          }
+          return { base, sameTera, otherTera, expected };
         }""")
-        check(r['sameTera'] == int(r['base'] * 2 / 1.5), '테라 자속 — 원래 타입과 같으면 2배(1.5→2)', r)
+        check(r['sameTera'] in r['expected'] and min(r['expected']) > r['base'],
+              '테라 자속 — 원래 타입과 같으면 2배(1.5→2, 정수 반올림 포함)', r)
         check(r['otherTera'] == r['base'], '테라 타입이 다르면 불꽃 자속은 그대로 1.5배', r)
         r = pg.evaluate("""() => {
           const a = __rogue.makeMon('리자몽', { fixedLv: 20 });

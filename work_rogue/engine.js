@@ -278,9 +278,10 @@ function unlock(name) {
   if (!S.meta.unlocked[name]) S.meta.unlocked[name] = true;
   if (!S.meta.dex[name]) S.meta.dex[name] = { seen: 0, caught: 0 };
 }
-/* 포켓로그 정통 — 진화형을 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다 */
+/* 포켓로그 정통 — 야생에서 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다.
+   스타팅 계열이 아닌 일반 포켓몬도 똑같이 그 계열의 가장 낮은 1단계(baseOf)를 해금한다. */
 function unlockLine(name) {
-  const base = baseStarterOf(name);
+  const base = baseOf(name);
   if (base) unlock(base);
   return base;
 }
@@ -1045,7 +1046,7 @@ function act(action) {
 
 /* 포획한 순간의 기록 — 도감·사탕·해금·누적 포획 수. 파티에 넣지 않아도 남는다. */
 function recordCatch(mon) {
-  const base = baseStarterOf(mon.name);
+  const base = baseOf(mon.name);
   const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
   if (mon._recorded) return { base: base || null, wasUnlocked };
   mon._recorded = true;
@@ -1320,7 +1321,7 @@ function openEgg() {
   let r = Math.random() * total;
   let name = all[0];
   for (const n of all) { r -= Math.max(1, 11 - SPECIES[n].cost); if (r <= 0) { name = n; break; } }
-  const base = baseStarterOf(name);
+  const base = baseOf(name);
   const dup = base ? !!S.meta.unlocked[base] : true;
   if (base) unlock(base);
   if (dup) addCandy(name, 2);

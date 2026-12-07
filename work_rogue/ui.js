@@ -707,7 +707,12 @@ function onCaught() {
     saveNow();
     return;
   }
-  finishCatch(c ? catchJoinedText(c.mon) : '');
+  finishCatch(c ? catchJoinedText(c.mon) + newUnlockText(c) : '');
+}
+/* 새 계열이 해금됐을 때 보상 화면에서도 한 번 더 알려 준다(자동으로 파티에 들어간 경우에도 놓치지 않게) */
+function newUnlockText(c) {
+  if (!c || !c.base || c.wasUnlocked) return '';
+  return ' ■ ' + c.base + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + c.base + '부터 키울 수 있습니다.';
 }
 /* 잡은 포켓몬의 정보를 한 줄로 — 화면 낭독기로도 한 번에 읽힌다 */
 function catchInfoText(mon) {
@@ -743,7 +748,7 @@ function renderCatch() {
   const unlockLine2 = c.base
     ? (c.wasUnlocked ? esc(c.base) + ' 계열은 이미 해금되어 있습니다(사탕 1개 추가).'
                      : '■ ' + esc(c.base) + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + esc(c.base) + '부터 키울 수 있습니다.')
-    : '스타팅 계열이 아니라 해금은 없고 사탕 1개를 받았습니다.';
+    : '해금 정보를 찾지 못했습니다. 사탕 1개는 그대로 받았습니다.';
   $('catch-body').innerHTML =
     '<div class="panel">' +
     '<h3>' + esc(monName(mon)) + josa(monName(mon), '을/를') + ' 잡았습니다</h3>' +
@@ -1207,7 +1212,7 @@ document.addEventListener('click', (e) => {
       if (!j.added) { toast('파티가 가득 차서 넣지 못했습니다. 교체를 골라 주세요.'); Sound.sfx('error'); break; }
       lastCatch = null; S.pendingCatch = null;
       Sound.sfx('catch');
-      finishCatch(catchJoinedText(c.mon));
+      finishCatch(catchJoinedText(c.mon) + newUnlockText(c));
       break;
     }
     case 'catch-replace': {
@@ -1219,14 +1224,14 @@ document.addEventListener('click', (e) => {
       if (!j.added) { toast('그 자리와는 교체할 수 없습니다.'); Sound.sfx('error'); break; }
       lastCatch = null; S.pendingCatch = null;
       Sound.sfx('catch');
-      finishCatch(catchInfoText(c.mon) + ' — ' + (oldName ? oldName + josa(oldName, '을/를') + ' 대신' : '') + ' 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).');
+      finishCatch(catchInfoText(c.mon) + ' — ' + (oldName ? oldName + josa(oldName, '을/를') + ' 대신' : '') + ' 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).' + newUnlockText(c));
       break;
     }
     case 'catch-skip': {
       const c = lastCatch;
       if (!c) break;
       lastCatch = null; S.pendingCatch = null;
-      finishCatch(catchInfoText(c.mon) + ' — 파티에는 넣지 않고 도감·사탕만 남겼습니다.');
+      finishCatch(catchInfoText(c.mon) + ' — 파티에는 넣지 않고 도감·사탕만 남겼습니다.' + newUnlockText(c));
       break;
     }
     case 'catch-swap': renderCatchSwap(); break;
@@ -1241,7 +1246,7 @@ document.addEventListener('click', (e) => {
         (r.base
           ? (r.dup ? ' · ' + r.base + ' 계열은 이미 해금되어 있어 사탕 2개를 받았습니다.'
                    : ' · 이제 ' + r.base + '부터 스타터로 고를 수 있습니다.')
-          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.') +
+          : ' · 사탕 2개를 받았습니다.') +
         ' 남은 바우처 ' + S.run.vouchers + '장.';
       /* 화면(바우처·기록)을 먼저 갱신하고, 부화 결과 문구는 덮어쓰지 않고 그대로 둔다 */
       renderEgg(true);

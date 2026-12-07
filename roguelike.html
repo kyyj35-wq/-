@@ -223,7 +223,7 @@ footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 3
           잡은 포켓몬은 <strong>여섯 마리 전까지는 자동으로 파티에 들어가고</strong>, 파티가 가득 차면 잡은 포켓몬을 넣을지·누구와 바꿀지 직접 고릅니다(도감·사탕·해금은 넣지 않아도 남습니다).</li>
         <li>잡은 포켓몬의 레벨은 잡은 웨이브의 레벨에서 시작해, <strong>웨이브를 오를 때마다 파티와 함께 오르고</strong> 이상한사탕·경험치공유·사탕에도 그대로 오릅니다.</li>
         <li>보스를 이기면 <strong>바우처</strong>를 받습니다. 바우처 1장으로 <strong>알 뽑기</strong>를 하면 기다리지 않고 <strong>그 자리에서 바로 부화</strong>하며, 지난 부화 결과는 알 화면의 기록에 남습니다.</li>
-        <li>야생에서 진화형을 잡거나 알에서 부화하면, 그 계열의 <strong>가장 낮은 1단계</strong>가 해금됩니다. 다음 모험에서 1단계부터 키워 진화시키면 됩니다.</li>
+        <li>야생에서 잡거나 알에서 부화하면, 스타팅 계열이 아닌 일반 포켓몬이라도 그 계열의 <strong>가장 낮은 1단계</strong>가 해금됩니다. 다음 모험에서 그 1단계부터 키워 진화시키면 됩니다.</li>
         <li>이로치(색이 다른 포켓몬)는 낮은 확률로 나타납니다.</li>
       </ul>
       <h3>저장</h3>
@@ -365,7 +365,7 @@ footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 3
 </main>
 
 <footer>
-  <p>무한의 탑 v1.1.0 · 무료 · 개인 즐기기용 · 전국도감 1~1025<br>
+  <p>무한의 탑 v1.1.1 · 무료 · 개인 즐기기용 · 전국도감 1~1025<br>
     BGM은 외부 음원 없이 Web Audio 칩튠으로 연주됩니다.<br>
     포켓몬과 기술·특성 이름의 저작권은 닌텐도·게임프리크·크리에이처스에 있습니다.</p>
 </footer>
@@ -2527,9 +2527,10 @@ function unlock(name) {
   if (!S.meta.unlocked[name]) S.meta.unlocked[name] = true;
   if (!S.meta.dex[name]) S.meta.dex[name] = { seen: 0, caught: 0 };
 }
-/* 포켓로그 정통 — 진화형을 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다 */
+/* 포켓로그 정통 — 야생에서 잡거나 알에서 부화하면 그 계열의 1단계가 해금된다.
+   스타팅 계열이 아닌 일반 포켓몬도 똑같이 그 계열의 가장 낮은 1단계(baseOf)를 해금한다. */
 function unlockLine(name) {
-  const base = baseStarterOf(name);
+  const base = baseOf(name);
   if (base) unlock(base);
   return base;
 }
@@ -3294,7 +3295,7 @@ function act(action) {
 
 /* 포획한 순간의 기록 — 도감·사탕·해금·누적 포획 수. 파티에 넣지 않아도 남는다. */
 function recordCatch(mon) {
-  const base = baseStarterOf(mon.name);
+  const base = baseOf(mon.name);
   const wasUnlocked = base ? !!S.meta.unlocked[base] : true;
   if (mon._recorded) return { base: base || null, wasUnlocked };
   mon._recorded = true;
@@ -3569,7 +3570,7 @@ function openEgg() {
   let r = Math.random() * total;
   let name = all[0];
   for (const n of all) { r -= Math.max(1, 11 - SPECIES[n].cost); if (r <= 0) { name = n; break; } }
-  const base = baseStarterOf(name);
+  const base = baseOf(name);
   const dup = base ? !!S.meta.unlocked[base] : true;
   if (base) unlock(base);
   if (dup) addCandy(name, 2);
@@ -4299,7 +4300,12 @@ function onCaught() {
     saveNow();
     return;
   }
-  finishCatch(c ? catchJoinedText(c.mon) : '');
+  finishCatch(c ? catchJoinedText(c.mon) + newUnlockText(c) : '');
+}
+/* 새 계열이 해금됐을 때 보상 화면에서도 한 번 더 알려 준다(자동으로 파티에 들어간 경우에도 놓치지 않게) */
+function newUnlockText(c) {
+  if (!c || !c.base || c.wasUnlocked) return '';
+  return ' ■ ' + c.base + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + c.base + '부터 키울 수 있습니다.';
 }
 /* 잡은 포켓몬의 정보를 한 줄로 — 화면 낭독기로도 한 번에 읽힌다 */
 function catchInfoText(mon) {
@@ -4335,7 +4341,7 @@ function renderCatch() {
   const unlockLine2 = c.base
     ? (c.wasUnlocked ? esc(c.base) + ' 계열은 이미 해금되어 있습니다(사탕 1개 추가).'
                      : '■ ' + esc(c.base) + ' 계열이 새로 해금되었습니다. 다음 모험에서 ' + esc(c.base) + '부터 키울 수 있습니다.')
-    : '스타팅 계열이 아니라 해금은 없고 사탕 1개를 받았습니다.';
+    : '해금 정보를 찾지 못했습니다. 사탕 1개는 그대로 받았습니다.';
   $('catch-body').innerHTML =
     '<div class="panel">' +
     '<h3>' + esc(monName(mon)) + josa(monName(mon), '을/를') + ' 잡았습니다</h3>' +
@@ -4799,7 +4805,7 @@ document.addEventListener('click', (e) => {
       if (!j.added) { toast('파티가 가득 차서 넣지 못했습니다. 교체를 골라 주세요.'); Sound.sfx('error'); break; }
       lastCatch = null; S.pendingCatch = null;
       Sound.sfx('catch');
-      finishCatch(catchJoinedText(c.mon));
+      finishCatch(catchJoinedText(c.mon) + newUnlockText(c));
       break;
     }
     case 'catch-replace': {
@@ -4811,14 +4817,14 @@ document.addEventListener('click', (e) => {
       if (!j.added) { toast('그 자리와는 교체할 수 없습니다.'); Sound.sfx('error'); break; }
       lastCatch = null; S.pendingCatch = null;
       Sound.sfx('catch');
-      finishCatch(catchInfoText(c.mon) + ' — ' + (oldName ? oldName + josa(oldName, '을/를') + ' 대신' : '') + ' 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).');
+      finishCatch(catchInfoText(c.mon) + ' — ' + (oldName ? oldName + josa(oldName, '을/를') + ' 대신' : '') + ' 파티에 들어왔습니다 (파티 ' + S.run.party.length + '/6).' + newUnlockText(c));
       break;
     }
     case 'catch-skip': {
       const c = lastCatch;
       if (!c) break;
       lastCatch = null; S.pendingCatch = null;
-      finishCatch(catchInfoText(c.mon) + ' — 파티에는 넣지 않고 도감·사탕만 남겼습니다.');
+      finishCatch(catchInfoText(c.mon) + ' — 파티에는 넣지 않고 도감·사탕만 남겼습니다.' + newUnlockText(c));
       break;
     }
     case 'catch-swap': renderCatchSwap(); break;
@@ -4833,7 +4839,7 @@ document.addEventListener('click', (e) => {
         (r.base
           ? (r.dup ? ' · ' + r.base + ' 계열은 이미 해금되어 있어 사탕 2개를 받았습니다.'
                    : ' · 이제 ' + r.base + '부터 스타터로 고를 수 있습니다.')
-          : ' · 스타팅 계열이 아니어서 사탕 2개를 받았습니다.') +
+          : ' · 사탕 2개를 받았습니다.') +
         ' 남은 바우처 ' + S.run.vouchers + '장.';
       /* 화면(바우처·기록)을 먼저 갱신하고, 부화 결과 문구는 덮어쓰지 않고 그대로 둔다 */
       renderEgg(true);
