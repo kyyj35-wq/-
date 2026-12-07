@@ -118,7 +118,92 @@ function moveTypeOf(att, move) {
   return move.type;
 }
 
+/* ------------------------------------------------------------------ 원시회귀·합체·울트라버스트 */
+function primalFormFor(mon) {
+  if (!mon || typeof PRIMAL_FORMS === 'undefined') return null;
+  const f = PRIMAL_FORMS[mon.name];
+  if (!f) return null;
+  return mon.item === f.item ? f : null;
+}
+function primalFormOf(mon) {
+  if (!mon || !mon.primalOn || typeof PRIMAL_FORMS === 'undefined') return null;
+  return PRIMAL_FORMS[mon.name] || null;
+}
+function fusionFormOf(mon) {
+  if (!mon || !mon.fused || typeof FUSION_FORMS === 'undefined') return null;
+  return FUSION_FORMS[mon.name] || null;
+}
+function ultraFormOf(mon) {
+  if (!mon || !mon.ultraOn || typeof ULTRA_NECROZMA === 'undefined') return null;
+  return ULTRA_NECROZMA;
+}
+function displayNameOf(mon) {
+  if (!mon) return '';
+  const uf = ultraFormOf(mon); if (uf) return uf.name;
+  const pf = primalFormOf(mon); if (pf) return pf.name;
+  return mon.name;
+}
+/* 원시회귀 — 구슬을 지닌 가이오가·그란돈이 배틀에 나오면 저절로 변신한다(메가진화와 별개) */
+function tryPrimal(mon, lines) {
+  if (!mon || mon.hp <= 0) return false;
+  if (mon.primalOn) return false;
+  const f = primalFormFor(mon);
+  if (!f) return false;
+  mon.primalOn = true;
+  const nm = maxHpOf(mon);
+  mon.hp = Math.max(1, Math.min(nm, mon.hp + Math.max(0, nm - mon.max)));
+  mon.max = nm;
+  if (lines) {
+    lines.push('◆ ' + (mon.shiny ? '이로치 ' : '') + f.name + josa(f.name, '은/는') + ' 원시회귀했다!');
+    lines.push('타입 ' + f.types.join('/') + ' · 특성 ' + f.ab + ' — ' + f.ab + ' 효과가 필드를 덮었다. (' + hpLine(mon) + ')');
+  }
+  return true;
+}
+/* 지금 필드에 나와 있는 시작의바다·끝의대지 */
+function fieldAbility() {
+  if (!B || !S || !S.run) return null;
+  const list = [];
+  try { const f = foeCur(); if (f && f.hp > 0) list.push(f); } catch (e) { }
+  try { const m = cur(); if (m && m.hp > 0) list.push(m); } catch (e) { }
+  for (const x of list) {
+    const ab = speciesOf(x).ab;
+    if (ab === '시작의바다' || ab === '끝의대지') return ab;
+  }
+  return null;
+}
+/* 원시회귀 날씨가 그 타입 기술의 위력을 몇 배로 하는지 */
+function fieldMoveMul(mt) {
+  const fab = fieldAbility();
+  if (fab === '시작의바다' && mt === '물') return 1.5;
+  if (fab === '끝의대지' && mt === '불꽃') return 1.5;
+  return 1;
+}
+function canUltraBurst(mon) {
+  if (!mon) return null;
+  const ff = fusionFormOf(mon);
+  if (!ff || !ff.ultra || mon.ultraOn) return null;
+  if (mon.item !== '울트라네크로즈마Z') return null;
+  return ff.ultra;
+}
+/* 전용 Z크리스탈 — 합체·울트라 폼도 원래 종의 전용 Z를 쓸 수 있다 */
+function zCrystalUserOk(zc, mon) {
+  if (!zc) return false;
+  if (!zc.exclusive) return true;
+  if (zc.species === mon.name) return true;
+  if (zc.species === '네크로즈마' && typeof FUSION_FORMS !== 'undefined') {
+    const ff = FUSION_FORMS[mon.name];
+    if (ff && ff.necrozma) return true;
+  }
+  return false;
+}
+
 function speciesOf(mon) {
+  const uf = ultraFormOf(mon);
+  if (uf) return uf;
+  const pf = primalFormOf(mon);
+  if (pf) return pf;
+  const ff = fusionFormOf(mon);
+  if (ff) return ff;
   const sp = SPECIES[mon.name];
   const mf = megaFormFor(mon);
   if (mf) return mf;
@@ -196,13 +281,23 @@ function effText(m) {
 /* ------------------------------------------------------------------ 생성 */
 function randNature() { return pick(Object.keys(NATURES)); }
 
-function availableMoves(name, level) {
+/* 기술 배치 — 합체 폼은 SPECIES 가 아니라 FUSION_FORMS 에 학습 목록이 있다 */
+function learnListOf(name) {
   const sp = SPECIES[name];
-  return sp.learn.filter(([lv]) => lv <= level).map(([, m]) => m);
+  if (sp && sp.learn) return sp.learn;
+  if (typeof FUSION_FORMS !== 'undefined') {
+    const ff = FUSION_FORMS[name];
+    if (ff && ff.learn) return ff.learn;
+  }
+  return null;
+}
+function availableMoves(name, level) {
+  const learn = learnListOf(name) || [];
+  return learn.filter(([lv]) => lv <= level).map(([, m]) => m);
 }
 function pickMoves(name, level) {
   let all = availableMoves(name, level).filter((m, i, a) => a.indexOf(m) === i);
-  if (!all.length) all = [SPECIES[name] ? SPECIES[name].learn[0][1] : '몸통박치기'];
+  if (!all.length) { const l = learnListOf(name); all = [l && l.length ? l[0][1] : '몸통박치기']; }
   let chosen = all.slice(-4);
   if (!chosen.some((m) => MOVES[m] && MOVES[m].cat !== '변화')) chosen[0] = '몸통박치기';
   chosen = chosen.slice(0, 4);
@@ -251,10 +346,10 @@ function makeMon(name, opts) {
 
 /* 레벨이 오르면 새 기술을 배운다 (4칸이 차 있으면 가장 약한 기술을 잊는다) */
 function learnOnLevel(mon, fromLv, toLv) {
-  const sp = SPECIES[mon.name];
-  if (!sp || !sp.learn) return [];
+  const learn = learnListOf(mon.name);
+  if (!learn) return [];
   const gained = [];
-  for (const [lv, mv] of sp.learn) {
+  for (const [lv, mv] of learn) {
     if (lv > fromLv && lv <= toLv && !mon.moves.includes(mv) && MOVES[mv]) gained.push(mv);
   }
   for (const mv of gained) {
@@ -290,6 +385,8 @@ function syncLevels() {
 
 /* ------------------------------------------------------------------ 저장/모험 */
 function newRun(starterNames) {
+  /* 새 모험을 시작하면 진행 중이던 배틀은 끝난 것으로 본다 */
+  B = null; pendingMove = null;
   const meta = S.meta;
   S.run = {
     wave: 1, coins: 500, party: [], active: 0, bag: { '상처약': 2, '몬스터볼': 5 },
@@ -403,18 +500,28 @@ function startBattle(enc) {
     foeParty: enc.foes, foeIdx: 0,
     turn: 0, over: false, needSwitch: false, outcome: null,
     history: [], megaReady: false, canRun: !enc.boss, runTries: 0,
-    used: { mega: false, dyna: false, tera: false, z: false },
+    used: { mega: false, dyna: false, tera: false, z: false, ultra: false },
   };
   if (!S.run.keys) S.run.keys = { dyna: false, tera: false, z: false };
   for (const p of S.run.party) {
     p.stages = zeroStages(); p.protect = false; p.megaOn = false; p.charging = false;
     p.teraOn = false; p.dynaOn = false; p.dynaTurns = 0;
+    p.primalOn = false; p.ultraOn = false;
     if (p.baseMax) { p.max = p.baseMax; p.baseMax = 0; }
+    /* 배틀을 새로 시작하면 원시회귀·울트라버스트 전의 종족값으로 돌아간다 */
+    const base = maxHpOf(p);
+    p.max = base;
     if (p.hp > p.max) p.hp = p.max;
     if (p.hp <= 0) p.status = null;
   }
   const first = S.run.party.findIndex((p) => p.hp > 0);
   if (first >= 0) S.run.active = first;
+  /* 배틀 등장 시 원시회귀 — 구슬을 지닌 가이오가·그란돈이 저절로 변신한다 */
+  const preLines = [];
+  for (const p of S.run.party) if (p.hp > 0) tryPrimal(p, preLines);
+  for (const f of B.foeParty) tryPrimal(f, preLines);
+  B.startLines = preLines;
+  return preLines;
 }
 function cur() { return S.run.party[S.run.active]; }
 function foeCur() { return B.foeParty[B.foeIdx]; }
@@ -452,7 +559,7 @@ function josa(word, pair) {
   return hasBatchim(word) ? a : b;
 }
 
-function monName(mon) { return (mon.shiny ? '이로치 ' : '') + mon.name + (mon.bondOn ? '(유대변화)' : ''); }
+function monName(mon) { return (mon.shiny ? '이로치 ' : '') + displayNameOf(mon) + (mon.bondOn ? '(유대변화)' : ''); }
 function statusLine(mon) {
   if (!mon.status) return '';
   if (mon.status === '수면') return ' [수면 ' + mon.sleepTurns + '턴]';
@@ -508,6 +615,8 @@ function damageOf(att, def, move) {
   if (stabMul !== 1) dmg = Math.floor(dmg * stabMul);
   const eff = typeEff(mt, defTypesOf(def), move.fx && move.fx.ignoreImmunity);
   dmg = Math.floor(dmg * eff);
+  /* 원시회귀 특성의 날씨 — 필드 전체에 적용된다 */
+  dmg = Math.floor(dmg * fieldMoveMul(mt));
   /* 특성 */
   const ab = sp.ab;
   if ((ab === '맹화' && mt === '불꽃') || (ab === '급류' && mt === '물') || (ab === '심록' && mt === '풀')) {
@@ -554,6 +663,16 @@ function useMove(att, def, moveName, lines, override) {
   }
   if (att.charging) { att.charging = false; }
   lines.push(monName(att) + '의 ' + label + '!');
+  /* 원시회귀 특성의 날씨 — 불꽃/물 기술을 막아 버린다 */
+  const fabBlock = fieldAbility();
+  if (fabBlock === '시작의바다' && moveTypeOf(att, move) === '불꽃') {
+    lines.push('■ 시작의바다의 폭우가 불꽃 기술을 꺼 버렸다!');
+    return;
+  }
+  if (fabBlock === '끝의대지' && moveTypeOf(att, move) === '물') {
+    lines.push('■ 끝의대지가 물 기술을 말려 버렸다!');
+    return;
+  }
   /* 명중 판정 */
   if (move.acc !== null) {
     const acc = move.acc * accMul(att.stages.acc) / accMul(def.stages.eva);
@@ -814,6 +933,7 @@ function chooseEnemyMove(att, def) {
   const usable = att.moves.map((m, i) => ({ m, i })).filter((x) => att.pp[x.i] > 0);
   if (!usable.length) return { name: '발버둥', idx: -1 };
   let best = null, bestScore = -1;
+  const fab = fieldAbility();
   for (const x of usable) {
     const mv = MOVES[x.m];
     if (!mv) continue;
@@ -826,6 +946,7 @@ function chooseEnemyMove(att, def) {
       const eff = typeEff(mv.type, defTypesOf(def));
       score = mv.pow * eff * (mv.acc === null ? 1 : mv.acc / 100);
       if (mv.fx && mv.fx.pri) score += 15;
+      if ((fab === '시작의바다' && mv.type === '불꽃') || (fab === '끝의대지' && mv.type === '물')) score = 0.5;
     }
     score *= 0.8 + Math.random() * 0.4;
     if (score > bestScore) { bestScore = score; best = x; }
@@ -938,6 +1059,7 @@ function afterFaints(lines) {
       const nf = foeCur();
       lines.push(B.bossName + josa(B.bossName, '은/는') + ' ' + monName(nf) + josa(monName(nf), '을/를') + ' 내보냈다! (' + hpLine(nf) + ', ' + speciesOf(nf).types.join('/') + ')');
       nf.stages = zeroStages();
+      tryPrimal(nf, lines);
       if (me.hp <= 0) return checkPlayerFaint(lines);
       return 'continue';
     }
@@ -975,6 +1097,9 @@ function act(action) {
   B.turn++;
   cur().protect = false; foeCur().protect = false;
   B.megaReady = false;
+  /* 턴 시작 시 원시회귀 — 배틀 중에 구슬을 지니게 해도 그 턴부터 변신한다 */
+  tryPrimal(cur(), lines);
+  tryPrimal(foeCur(), lines);
 
   if (action.type === 'mega') {
     const me = cur();
@@ -994,6 +1119,25 @@ function act(action) {
     if (B.used) B.used.mega = true;
     lines.push('◆ ' + megaDef.name + josa(megaDef.name, '으로/로') + ' 메가진화했다! (' + speciesOf(me).types.join('/') + ', ' + hpLine(me) + ')');
     if (megaDef.ab) lines.push('특성이 ' + megaDef.ab + josa(megaDef.ab, '으로/로') + ' 바뀌었다.');
+    return { lines, outcome: 'continue' };
+  }
+
+  if (action.type === 'ultraburst') {
+    const me = cur();
+    const uf = canUltraBurst(me);
+    if (!uf) {
+      if (me.ultraOn) lines.push('이미 울트라네크로즈마다.');
+      else lines.push('울트라네크로즈마Z를 지닌 황혼의 갈기·새벽의 날개 네크로즈마만 울트라버스트할 수 있다.');
+      return { lines, outcome: 'continue' };
+    }
+    if (B.used && B.used.ultra) { lines.push('이번 배틀에서는 이미 울트라버스트를 했다.'); return { lines, outcome: 'continue' }; }
+    const before = monName(me);
+    me.ultraOn = true;
+    if (B.used) B.used.ultra = true;
+    const nm = maxHpOf(me);
+    me.hp = Math.min(nm, me.hp + Math.max(0, nm - me.max)); me.max = nm;
+    lines.push('◆ ' + before + josa(before, '이/가') + ' 울트라버스트했다!');
+    lines.push(uf.name + josa(uf.name, '으로/로') + ' 변신했다! (' + uf.types.join('/') + ', 특성 ' + uf.ab + ', ' + hpLine(me) + ')');
     return { lines, outcome: 'continue' };
   }
 
@@ -1030,7 +1174,7 @@ function act(action) {
     if (!crystal) { lines.push('Z크리스탈을 지니고 있어야 Z기술을 쓸 수 있다.'); return { lines, outcome: 'continue' }; }
     let zdef = null;
     if (crystal.exclusive) {
-      if (crystal.species !== me.name) { lines.push(me.item + josa(me.item, '은/는') + ' ' + crystal.species + '만 쓸 수 있는 Z크리스탈이다.'); return { lines, outcome: 'continue' }; }
+      if (!zCrystalUserOk(crystal, me)) { lines.push(me.item + josa(me.item, '은/는') + ' ' + crystal.species + '만 쓸 수 있는 Z크리스탈이다.'); return { lines, outcome: 'continue' }; }
       zdef = { name: crystal.name, type: crystal.type, cat: crystal.cat, pow: crystal.pow || 1, acc: null, fx: Object.assign({ pierce: 1 }, crystal.fx || {}) };
     } else {
       const mi = action.index;
@@ -1057,6 +1201,7 @@ function act(action) {
     if (cur().dynaOn) endDynamax(cur(), lines);
     S.run.active = action.index;
     tgt.stages = zeroStages();
+    tryPrimal(tgt, lines);
     B.needSwitch = false; B.switchOpen = false;
     lines.push('가라! ' + monName(tgt) + '! (' + hpLine(tgt) + ')');
     if (speciesOf(tgt).ab === '위협') {
@@ -1203,6 +1348,134 @@ function addToParty(mon, replaceIdx) {
 }
 function addCandy(name, n) { S.meta.candy[name] = Math.min(10, (S.meta.candy[name] || 0) + n); }
 
+/* ------------------------------------------------------------------ 합체·분리 */
+/* 지금 바로 합체할 수 있는 짝 — 합체 도구를 가방에 가지고 있어야 한다 */
+function fusionCandidates() {
+  if (!S || !S.run || !Array.isArray(S.run.party)) return [];
+  const out = [];
+  for (const f of FUSIONS) {
+    if (!(S.run.bag && S.run.bag[f.item] > 0)) continue;
+    S.run.party.forEach((p, i) => {
+      if (!p || p.fused || p.name !== f.base) return;
+      const j = S.run.party.findIndex((q, k) => k !== i && q && !q.fused && q.name === f.partner);
+      if (j < 0) return;
+      out.push({ baseIdx: i, partnerIdx: j, item: f.item, name: f.name, def: f });
+    });
+  }
+  return out;
+}
+function fuseParty(aIdx, bIdx) {
+  const lines = [];
+  if (B && !B.over) return { ok: false, lines: ['배틀 중에는 합체할 수 없다. 모험 화면에서 하자.'] };
+  const a = S.run.party[aIdx], b = S.run.party[bIdx];
+  if (!a || !b) return { ok: false, lines: ['합체할 두 포켓몬을 찾지 못했다.'] };
+  const f = FUSIONS.find((x) => !a.fused && !b.fused && S.run.bag[x.item] > 0 &&
+    ((x.base === a.name && x.partner === b.name) || (x.base === b.name && x.partner === a.name)));
+  if (!f) return { ok: false, lines: ['이 두 마리는 지금 합체할 수 없다. 합체 도구와 정해진 짝이 필요하다.'] };
+  const baseMon = a.name === f.base ? a : b;
+  const partIdx = a.name === f.base ? bIdx : aIdx;
+  const partMon = S.run.party[partIdx];
+  const oldName = baseMon.name;
+  baseMon.fused = {
+    base: f.base, partner: f.partner, item: f.item, form: f.name, move: f.move,
+    partnerLvBonus: partMon.lvBonus || 0, partnerCaughtLv: partMon.caughtLv || 0,
+  };
+  baseMon.name = f.name;
+  baseMon.primalOn = false; baseMon.ultraOn = false; baseMon.megaOn = false;
+  baseMon.teraOn = false; baseMon.dynaOn = false; baseMon.dynaTurns = 0;
+  /* 합체 전용기 — 네 칸이 차 있으면 가장 약한 기술과 바꿔 넣는다 */
+  if (MOVES[f.move] && !baseMon.moves.includes(f.move)) {
+    if (baseMon.moves.length < 4) { baseMon.moves.push(f.move); baseMon.pp.push(MOVES[f.move].pp); }
+    else {
+      let worst = 0, wp = Infinity;
+      baseMon.moves.forEach((m, i) => { const mm = MOVES[m]; const pw = mm && mm.cat !== '변화' ? mm.pow : 0; if (pw < wp) { wp = pw; worst = i; } });
+      baseMon.moves[worst] = f.move; baseMon.pp[worst] = MOVES[f.move].pp;
+    }
+  }
+  S.run.bag[f.item]--;
+  if (S.run.bag[f.item] <= 0) delete S.run.bag[f.item];
+  S.run.party.splice(partIdx, 1);
+  S.run.active = Math.max(0, S.run.party.indexOf(baseMon));
+  const nm = maxHpOf(baseMon);
+  baseMon.hp = Math.max(1, Math.min(nm, baseMon.hp + Math.max(0, nm - baseMon.max)));
+  baseMon.max = nm;
+  saveNow();
+  lines.push('◆ ' + oldName + josa(oldName, '과/와') + ' ' + f.partner + josa(f.partner, '이/가') + ' ' + f.name + josa(f.name, '으로/로') + ' 합체했다!');
+  lines.push('타입 ' + f.types.join('/') + ' · 특성 ' + f.ab + ' · 전용기 ' + f.move + ' — ' + hpLine(baseMon) + '. 파티 화면에서 언제든 분리할 수 있다.');
+  return { ok: true, lines, mon: baseMon, form: f.name };
+}
+function unfuseParty(idx) {
+  if (B && !B.over) return { ok: false, lines: ['배틀 중에는 분리할 수 없다.'] };
+  const mon = S.run.party[idx];
+  if (!mon || !mon.fused) return { ok: false, lines: ['분리할 수 있는 합체 포켓몬이 아니다.'] };
+  if (S.run.party.length >= 6) return { ok: false, lines: ['파티가 6마리로 가득 차서 분리할 수 없다. 한 마리를 정리한 뒤 분리하자.'] };
+  const info = mon.fused;
+  const formName = mon.name;
+  const fi = FUSIONS.find((f) => f.name === formName);
+  mon.name = info.base;
+  delete mon.fused;
+  mon.primalOn = false; mon.ultraOn = false; mon.megaOn = false;
+  mon.teraOn = false; mon.dynaOn = false; mon.dynaTurns = 0;
+  if (mon.baseMax) { mon.max = mon.baseMax; mon.baseMax = 0; }
+  /* 합체 전용기는 기본형으로 돌아가면 잊는다 */
+  if (fi) {
+    const k = mon.moves.indexOf(fi.move);
+    if (k >= 0) { mon.moves.splice(k, 1); mon.pp.splice(k, 1); }
+  }
+  if (!mon.moves.length) {
+    mon.moves = pickMoves(mon.name, levelOf(mon));
+    mon.pp = mon.moves.map((m) => (MOVES[m] ? MOVES[m].pp : 10));
+  }
+  const part = makeMon(info.partner, { lvBonus: info.partnerLvBonus || 0 });
+  part.caughtLv = info.partnerCaughtLv || levelOf(part);
+  part.lvSeen = levelOf(part);
+  part.max = maxHpOf(part); part.hp = part.max;
+  grantItem(info.item);
+  S.run.party.splice(idx + 1, 0, part);
+  if (S.run.active > idx) S.run.active++;
+  const nm = maxHpOf(mon);
+  mon.max = nm;
+  mon.hp = Math.max(1, Math.min(nm, mon.hp));
+  saveNow();
+  return {
+    ok: true,
+    lines: ['◆ ' + formName + josa(formName, '이/가') + ' ' + info.base + josa(info.base, '과/와') + ' ' + info.partner + josa(info.partner, '으로/로') + ' 분리되었다. ' +
+      info.item + josa(info.item, '은/는') + ' 가방으로 돌아왔다. (파티 ' + S.run.party.length + '/6)'],
+  };
+}
+/* 보상·상점 우선 등장 — 해당 포켓몬이 파티에 있을 때 */
+function fusionItemCandidates() {
+  if (!S || !S.run) return [];
+  const out = [];
+  for (const f of FUSIONS) {
+    if (!S.run.party.some((p) => p && (p.name === f.base || p.name === f.partner))) continue;
+    if (S.run.bag[f.item] > 0) continue;
+    if (!out.includes(f.item)) out.push(f.item);
+  }
+  return out;
+}
+function primalItemCandidates() {
+  if (!S || !S.run || typeof PRIMAL_FORMS === 'undefined') return [];
+  const out = [];
+  for (const sp of Object.keys(PRIMAL_FORMS)) {
+    const f = PRIMAL_FORMS[sp];
+    const mon = S.run.party.find((p) => p && p.name === sp);
+    if (!mon) continue;
+    if (mon.item === f.item) continue;
+    if (S.run.bag[f.item] > 0) continue;
+    out.push(f.item);
+  }
+  return out;
+}
+function ultraZCandidate() {
+  if (!S || !S.run) return null;
+  const has = S.run.party.some((p) => p && FUSION_FORMS[p.name] && FUSION_FORMS[p.name].necrozma);
+  if (!has) return null;
+  if (S.run.bag['울트라네크로즈마Z'] > 0) return null;
+  if (S.run.party.some((p) => p && p.item === '울트라네크로즈마Z')) return null;
+  return '울트라네크로즈마Z';
+}
+
 /* ------------------------------------------------------------------ 보상·상점·알 */
 const REWARD_POOL = [
   ['상처약', 14], ['좋은상처약', 10], ['풀회복약', 5], ['기력의조각', 5],
@@ -1246,6 +1519,15 @@ function rollRewards() {
   if (out.length < 3) {
     const z = partyZCrystalCandidate();
     if (z && chance(30) && !out.includes(z)) out.push(z);
+  }
+  /* 합체 도구·원시 구슬·울트라네크로즈마Z — 해당 포켓몬이 파티에 있으면 우선 나온다 */
+  const specials = [];
+  for (const it of fusionItemCandidates()) specials.push(it);
+  for (const it of primalItemCandidates()) specials.push(it);
+  const uz = ultraZCandidate(); if (uz) specials.push(uz);
+  for (const s of specials) {
+    if (out.length >= 3) break;
+    if (!out.includes(s) && chance(70)) out.push(s);
   }
   const pool = REWARD_POOL.filter(([n]) => !out.includes(n));
   while (out.length < 3 && pool.length) {
@@ -1350,6 +1632,17 @@ function useBagItem(key, targetIdx) {
     lines.push('테라피스상자에서 ' + t + '테라피스' + josa(t + '테라피스', '이/가') + ' 나왔다!');
     return lines;
   }
+  /* 합체 도구 — 파티의 정해진 두 마리를 하나로 만든다 */
+  if (ITEMS[key] && ITEMS[key].kind === 'fusion') {
+    const cands = fusionCandidates().filter((c) => c.item === key);
+    if (!cands.length) {
+      lines.push('지금 파티에는 ' + key + josa(key, '으로/로') + ' 합체할 두 마리가 없다. (' + key + '가 가방에 있어야 한다)');
+      return lines;
+    }
+    const c = cands[0];
+    const r = fuseParty(c.baseIdx, c.partnerIdx);
+    return r.lines.concat(lines);
+  }
   const mon = S.run.party[targetIdx];
   if (!mon) { lines.push('대상이 없다.'); return lines; }
   if (key === '이상한사탕') { mon.lvBonus = (mon.lvBonus || 0) + 1; syncLevels(); lines.push(monName(mon) + '의 레벨이 1 올랐다! (Lv.' + levelOf(mon) + ')'); return lines; }
@@ -1377,9 +1670,18 @@ function useBagItem(key, targetIdx) {
     lines.push(monName(mon) + josa(monName(mon), '이/가') + ' ' + it.stone + josa(it.stone, '을/를') + ' 지녔다. 배틀에서 메가진화할 수 있다!');
     return lines;
   }
+  if (it.kind === 'orb') {
+    const pf = typeof PRIMAL_FORMS !== 'undefined' ? PRIMAL_FORMS[it.species] : null;
+    if (!pf || mon.name !== it.species) {
+      lines.push(it.species + '에게만 쓸 수 있는 구슬이다.'); return lines;
+    }
+    mon.item = key;
+    lines.push(monName(mon) + josa(monName(mon), '이/가') + ' ' + key + josa(key, '을/를') + ' 지녔다. 배틀에 나오면 저절로 원시회귀해 ' + pf.name + '가 된다!');
+    return lines;
+  }
   if (it.kind === 'zcrystal') {
     const z = Z_CRYSTALS[it.crystal];
-    if (z && z.exclusive && z.species !== mon.name) {
+    if (z && !zCrystalUserOk(z, mon)) {
       lines.push(it.crystal + josa(it.crystal, '은/는') + ' ' + z.species + '만 쓸 수 있는 Z크리스탈이다.'); return lines;
     }
     mon.item = it.crystal;

@@ -338,7 +338,9 @@ function hpBar(mon) {
 function monLine(mon) {
   const sp = speciesOf(mon);
   return '<span class="name">' + esc(monName(mon)) + '</span> <span class="tags">Lv.' + levelOf(mon) + ' · ' +
-    sp.types.map(esc).join('/') + (mon.bondOn ? ' · 유대변화' : '') + '</span>';
+    sp.types.map(esc).join('/') + (mon.bondOn ? ' · 유대변화' : '') +
+    (mon.primalOn ? ' · 원시회귀' : '') + (mon.ultraOn ? ' · 울트라버스트' : '') +
+    (mon.fused ? ' · 합체' : '') + '</span>';
 }
 function costOf(name) {
   const sp = SPECIES[name];
@@ -488,13 +490,28 @@ function renderMap() {
   const boss = isBossWave(run.wave) ? bossFor(run.wave) : null;
   const party = run.party.map((p, i) => {
     const sp = speciesOf(p);
+    const pf = (typeof PRIMAL_FORMS !== 'undefined') ? PRIMAL_FORMS[p.name] : null;
     return '<li ' + (i === run.active ? 'style="border-left:4px solid #ffd34d;padding-left:8px"' : '') + '>' +
       monLine(p) + ' — ' + hpLine(p) + statusLine(p) + stageLine(p) +
       (p.item ? ' · 지닌 도구: ' + esc(p.item) : '') +
       ' · 테라 ' + esc(p.teraType || (speciesOf(p).types[0] || '노말')) +
       (p.gmax ? ' · 거다이맥스 가능' : '') +
-      '<br><span class="small">기술: ' + p.moves.map((m, k) => esc(m) + ' (' + p.pp[k] + ')' + (MOVES[m] ? '[' + MOVES[m].type + ']' : '')).join(', ') + '</span></li>';
+      (pf && p.item === pf.item ? ' · <b>원시회귀 준비(' + esc(pf.name) + ')</b>' : '') +
+      (p.fused ? ' · <b>합체 ' + esc(p.fused.base) + ' + ' + esc(p.fused.partner) + '</b>' : '') +
+      '<br><span class="small">기술: ' + p.moves.map((m, k) => esc(m) + ' (' + p.pp[k] + ')' + (MOVES[m] ? '[' + MOVES[m].type + ']' : '')).join(', ') + '</span>' +
+      (p.fused ? '<br><button class="btn" data-act="unfuse" data-idx="' + i + '" aria-label="' +
+        esc(monName(p) + '를 ' + p.fused.base + '와 ' + p.fused.partner + '로 분리한다. ' + p.fused.item + '가 가방으로 돌아온다') + '">분리 — ' +
+        esc(p.fused.base + ' + ' + p.fused.partner) + '</button>' : '') +
+      '</li>';
   }).join('');
+  const fc = (typeof fusionCandidates === 'function') ? fusionCandidates() : [];
+  const fusionBox = fc.length
+    ? '<h3>합체</h3><p class="small">같은 짝과 합체 도구가 있으면 두 마리를 하나로 합칩니다. 합체하면 파티가 한 칸 줄고, 파티 화면에서 언제든 분리할 수 있습니다.</p><div class="row">' +
+      fc.map((c) => '<button class="btn primary" data-act="do-fuse" data-a="' + c.baseIdx + '" data-b="' + c.partnerIdx + '" aria-label="' +
+        esc(S.run.party[c.baseIdx].name + '와 ' + S.run.party[c.partnerIdx].name + '를 ' + c.name + josa(c.name, '으로/로') + ' 합체한다. ' + c.item + josa(c.item, '을/를') + ' 쓴다') + '">' +
+        esc(c.name) + ' — ' + esc(S.run.party[c.baseIdx].name + ' + ' + S.run.party[c.partnerIdx].name) + '</button>').join('') +
+      '</div>'
+    : '';
 
   $('map-body').innerHTML =
     '<div class="panel">' +
@@ -505,7 +522,7 @@ function renderMap() {
     '<p class="small">기믹: 다이맥스밴드 ' + (run.keys && run.keys.dyna ? '있음' : '없음') + ' · 테라오브 ' +
     (run.keys && run.keys.tera ? '있음' : '없음') + ' · Z링 ' + (run.keys && run.keys.z ? '있음' : '없음') +
     ' — 가방에서 쓰면 이번 모험 동안 켜집니다.</p>' +
-    '<h3>내 파티</h3><ul class="party">' + party + '</ul>' +
+    '<h3>내 파티</h3><ul class="party">' + party + '</ul>' + fusionBox +
     '</div>' +
     '<div class="panel tight"><p class="small">코인은 배틀 승리와 사탕으로 모입니다. 상점에서 회복약과 볼을 살 수 있습니다.</p></div>';
 
@@ -555,6 +572,8 @@ function renderBattle() {
   $('me-box').innerHTML =
     '<div class="side me">' + monLine(me) + (me.item ? ' <span class="tag">' + esc(me.item) + '</span>' : '') +
     (me.teraOn ? ' <span class="tag">테라 ' + esc(me.teraType) + '</span>' : '') +
+    (me.primalOn ? ' <span class="tag">원시회귀</span>' : '') +
+    (me.ultraOn ? ' <span class="tag">울트라버스트</span>' : '') +
     (me.dynaOn ? ' <span class="tag">다이맥스 ' + me.dynaTurns + '턴</span>' : '') +
     '<div>' + hpBar(me) + '<span class="mono">' + hpLine(me) + '</span></div>' +
     '<div class="tags">' + statusLine(me).trim() + ' ' + stageLine(me).trim() + '</div></div>';
@@ -583,7 +602,8 @@ function renderBattle() {
   const zBase = zc && !zc.exclusive
     ? me.moves.map((m, i) => ({ m, i })).filter((x) => MOVES[x.m] && MOVES[x.m].cat !== '변화' && me.pp[x.i] > 0 && x.m !== '테라버스트' && MOVES[x.m].type === zc.type)
     : [];
-  const canZ = keys.z && zc && !used.z && (zc.exclusive ? zc.species === me.name : zBase.length > 0);
+  const canZ = keys.z && zc && !used.z && (zc.exclusive ? zCrystalUserOk(zc, me) : zBase.length > 0);
+  const canUltra = canUltraBurst(me);
 
   const balls = Object.keys(S.run.bag).filter((k) => ITEMS[k] && ITEMS[k].kind === 'ball' && S.run.bag[k] > 0);
   let actions = '<div class="row" style="margin-bottom:4px">' + moves + '</div>';
@@ -601,6 +621,7 @@ function renderBattle() {
   if (canDyna) actions += '<button class="btn primary" data-act="dynamax" data-k="7" aria-label="다이맥스. 3턴 동안 체력 1.5배, 기술이 다이맥스 기술로 바뀝니다' + (me.gmax && GMAX[me.name] ? ', 거다이맥스 전용 기술 ' + GMAX[me.name].move : '') + '">다이맥스' + (me.gmax && GMAX[me.name] ? ' — ' + GMAX[me.name].move : '') + '</button>';
   if (canTera) actions += '<button class="btn primary" data-act="tera" data-k="8" aria-label="테라스탈. 방어 타입이 ' + esc(me.teraType + josa(me.teraType, '으로/로')) + ' 바뀌고 ' + esc(me.teraType) + ' 기술 자속 보정이 올라갑니다">테라스탈 — ' + esc(me.teraType) + ' 타입</button>';
   if (canZ) actions += '<button class="btn primary" data-act="z-open" data-k="9" aria-label="Z기술 사용. ' + esc(zc.exclusive ? zc.name : Z_MOVES[zc.type]) + '. 배틀에 한 번만 쓸 수 있습니다">Z기술 — ' + esc(zc.exclusive ? zc.name : Z_MOVES[zc.type]) + '</button>';
+  if (canUltra) actions += '<button class="btn primary" data-act="ultraburst" aria-label="' + esc('울트라버스트. ' + monName(me) + josa(monName(me), '이/가') + ' 울트라네크로즈마로 변신합니다. 타입 ' + canUltra.types.join('/') + ', 특성 ' + canUltra.ab) + '">울트라버스트 — 울트라네크로즈마</button>';
   if (B.canRun) actions += '<button class="btn" data-act="run" aria-label="도망치기">도망치기 <span class="meta">50% 확률, 실패하면 공격받습니다</span></button>';
   actions += '</div></div>';
   actions += '<button class="btn" data-act="repeat" aria-label="지난 턴 다시 듣기">지난 턴 다시 듣기 (R)</button>';
@@ -678,9 +699,14 @@ function doAct(action) {
 
 function onVictory() {
   const wave = S.run.wave;
-  /* 배틀이 끝나면 다이맥스 상태를 원래대로 돌린다 */
+  /* 배틀이 끝나면 다이맥스·원시회귀·울트라버스트 상태를 원래대로 돌린다 */
   for (const p of S.run.party) {
     if (p.dynaOn) { p.dynaOn = false; p.dynaTurns = 0; if (p.baseMax) { p.max = p.baseMax; p.baseMax = 0; } p.hp = Math.min(p.hp, p.max); }
+    if (p.primalOn || p.ultraOn) {
+      p.primalOn = false; p.ultraOn = false;
+      const nm = maxHpOf(p);
+      p.max = nm; p.hp = Math.max(0, Math.min(p.hp, nm));
+    }
   }
   /* 승리 후 잠깐 쉬며 체력을 25% 회복한다 */
   for (const p of S.run.party) if (p.hp > 0) p.hp = Math.min(p.max, p.hp + Math.ceil(p.max * 0.25));
@@ -846,7 +872,8 @@ function renderReward() {
 }
 
 const SHOP_STOCK = ['상처약', '좋은상처약', '풀회복약', '기력의조각', '몬스터볼', '슈퍼볼', '하이퍼볼', '이상한사탕', '경험치공유', '부적금화', '기술머신', '유대변화의증표',
-  '다이맥스밴드', '테라오브', 'Z링', '다이버섯', '메가스톤상자', 'Z크리스탈상자', '테라피스상자'];
+  '다이맥스밴드', '테라오브', 'Z링', '다이버섯', '메가스톤상자', 'Z크리스탈상자', '테라피스상자',
+  '유대의고삐', '유전자쐐기', '네크로플러스솔', '네크로플러스루나', '쪽빛구슬', '주홍구슬'];
 function renderShop() {
   $('shop-coins').textContent = '코인 ' + S.run.coins;
   const ps = partyMegaStoneCandidate();
@@ -858,6 +885,18 @@ function renderShop() {
   if (pz) extra += '<button class="btn" data-act="buy-zcrystal"' + (S.run.coins >= 2400 ? '' : ' disabled') +
     ' aria-label="' + esc('파티 Z크리스탈 사기, 2400 코인. 지금 파티 타입에 맞는 ' + pz) + '">파티 Z크리스탈 — ' + esc(pz) +
     ' <span class="meta">2400 코인 · 지금 파티 타입</span></button>';
+  /* 합체 도구·원시 구슬·울트라네크로즈마Z — 해당 포켓몬이 파티에 있으면 맨 위에 먼저 보여 준다 */
+  const specials = (typeof fusionItemCandidates === 'function' ? fusionItemCandidates() : [])
+    .concat(typeof primalItemCandidates === 'function' ? primalItemCandidates() : []);
+  const uz = typeof ultraZCandidate === 'function' ? ultraZCandidate() : null;
+  if (uz) specials.push(uz);
+  for (const name of specials) {
+    const it = ITEMS[name]; if (!it) continue;
+    const can = S.run.coins >= it.price;
+    extra += '<button class="btn primary" data-act="buy" data-name="' + esc(name) + '"' + (can ? '' : ' disabled') +
+      ' aria-label="' + esc(name + ' 사기, ' + it.price + ' 코인. 파티에 맞는 포켓몬이 있어 우선 보여 줍니다. ' + it.desc) + '">' + esc(name) +
+      ' <span class="meta">' + it.price + ' 코인 · 파티에 맞는 포켓몬 있음</span><span class="meta">' + esc(it.desc) + '</span></button>';
+  }
   $('shop-list').innerHTML = '<div class="panel tight">' + extra + SHOP_STOCK.map((name, i) => {
     const it = ITEMS[name];
     const owned = name === '기술머신' ? '' : (S.run.bag[name] ? ' · 보유 ' + S.run.bag[name] : '');
@@ -880,7 +919,7 @@ function renderBag() {
   else {
     $('bag-list').innerHTML = '<div class="panel tight">' + keys.map((k, i) => {
       const it = ITEMS[k] || (k.startsWith('기술머신:') ? { desc: '기술을 가르친다.' } : {});
-      const usable = !it.kind || ['heal', 'revive', 'candy', 'megastone', 'bond', 'tm', 'key', 'terashard', 'gmax', 'stonebox', 'zcrystalbox', 'terashardbox', 'zcrystal'].includes(it.kind) || k === '부적금화' || k === '경험치공유';
+      const usable = !it.kind || ['heal', 'revive', 'candy', 'megastone', 'bond', 'tm', 'key', 'terashard', 'gmax', 'stonebox', 'zcrystalbox', 'terashardbox', 'zcrystal', 'orb', 'fusion'].includes(it.kind) || k === '부적금화' || k === '경험치공유';
       return '<button class="btn" data-act="pick-item" data-name="' + esc(k) + '" data-k="' + (i + 1) + '"' + (usable ? '' : ' disabled') +
         ' aria-label="' + esc(itemLabel(k) + ', ' + bag[k] + '개. ' + (it.desc || '')) + '">' + esc(itemLabel(k)) +
         ' <span class="meta">' + bag[k] + '개 · ' + esc(it.desc || '') + '</span></button>';
@@ -894,7 +933,26 @@ function renderBag() {
 
 function showTargets(key) {
   const it = ITEMS[key] || {};
-  const need = it.kind === 'heal' || it.kind === 'revive' || it.kind === 'candy' || it.kind === 'megastone' || it.kind === 'bond' || it.kind === 'terashard' || it.kind === 'gmax' || it.kind === 'zcrystal' || key.startsWith('기술머신:');
+  /* 합체 도구 — 짝이 되는 파티원을 골라 합체한다 */
+  if (it.kind === 'fusion') {
+    const cands = (typeof fusionCandidates === 'function' ? fusionCandidates() : []).filter((c) => c.item === key);
+    if (!cands.length) {
+      $('bag-targets').innerHTML = '<div class="panel"><h3>' + esc(key) + ' — 합체할 짝이 없습니다</h3>' +
+        '<p class="small">가방에 이 도구가 있고, 파티에 정해진 두 마리가 함께 있어야 합체할 수 있습니다.</p>' +
+        '<button class="btn" data-act="cancel-item">취소</button></div>';
+      const ff = $('bag-targets').querySelector('button'); if (ff) ff.focus();
+      return;
+    }
+    $('bag-targets').innerHTML = '<div class="panel"><h3>' + esc(key) + ' — 합체할 짝 선택</h3>' +
+      cands.map((c) => '<button class="btn primary" data-act="do-fuse" data-a="' + c.baseIdx + '" data-b="' + c.partnerIdx + '" aria-label="' +
+        esc(S.run.party[c.baseIdx].name + '와 ' + S.run.party[c.partnerIdx].name + '를 ' + c.name + josa(c.name, '으로/로') + ' 합체한다') + '">' +
+        esc(c.name) + ' — ' + esc(S.run.party[c.baseIdx].name + ' + ' + S.run.party[c.partnerIdx].name) + '</button>').join('') +
+      '<button class="btn" data-act="cancel-item">취소</button></div>';
+    const f = $('bag-targets').querySelector('button');
+    if (f) f.focus();
+    return;
+  }
+  const need = it.kind === 'heal' || it.kind === 'revive' || it.kind === 'candy' || it.kind === 'megastone' || it.kind === 'bond' || it.kind === 'terashard' || it.kind === 'gmax' || it.kind === 'zcrystal' || it.kind === 'orb' || key.startsWith('기술머신:');
   if (!need) {
     const lines = useBagItem(key);
     afterItemUse(key, lines);
@@ -1108,9 +1166,10 @@ document.addEventListener('click', (e) => {
         Sound.sfx('heal');
       }
       const enc = makeEncounter(S.run.wave);
-      startBattle(enc);
+      const preLines = startBattle(enc) || [];
       go('battle');
-      const intro = (bossHeal ? '포켓몬센터에서 전원 회복했다! ' : '') + (enc.boss ? '보스 ' + enc.boss.name + '(' + enc.boss.title + ')' + josa(enc.boss.name, '이/가') + ' 승부를 걸어왔다! ' : '야생 ' + enc.foes[0].name + josa(enc.foes[0].name, '이/가') + ' 나타났다! ') +
+      if (preLines.length) B.history = (B.history || []).concat(preLines);
+      const intro = (preLines.length ? preLines.join(' ') + ' ' : '') + (bossHeal ? '포켓몬센터에서 전원 회복했다! ' : '') + (enc.boss ? '보스 ' + enc.boss.name + '(' + enc.boss.title + ')' + josa(enc.boss.name, '이/가') + ' 승부를 걸어왔다! ' : '야생 ' + enc.foes[0].name + josa(enc.foes[0].name, '이/가') + ' 나타났다! ') +
         foeLabel(foeCur()) + ' Lv.' + levelOf(foeCur()) + ', ' + speciesOf(foeCur()).types.join('/') + ', ' + hpLine(foeCur()) + '. 기술을 고르세요.';
       $('announce').textContent = intro;
       if (S.settings.autoRead) { try { $('announce').focus({ preventScroll: true }); } catch (err) { } }
@@ -1118,6 +1177,7 @@ document.addEventListener('click', (e) => {
     }
     case 'move': doAct({ type: 'move', index: +b.getAttribute('data-idx') }); break;
     case 'mega': doAct({ type: 'mega' }); break;
+    case 'ultraburst': doAct({ type: 'ultraburst' }); break;
     case 'dynamax': doAct({ type: 'dynamax' }); break;
     case 'tera': doAct({ type: 'tera' }); break;
     case 'z-open': B.zOpen = true; renderBattle(); { const f = $('z-box') && $('z-box').querySelector('button'); if (f) f.focus(); } break;
@@ -1168,6 +1228,21 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'bag': bagState.fromBattle = false; go('bag'); break;
+    case 'do-fuse': {
+      const r = fuseParty(+b.getAttribute('data-a'), +b.getAttribute('data-b'));
+      Sound.sfx(r.ok ? 'levelup' : 'error');
+      bagState.fromBattle = false;
+      go('map');
+      toast(r.lines.join(' '));
+      break;
+    }
+    case 'unfuse': {
+      const r = unfuseParty(+b.getAttribute('data-idx'));
+      Sound.sfx(r.ok ? 'levelup' : 'error');
+      renderMap();
+      toast(r.lines.join(' '));
+      break;
+    }
     case 'bag-battle': bagState.fromBattle = true; go('bag'); break;
     case 'pick-item': showTargets(b.getAttribute('data-name')); break;
     case 'use-item': {
@@ -1359,4 +1434,6 @@ window.__rogue = {
   addToParty, recordCatch, migrateRunLevels, candyBonus, waveBaseLevel, ensureStarterUnlocks, baseOf, baseStarterOf, isStarterBase, STARTER_BASES,
   starterCandidates, starterFilter: () => starterFilter, beginRun, finishCatch, renderCatch, renderEgg, renderEggHistory, catchInfoText,
   defTypesOf, canMegaEvolve, megaFormFor, megaFormsOf, startDynamax, endDynamax, damageOf,
+  primalFormFor, tryPrimal, fieldAbility, fusionCandidates, fuseParty, unfuseParty, canUltraBurst,
+  zCrystalUserOk, fusionItemCandidates, primalItemCandidates, ultraZCandidate, displayNameOf, fieldMoveMul,
 };

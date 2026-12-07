@@ -105,7 +105,9 @@ def main():
         }""")
         check(d['moves'] == 320, '기술 총 320종(기존 112 + 전용기 208)', d['moves'])
         check(d['sig'] == 211, '전용기 211종', d['sig'])
-        check(d['species'] == 215 and d['links'] == 251, '전용기 배치 215종·251개 연결', (d['species'], d['links']))
+        # v1.3.0 — 버드렉스·큐레무의 합체 전용기(블리자드랜스·아스트랄비트·콜드플레어·프리즈볼트)는
+        # 기본형이 아니라 합체 폼(FUSION_FORMS)만 배우므로 215→214종, 251→247개 연결.
+        check(d['species'] == 214 and d['links'] == 247, '전용기 배치 214종·247개 연결(합체 전용기 4개는 합체 폼 전용)', (d['species'], d['links']))
         check(d['badStat'] == [], '모든 전용기 타입·분류·위력·명중·PP 정상', d['badStat'])
         check(d['badLink'] == [], '모든 매핑 종·기술·레벨이 유효', d['badLink'])
         check(d['noFx'] == [], '변화 기술 43종 모두 효과(fx) 보유', d['noFx'])
