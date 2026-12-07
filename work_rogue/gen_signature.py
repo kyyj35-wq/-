@@ -277,8 +277,6 @@ for eng, owners, fx in EXTRA:
     m = moves[mid]
     acc = m['accuracy'] or None
     cat = cls_ko(m['damage_class_id'])
-    if ko[mid] == '성스러운불꽃':
-        cat = '특수'   # 4세대부터 특수기 (PokeAPI 표기가 2세대 물리로 남아 있다)
     entries[ko[mid]] = dict(en=eng, type=TYPE_KO[int(m['type_id'])], cat=cat,
                             pow=m['power'] or 0, acc=(int(acc) if acc else None), pp=int(m['pp']),
                             fx=fx, owners=owners, gen=9)
