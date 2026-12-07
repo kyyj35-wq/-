@@ -101,11 +101,21 @@ function canMegaEvolve(mon) {
 }
 function defTypesOf(mon) {
   if (mon.teraOn && mon.teraType) return [mon.teraType];
-  return speciesOf(mon).types;
+  if (mon.typeOverride) return [mon.typeOverride];
+  const ts = speciesOf(mon).types.slice();
+  if (mon.addedTypes && mon.addedTypes.length) {
+    for (const t of mon.addedTypes) if (!ts.includes(t)) ts.push(t);
+  }
+  return ts;
 }
 function moveTypeOf(att, move) {
-  if (move && move.fx && move.fx.teraBlast && att && att.teraOn && att.teraType) return att.teraType;
-  return move ? move.type : '노말';
+  if (!move) return '노말';
+  if (move.fx && move.fx.teraBlast && att && att.teraOn && att.teraType) return att.teraType;
+  if (move.fx && move.fx.revelation && att) {
+    const sp = speciesOf(att);
+    if (sp && sp.types && sp.types[0]) return sp.types[0];
+  }
+  return move.type;
 }
 
 function speciesOf(mon) {
@@ -115,6 +125,7 @@ function speciesOf(mon) {
   if (mon.bondOn && mon.name === '개굴닌자') {
     return { types: ['물', '악'], base: [72, 145, 67, 153, 71, 132], ab: '유대변화' };
   }
+  if (mon.abOverride) return Object.assign({}, sp, { ab: mon.abOverride });
   return sp;
 }
 /* 포켓몬의 지금 레벨. 야생/보스(fixedLv)만 고정 레벨을 쓰고,
@@ -163,11 +174,14 @@ function maxHpOf(mon) { return statsOf(mon).hp; }
 function stageMul(n) { return n >= 0 ? (2 + n) / 2 : 2 / (2 - n); }
 function accMul(n) { return n >= 0 ? (3 + n) / 3 : 3 / (3 - n); }
 
-function typeEff(moveType, defTypes) {
+function typeEff(moveType, defTypes, ignoreImm) {
   let m = 1;
   for (const t of defTypes) {
     const row = CHART[moveType];
-    if (row && row[t] !== undefined) m *= row[t];
+    if (row && row[t] !== undefined) {
+      if (row[t] === 0 && ignoreImm) continue;
+      m *= row[t];
+    }
   }
   return m;
 }
@@ -191,7 +205,25 @@ function pickMoves(name, level) {
   if (!all.length) all = [SPECIES[name] ? SPECIES[name].learn[0][1] : '몸통박치기'];
   let chosen = all.slice(-4);
   if (!chosen.some((m) => MOVES[m] && MOVES[m].cat !== '변화')) chosen[0] = '몸통박치기';
-  return chosen.slice(0, 4);
+  chosen = chosen.slice(0, 4);
+  /* 전용기는 가능하면 꼭 들고 나오게 한다 (레벨이 높은 것 하나) */
+  if (typeof SIGNATURE_LEARN !== 'undefined' && SIGNATURE_LEARN[name]) {
+    const avail = SIGNATURE_LEARN[name].filter(([lv]) => lv <= level).map(([, m]) => m).filter((m) => MOVES[m]);
+    const want = avail[avail.length - 1];
+    if (want && !chosen.includes(want)) {
+      if (chosen.length < 4) chosen.push(want);
+      else {
+        let worst = 0, worstPow = Infinity;
+        chosen.forEach((m, i) => {
+          const mm = MOVES[m];
+          const pw = mm && mm.cat !== '변화' ? mm.pow : 0;
+          if (pw < worstPow) { worstPow = pw; worst = i; }
+        });
+        chosen[worst] = want;
+      }
+    }
+  }
+  return chosen;
 }
 
 function makeMon(name, opts) {
@@ -463,8 +495,9 @@ function damageOf(att, def, move) {
   const phys = move.cat === '물리';
   const atkBase = move.fx && move.fx.foulPlay ? D.atk : (phys ? A.atk : A.spa);
   const defBase = move.fx && move.fx.useDef ? D.def : (phys ? D.def : D.spd);
-  const atk = atkBase * stageMul(att.stages[phys ? 'atk' : 'spa']) * (att.status === '화상' && phys ? 0.5 : 1);
-  const dfn = defBase * stageMul(def.stages[phys ? 'def' : 'spd']);
+  const ignoreSt = !!(move.fx && move.fx.ignoreStages);
+  const atk = atkBase * (ignoreSt ? 1 : stageMul(att.stages[phys ? 'atk' : 'spa'])) * (att.status === '화상' && phys ? 0.5 : 1);
+  const dfn = defBase * (ignoreSt ? 1 : stageMul(def.stages[phys ? 'def' : 'spd']));
   const L = levelOf(att);
   let dmg = Math.floor(Math.floor((Math.floor((2 * L) / 5) + 2) * move.pow * atk / Math.max(1, dfn)) / 50) + 2;
   const mt = moveTypeOf(att, move);
@@ -473,7 +506,7 @@ function damageOf(att, def, move) {
   const teraStab = !!(att.teraOn && att.teraType === mt);
   const stabMul = teraStab ? (origStab ? 2 : 1.5) : (origStab ? 1.5 : 1);
   if (stabMul !== 1) dmg = Math.floor(dmg * stabMul);
-  const eff = typeEff(mt, defTypesOf(def));
+  const eff = typeEff(mt, defTypesOf(def), move.fx && move.fx.ignoreImmunity);
   dmg = Math.floor(dmg * eff);
   /* 특성 */
   const ab = sp.ab;
@@ -486,7 +519,7 @@ function damageOf(att, def, move) {
   }
   if (sp.ab === '메가런처' && (mt === '물' || mt === '악')) dmg = Math.floor(dmg * 1.5);
   if (sp.ab === '단단한발톱' && (move.fx && move.fx.crit)) dmg = Math.floor(dmg * 4 / 3);
-  const crit = chance(move.fx && move.fx.crit ? 12.5 : 6.25);
+  const crit = (move.fx && move.fx.alwaysCrit) ? true : chance(move.fx && move.fx.crit ? 12.5 : 6.25);
   if (crit) dmg = Math.floor(dmg * 1.5);
   dmg = Math.floor(dmg * (0.85 + Math.random() * 0.15));
   return { dmg: Math.max(1, dmg), eff, crit };
@@ -531,44 +564,97 @@ function useMove(att, def, moveName, lines, override) {
   }
   if (def.protect && !move.pierce) { lines.push(monName(def) + josa(monName(def), '이/가') + ' 방어막으로 막았다!'); return; }
   if (def.protect && move.pierce) { lines.push(monName(def) + '의 방어막을 뚫고 공격했다!'); move = Object.assign({}, move, { pow: Math.max(1, Math.floor(move.pow / 4)) }); }
-  const eff = move.cat === '변화' ? 1 : typeEff(moveTypeOf(att, move), defTypesOf(def));
+  let eff = move.cat === '변화' ? 1 : typeEff(moveTypeOf(att, move), defTypesOf(def), move.fx && move.fx.ignoreImmunity);
   if (move.cat !== '변화' && eff === 0) {
-    lines.push(monName(def) + '에게 효과가 없다!');
-    return;
+    if (move.fx && move.fx.ignoreImmunity) eff = 1;
+    else { lines.push(monName(def) + '에게 효과가 없다!'); return; }
   }
   const fx = move.fx || {};
-  /* 변화 기술 */
+  /* 변화 기술 — 여러 효과가 함께 붙은 기술도 모두 처리한다 */
   if (move.cat === '변화') {
+    let acted = false;
+    if (fx.hpCost) {
+      const cost = Math.max(1, Math.floor(att.max * fx.hpCost));
+      att.hp = Math.max(1, att.hp - cost);
+      lines.push('■ ' + monName(att) + josa(monName(att), '은/는') + ' 체력을 ' + cost + ' 깎아 힘을 끌어냈다! (' + hpLine(att) + ')');
+      acted = true;
+    }
     if (fx.allStats) {
       for (const k of STAT_KEYS) applyStage(att, k, fx.allStats);
       lines.push('■ ' + monName(att) + '의 모든 능력이 크게 올라갔다! ' + stageLine(att).trim());
-      if (att.dynaOn) applyGimmickFx(dynaFx, att, def, lines, move.type);
-      return;
+      acted = true;
     }
     if (fx.fixedFoeHp && def.hp > 0) {
       const d = Math.max(1, Math.floor(def.hp * fx.fixedFoeHp));
       def.hp = Math.max(0, def.hp - d);
       lines.push(monName(def) + '에게 ' + d + ' 피해! (' + hpLine(def) + ')');
-      return;
+      acted = true;
     }
-    if (fx.protect) { att.protect = true; lines.push(monName(att) + josa(monName(att), '이/가') + ' 방어 태세를 갖췄다!'); return; }
+    if (fx.protect) { att.protect = true; lines.push(monName(att) + josa(monName(att), '이/가') + ' 방어 태세를 갖췄다!'); acted = true; }
     if (fx.heal) {
       const heal = Math.floor(att.max * fx.heal);
       att.hp = Math.min(att.max, att.hp + heal);
       lines.push(monName(att) + '의 체력이 ' + heal + ' 회복되었다! (' + hpLine(att) + ')');
-      return;
+      acted = true;
     }
-    if (fx.hazard) { lines.push('발밑에 스텔스록이 깔렸다! (이번 모험에서는 상대 진영에만 적용)'); return; }
+    if (fx.cure && att.status) { att.status = null; att.toxicN = 0; lines.push(monName(att) + '의 상태이상이 치료되었다!'); acted = true; }
+    if (fx.field) { lines.push('■ ' + fx.field + ' 효과가 필드에 깔렸다!'); acted = true; }
+    if (fx.hazard) { lines.push('발밑에 스텔스록이 깔렸다! (이번 모험에서는 상대 진영에만 적용)'); acted = true; }
     if (fx.curse) {
       att.hp = Math.max(1, att.hp - Math.floor(att.max / 2));
       def.cursed = true;
       lines.push(monName(att) + josa(monName(att), '은/는') + ' 자신의 체력을 깎아 ' + monName(def) + '에게 저주를 걸었다!');
-      return;
+      acted = true;
     }
-    if (fx.status) {
-      if (def.status) { lines.push(monName(def) + josa(monName(def), '은/는') + ' 이미 상태이상이다.'); return; }
-      tryStatus(def, fx.status, lines, monName(def));
-      return;
+    if (fx.addType && def.hp > 0) {
+      def.addedTypes = def.addedTypes || [];
+      if (speciesOf(def).types.includes(fx.addType) || def.addedTypes.includes(fx.addType)) {
+        lines.push(monName(def) + josa(monName(def), '은/는') + ' 이미 ' + fx.addType + ' 타입이다!');
+      } else {
+        def.addedTypes.push(fx.addType);
+        lines.push(monName(def) + '에게 ' + fx.addType + ' 타입이 더해졌다!');
+      }
+      acted = true;
+    }
+    if (fx.setType && def.hp > 0) {
+      def.typeOverride = fx.setType;
+      lines.push(monName(def) + josa(monName(def), '은/는') + ' ' + fx.setType + ' 타입이 되었다!');
+      acted = true;
+    }
+    if (fx.swapStages && def.hp > 0) {
+      const a = att.stages, d = def.stages;
+      for (const k of Object.keys(a)) { const t = a[k]; a[k] = d[k] || 0; d[k] = t; }
+      lines.push(monName(att) + josa(monName(att), '은/는') + ' ' + monName(def) + '와 능력 변화를 맞바꿨다!');
+      acted = true;
+    }
+    if (fx.sketch) {
+      const pool = (def.moves || []).filter((m) => MOVES[m] && !att.moves.includes(m));
+      if (pool.length) {
+        const got = pick(pool);
+        if (att.moves.length < 4) { att.moves.push(got); att.pp.push(MOVES[got].pp); }
+        else {
+          let worst = 0, wp = Infinity;
+          att.moves.forEach((m, i) => { const mm = MOVES[m]; const pw = mm && mm.cat !== '변화' ? mm.pow : 0; if (pw < wp) { wp = pw; worst = i; } });
+          att.moves[worst] = got; att.pp[worst] = MOVES[got].pp;
+        }
+        lines.push('■ ' + monName(att) + josa(monName(att), '은/는') + ' ' + got + josa(got, '을/를') + ' 베껴 그렸다!');
+      } else lines.push('베낄 기술이 없었다!');
+      acted = true;
+    }
+    if (fx.doodle) {
+      att.abOverride = speciesOf(def).ab || '';
+      lines.push('■ ' + monName(att) + josa(monName(att), '은/는') + ' ' + monName(def) + '의 특성 ' + att.abOverride + josa(att.abOverride, '을/를') + ' 베꼈다!');
+      acted = true;
+    }
+    if (fx.powder) {
+      def.powdered = true;
+      lines.push(monName(def) + '에게 분진을 뿌렸다! 불꽃 기술을 쓰면 폭발한다.');
+      acted = true;
+    }
+    if (fx.status && def.hp > 0) {
+      if (def.status) lines.push(monName(def) + josa(monName(def), '은/는') + ' 이미 상태이상이다.');
+      else tryStatus(def, fx.status, lines, monName(def));
+      acted = true;
     }
     if (fx.stat) {
       const st = fx.stat;
@@ -576,19 +662,40 @@ function useMove(att, def, moveName, lines, override) {
       const diff = applyStage(target, st.stat, st.stage);
       if (diff === 0) lines.push(monName(target) + '의 ' + STAT_NAMES[st.stat] + josa(STAT_NAMES[st.stat], '은/는') + ' 더 이상 변하지 않는다.');
       else lines.push(monName(target) + '의 ' + STAT_NAMES[st.stat] + josa(STAT_NAMES[st.stat], '이/가') + ' ' + (diff > 0 ? '올라갔다' : '떨어졌다') + '! ' + stageLine(target).trim());
-      if (fx.selfStats) for (const [k, n2] of fx.selfStats) {
-        const d2 = applyStage(att, k, n2);
-        if (d2) lines.push(monName(att) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d2 > 0 ? '올라갔다' : '떨어졌다') + '!');
-      }
-      return;
+      acted = true;
     }
-    lines.push('그러나 아무 일도 일어나지 않았다.');
+    if (fx.selfStats) for (const [k, n2] of fx.selfStats) {
+      const d2 = applyStage(att, k, n2);
+      if (d2) lines.push(monName(att) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d2 > 0 ? '올라갔다' : '떨어졌다') + '!');
+    }
+    if (fx.foeStats) for (const [k, n2] of fx.foeStats) {
+      const d3 = applyStage(def, k, n2);
+      if (d3) lines.push(monName(def) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d3 > 0 ? '올라갔다' : '떨어졌다') + '!');
+    }
+    if (!acted) lines.push('그러나 아무 일도 일어나지 않았다.');
+    if (att.dynaOn) applyGimmickFx(dynaFx, att, def, lines, move.type);
+    return;
+  }
+  /* 분진 — 분진을 뿌린 포켓몬이 불꽃 기술을 쓰면 폭발한다 */
+  if (att.powdered && moveTypeOf(att, move) === '불꽃') {
+    att.powdered = false;
+    const d = Math.max(1, Math.floor(att.max / 4));
+    att.hp = Math.max(0, att.hp - d);
+    lines.push('■ 분진이 폭발해 ' + monName(att) + '에게 ' + d + ' 피해! (' + hpLine(att) + ')');
     return;
   }
   /* 공격 */
   let power = move.pow;
   if (moveName === '자이로볼') power = Math.min(150, Math.floor(25 * statsOf(def).spe / Math.max(1, statsOf(att).spe)) + 1);
+  if (fx.crushGrip) power = Math.max(1, Math.floor(1 + 120 * def.hp / Math.max(1, def.max)));
   if (fx.doubleStatus && def.status) power = Math.floor(power * 2);
+  /* 상대 체력의 절반을 깎는 기술 (카타스트로피·자연의분노) */
+  if (fx.halfFoeHp && def.hp > 0) {
+    const d = Math.max(1, Math.floor(def.hp / 2));
+    def.hp = Math.max(0, def.hp - d);
+    lines.push(monName(def) + '에게 ' + d + ' 피해! — ' + hpLine(def));
+    return;
+  }
   const useMove2 = Object.assign({}, move, { pow: power });
   let hits = 1;
   if (fx.multi) hits = fx.multi[0] + rand(fx.multi[1] - fx.multi[0] + 1);
@@ -616,6 +723,15 @@ function useMove(att, def, moveName, lines, override) {
     lines.push(monName(att) + josa(monName(att), '은/는') + ' 반동으로 ' + rec + ' 피해를 입었다. (' + hpLine(att) + ')');
   }
   if (fx.recharge) { att.charging = true; lines.push(monName(att) + josa(monName(att), '은/는') + ' 다음 턴에 움직일 수 없다.'); }
+  if (fx.hpCost) {
+    const cost = Math.max(1, Math.floor(att.max * fx.hpCost));
+    att.hp = Math.max(1, att.hp - cost);
+    lines.push(monName(att) + josa(monName(att), '은/는') + ' 체력을 ' + cost + ' 깎아 공격했다. (' + hpLine(att) + ')');
+  }
+  if (fx.foeStats && def.hp > 0) for (const [k, n2] of fx.foeStats) {
+    const d3 = applyStage(def, k, n2);
+    if (d3) lines.push(monName(def) + '의 ' + STAT_NAMES[k] + josa(STAT_NAMES[k], '이/가') + ' ' + (d3 > 0 ? '올라갔다' : '떨어졌다') + '!');
+  }
   if (fx.stat && fx.stat.who === 'self') {
     const st = fx.stat;
     if (!st.chance || chance(st.chance)) {
@@ -635,6 +751,7 @@ function useMove(att, def, moveName, lines, override) {
     }
   }
   if (fx.status && def.hp > 0 && (!fx.chance || chance(fx.chance))) tryStatus(def, fx.status, lines, monName(def));
+  if (fx.randomStatus && def.hp > 0 && (!fx.chance || chance(fx.chance))) tryStatus(def, pick(fx.randomStatus), lines, monName(def));
   if (fx.flinch && def.hp > 0 && chance(fx.flinch)) def.flinched = true;
   if (dynaFx) applyGimmickFx(dynaFx, att, def, lines, move.type);
   /* 유대변화 각성 */
