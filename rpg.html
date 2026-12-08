@@ -1,163 +1,3029 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
 <meta name="color-scheme" content="dark">
-<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noai, noimageai">
-<title>스피릿 던전 서비스 종료 안내 — 스피릿 유니버스</title>
+<title>에테르 용사 키우기 — 보이스오버 방치형 키우기 RPG</title>
+<meta name="description" content="화면 낭독기(보이스오버·센스리더·한소네)로 100% 즐기는 방치형 키우기 RPG. 자동 사냥과 오프라인 보상, 골드 스탯 강화, 1~4차 전직, 장비 뽑기·합성·강화, 동료와 어빌리티, 보스 도전, 일일 던전 3종.">
 <style>
-  :root {
-    --bg: #0b0912;
-    --card: #171226;
-    --line: #33285c;
-    --text: #f2eeff;
-    --dim: #c8c1e0;
-    --gold: #ffd166;
-    --cyan: #6fe9ff;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); }
-  body {
-    min-height: 100vh;
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    font-size: 17px;
-    line-height: 1.65;
-    background-image: radial-gradient(900px 520px at 50% -10%, #241a3f 0%, #0b0912 62%);
-  }
-  main {
-    max-width: 520px;
-    margin: 0 auto;
-    padding: 28px 20px 48px;
-  }
-  .eyebrow {
-    margin: 0 0 10px;
-    color: var(--gold);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.6px;
-  }
-  h1 {
-    margin: 0 0 18px;
-    font-size: 27px;
-    line-height: 1.35;
-    letter-spacing: -0.4px;
-  }
-  h1:focus { outline: none; }
-  .lead {
-    margin: 0 0 14px;
-    font-size: 18px;
-  }
-  .lead strong { color: #fff; }
-  .body {
-    margin: 0 0 22px;
-    color: var(--dim);
-  }
-  .body strong { color: var(--text); }
-  .actions {
-    display: grid;
-    gap: 12px;
-    margin: 0 0 22px;
-  }
-  .play {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 60px;
-    padding: 14px 18px;
-    border-radius: 16px;
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--text);
-    font-size: 18px;
-    font-weight: 800;
-    text-decoration: none;
-    text-align: center;
-  }
-  .play .ico { font-size: 20px; }
-  .play.primary {
-    border-color: var(--gold);
-    background: linear-gradient(135deg, #2a2044, #1b1533);
-    color: var(--gold);
-  }
-  .play:hover { background: #221a3c; }
-  .play:focus-visible,
-  .play:focus {
-    outline: 3px solid var(--cyan);
-    outline-offset: 2px;
-  }
-  .note {
-    margin: 0 0 26px;
-    padding: 13px 15px;
-    border-left: 3px solid var(--line);
-    border-radius: 8px;
-    background: #120e20;
-    color: var(--dim);
-    font-size: 15px;
-  }
-  section.ended {
-    border-top: 1px solid var(--line);
-    padding-top: 18px;
-  }
-  section.ended h2 {
-    margin: 0 0 10px;
-    font-size: 16px;
-    color: var(--gold);
-  }
-  section.ended ul {
-    margin: 0;
-    padding-left: 20px;
-    color: var(--dim);
-    font-size: 15px;
-  }
-  section.ended li { margin: 2px 0; }
-  section.ended li.here { color: var(--text); font-weight: 700; }
-  @media (max-width: 380px) {
-    h1 { font-size: 24px; }
-    .lead { font-size: 17px; }
-    .play { font-size: 17px; }
-  }
+:root {
+  --bg: #0b0e14;
+  --panel: #151a24;
+  --panel2: #1d2430;
+  --line: #38445a;
+  --fg: #f2f5fa;
+  --dim: #b9c3d4;
+  --accent: #ffd34d;
+  --accent2: #5ec8ff;
+  --good: #63e08a;
+  --bad: #ff7a7a;
+  --hp: #57d977;
+  --hp2: #e8b33c;
+  --hp3: #e8564f;
+  --fs: 1;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-size: calc(21px * var(--fs));
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+h1, h2, h3 { line-height: 1.3; margin: 0 0 .5em; }
+h1 { font-size: 1.25em; }
+h2 { font-size: 1.2em; color: var(--accent); }
+h3 { font-size: 1.02em; color: var(--accent2); }
+p { margin: 0 0 .6em; }
+ul, ol { margin: 0 0 .6em; padding-left: 1.3em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 4px solid var(--accent2); outline-offset: 3px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip {
+  position: absolute; left: 8px; top: -60px; background: var(--accent); color: #111;
+  padding: 10px 14px; border-radius: 8px; z-index: 50; font-weight: 700;
+}
+.skip:focus { top: 8px; }
+header.top {
+  padding: 12px 14px 10px;
+  border-bottom: 2px solid var(--line);
+  background: #0f141d;
+  position: sticky; top: 0; z-index: 20;
+}
+header.top h1 { font-size: 1.05em; margin-bottom: 4px; }
+header.top h1 .sub { color: var(--accent); }
+.hud { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82em; color: var(--dim); }
+.hud b { color: var(--fg); }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.quick .mini {
+  min-height: 40px; padding: 6px 12px; border-radius: 10px;
+  border: 2px solid var(--line); background: var(--panel2); color: var(--fg);
+  font-size: .85em; font-weight: 700;
+}
+.quick .mini[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.quick label { font-size: .78em; color: var(--dim); display: flex; align-items: center; gap: 6px; flex: 1 1 140px; min-width: 0; }
+.quick input[type="range"] { width: 100%; min-width: 48px; max-width: 150px; }
+main { max-width: 860px; margin: 0 auto; padding: 14px 14px 40px; }
+.screen[hidden] { display: none; }
+.panel {
+  background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+  padding: 14px; margin-bottom: 14px;
+}
+.panel.tight { padding: 10px 12px; }
+.btn {
+  display: block; width: 100%; text-align: left; min-height: 58px;
+  padding: 12px 14px; margin: 0 0 10px;
+  background: var(--panel2); color: var(--fg);
+  border: 2px solid var(--line); border-radius: 12px;
+  font-size: 1em; font-weight: 600;
+}
+.btn:hover { border-color: var(--accent2); }
+.btn.primary { border-color: var(--accent); background: #2a2410; color: #ffe9a3; }
+.btn.danger { border-color: #7a3030; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn .k { color: var(--accent2); font-weight: 800; }
+.btn .meta { display: block; font-size: .8em; font-weight: 500; color: var(--dim); margin-top: 2px; }
+.btn .hint { display: block; font-size: .8em; font-weight: 700; color: var(--accent); margin-top: 2px; }
+.btn .hint.weak { color: var(--bad); }
+.btn .hint.miss { color: var(--dim); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row > * { flex: 1 1 220px; }
+.small { font-size: .84em; color: var(--dim); }
+.mono { font-variant-numeric: tabular-nums; }
+.hpbar {
+  height: 12px; background: #2a3140; border-radius: 6px; overflow: hidden; margin: 4px 0 2px;
+}
+.hpbar > span { display: block; height: 100%; background: var(--hp); }
+.hpbar.mid > span { background: var(--hp2); }
+.hpbar.low > span { background: var(--hp3); }
+.side {
+  border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+  background: var(--panel);
+}
+.side.foe { border-color: #6b3b3b; }
+.side.me { border-color: #2f5d46; }
+.side .name { font-weight: 800; font-size: 1.02em; }
+.side .tags { font-size: .82em; color: var(--dim); }
+.announce {
+  background: #101722; border: 2px dashed var(--accent2); border-radius: 12px;
+  padding: 10px 12px; margin: 0 0 12px; font-size: .95em; white-space: pre-line;
+}
+.announce:empty { display: none; }
+#log { max-height: 15em; overflow-y: auto; font-size: .84em; color: var(--dim); padding-left: 1.2em; }
+#log li { margin-bottom: 4px; }
+.party { list-style: none; padding: 0; margin: 0; }
+.party li { padding: 6px 0; border-bottom: 1px solid #232b39; font-size: .9em; }
+.party li:last-child { border-bottom: 0; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72em; font-weight: 700; border: 1px solid var(--line); margin-right: 4px; }
+.tag.t-불꽃 { border-color: #b1542c; color: #ffb08a; }
+.tag.t-물 { border-color: #2f6fa8; color: #8fd0ff; }
+.tag.t-풀 { border-color: #3d7d43; color: #9ae8a0; }
+.tag.t-전기 { border-color: #a89225; color: #ffe479; }
+.tag.t-얼음 { border-color: #4d8f9a; color: #b3eef7; }
+.tag.t-격투 { border-color: #9b3b3b; color: #ff9d9d; }
+.tag.t-독 { border-color: #7d3b8f; color: #dfa6ef; }
+.tag.t-땅 { border-color: #8a6a33; color: #e8cf9c; }
+.tag.t-비행 { border-color: #4a6fa5; color: #b6cdf5; }
+.tag.t-에스퍼 { border-color: #a93f78; color: #ffa8d6; }
+.tag.t-벌레 { border-color: #6f7a2a; color: #dbe882; }
+.tag.t-바위 { border-color: #7a6a45; color: #ded0a8; }
+.tag.t-고스트 { border-color: #5b4285; color: #c3b0ef; }
+.tag.t-드래곤 { border-color: #3f5b9c; color: #9db8ff; }
+.tag.t-악 { border-color: #5a4633; color: #d6bb9a; }
+.tag.t-강철 { border-color: #607080; color: #cdd9e6; }
+.tag.t-페어리 { border-color: #a85a8f; color: #ffc0e6; }
+.tag.t-노말 { border-color: #6b7280; color: #d7dde6; }
+.tag.shiny { border-color: var(--accent); color: var(--accent); }
+.tag.status { border-color: var(--bad); color: var(--bad); }
+.cost { font-weight: 800; color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 620px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+details { border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; background: var(--panel); }
+summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+details .body { padding-top: 6px; }
+input[type="range"] { accent-color: var(--accent); height: 34px; }
+textarea {
+  width: 100%; min-height: 8em; background: #0d1219; border: 2px solid var(--line);
+  border-radius: 10px; padding: 10px; font-size: .8em;
+}
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 60;
+  background: #222b3a; border: 2px solid var(--accent); border-radius: 12px;
+  padding: 10px 16px; max-width: 92vw; font-size: .88em; font-weight: 700;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5);
+}
+.toast[hidden] { display: none; }
+footer { text-align: center; font-size: .76em; color: #7d8798; padding: 0 14px 30px; }
+.kbd { font-family: ui-monospace, monospace; background: #222b3a; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===================== 에테르 용사 키우기 추가분 ===================== */
+header.top h1 .sub { color: var(--accent); }
+#alert.announce { border-color: var(--bad); background: #2a1416; }
+#alert.announce, #announce.announce {
+  margin: 10px 14px 0; max-width: 860px;
+}
+@media (min-width: 900px) {
+  #alert.announce, #announce.announce { margin-left: auto; margin-right: auto; }
+}
+.announce.tight { margin: 0 0 10px; }
+
+/* HUD */
+.hud b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.hud .good { color: var(--good); }
+.hud .bad { color: var(--bad); }
+
+/* 카드 */
+.card {
+  background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.card h3 { margin-bottom: 6px; }
+.row-top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.card .gain { color: var(--good); font-weight: 700; }
+
+/* 몬스터·플레이어 상태 */
+.foe {
+  border: 2px solid #6b3b3b; background: #1a1216; border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.me {
+  border: 2px solid #2f5d46; background: #101a15; border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.bossfoe { border-color: var(--accent); background: #1f1a10; }
+.hpbar { height: 14px; }
+.hpbar > span { transition: width .25s linear; }
+.hpbar-text { font-size: .82em; color: var(--dim); font-variant-numeric: tabular-nums; }
+.big { font-size: 1.15em; font-weight: 800; }
+
+/* 스탯 강화 */
+.stat {
+  border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+  background: var(--panel);
+}
+.stat .name { font-weight: 800; }
+.stat .val { color: var(--accent); font-weight: 700; }
+.stat .cost { font-size: .84em; color: var(--dim); }
+.stat .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.stat .btns .btn { width: auto; flex: 1 1 88px; margin: 0; min-height: 50px; text-align: center; font-size: .9em; padding: 8px 6px; }
+
+/* 등급 색 */
+.g1 { color: #b9c3d4; } .g2 { color: #6fd3ff; } .g3 { color: #c08bff; }
+.g4 { color: #ffd34d; } .g5 { color: #ff9a3d; } .g6 { color: #ff5d8f; }
+.gtag { font-weight: 800; }
+.itembtn .meta { font-size: .8em; color: var(--dim); display: block; font-weight: 500; }
+.itembtn .lines { font-size: .78em; color: var(--accent2); display: block; margin-top: 2px; }
+
+/* 던전 */
+.dungeon .left { color: var(--accent); font-weight: 700; }
+.dungeon .none { color: var(--bad); }
+
+/* 모드별 단축키 힌트 숨김 */
+body.mode-mobile [data-kbd] { display: none; }
+
+/* 목록이 길 때 */
+.list-wrap { max-height: 46em; overflow-y: auto; padding-right: 4px; }
+
+/* 진행 막대 */
+.bar { height: 10px; background: #232b39; border-radius: 5px; overflow: hidden; margin: 3px 0 6px; }
+.bar > span { display: block; height: 100%; background: var(--accent2); }
+
+/* 상태 화면 문장 */
+.status p { font-size: 1.02em; }
+.status dl { margin: 0 0 10px; }
+.status dt { font-weight: 800; color: var(--accent2); margin-top: 8px; }
+.status dd { margin: 0 0 2px; }
+
+/* 몬스터·보스 체력은 붉게 (내 체력과 헷갈리지 않도록) */
+.foe .hpbar > span { background: #e0704f; }
+.bossfoe .hpbar > span { background: linear-gradient(90deg, #ff7a5c, #ffd34d); }
+
 </style>
 </head>
 <body>
-<main id="end-page">
-  <p class="eyebrow">SPIRIT UNIVERSE</p>
-  <h1 id="page-title" tabindex="-1">스피릿 던전 서비스 종료 안내</h1>
+<a class="skip" href="#main">본문으로 바로 가기</a>
 
-  <p class="lead"><strong>스피릿 던전</strong>는 2026년 11월 18일부로 서비스를 종료했습니다.</p>
+<header class="top">
+  <h1>에테르 용사 키우기 <span class="sub">방치형 RPG</span></h1>
+  <div class="hud" id="hud" aria-label="현재 상태"></div>
+  <div class="quick" role="group" aria-label="빠른 조작과 소리">
+    <button class="mini" id="btn-status" data-act="read-status">전투 현황 읽기 <span class="kbd" data-kbd>R</span></button>
+    <button class="mini" id="btn-bgm" data-act="toggle-bgm" aria-pressed="true">BGM 켜짐</button>
+    <label for="vol-bgm">BGM 음량
+      <input type="range" id="vol-bgm" min="0" max="100" step="5" value="15" data-act="vol-bgm">
+    </label>
+    <button class="mini" id="btn-sfx" data-act="toggle-sfx" aria-pressed="true">효과음 켜짐</button>
+  </div>
+</header>
 
-  <p class="body">스피릿 유니버스는 더 좋은 게임에 집중하기 위해 <strong>스피릿 최강자들</strong>과 <strong>스피릿 블레이드</strong>, 두 게임만 운영합니다. 아래에서 바로 시작할 수 있습니다.</p>
+<div id="alert" class="announce alert" role="alert" aria-live="assertive" aria-atomic="true" tabindex="-1" hidden></div>
+<div id="announce" class="announce" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden></div>
 
-  <nav class="actions" aria-label="운영 중인 게임 바로가기">
-    <a class="play primary" href="champions.html" aria-label="스피릿 최강자들 하기, 게임으로 이동"><span class="ico" aria-hidden="true">⚔️</span><span>스피릿 최강자들 하기</span></a>
-    <a class="play" href="action.html" aria-label="스피릿 블레이드 하기, 게임으로 이동"><span class="ico" aria-hidden="true">🗡️</span><span>스피릿 블레이드 하기</span></a>
-  </nav>
+<main id="main">
 
-  <p class="note">이 게임의 저장 기록은 지금 쓰는 기기 브라우저 안에 그대로 남아 있습니다(지워지지 않았습니다). 다만 게임 화면은 더 이상 열리지 않습니다.</p>
+<!-- ============================ 타이틀 ============================ -->
+<section class="screen" id="scr-title" aria-labelledby="h-title">
+  <div class="panel">
+    <h2 id="h-title" tabindex="-1">에테르 용사 키우기</h2>
+    <p>당신은 에테르의 빛을 이어받은 <strong>초보자</strong>입니다. 마을을 나서 자동으로 사냥하고, 골드로 몸을 키우고, 1차부터 4차까지 전직하며 마왕성 너머까지 나아가세요.</p>
+    <p class="small">이 게임은 <strong>방치형</strong>입니다. 자동 사냥이 계속 돌아가고, 앱을 껐다 와도 최대 24시간치 골드와 경험치를 받습니다. 그림 대신 모든 정보를 글과 음성으로 읽어 드립니다.</p>
+    <p class="small">조작: 화면의 버튼을 누르거나, PC에서는 숫자 키 <span class="kbd" data-kbd>1</span>~<span class="kbd" data-kbd>9</span>로 고르고 <span class="kbd" data-kbd>Backspace</span>로 뒤로 갑니다. <span class="kbd" data-kbd>R</span>은 전투 현황 읽기입니다.</p>
+  </div>
 
-  <section class="ended" aria-labelledby="ended-title">
-    <h2 id="ended-title">함께 서비스를 마친 게임</h2>
-    <ul>
-      <li>🏟️ 스피릿 아레나</li>
-      <li class="here">🛡️ 스피릿 던전 (이 페이지)</li>
-      <li>🍃 모여봐요 우리 섬</li>
-      <li>🎰 가챠 아레나</li>
-      <li>🧛 미드나잇 서바이벌</li>
-      <li>🚀 오버차지</li>
-      <li>🌌 스피릿 로그</li>
-      <li>🎲 운빨 스피릿 디펜스</li>
-    </ul>
-  </section>
+  <div id="title-actions"></div>
+
+  <div id="offline-box" class="panel" hidden>
+    <h3>오프라인 보상</h3>
+    <p class="announce tight" id="offline-text"></p>
+    <div id="offline-actions"></div>
+  </div>
+
+  <details id="rules-box">
+    <summary>게임 규칙 — 처음이면 여기부터</summary>
+    <div class="body">
+      <h3>사냥</h3>
+      <ul>
+        <li><strong>자동 사냥</strong>이 켜져 있으면 1초마다 알아서 몬스터를 때립니다. 화면의 숫자는 읽어 주지 않으니, 필요할 때 <strong>전투 현황 읽기</strong>를 누르면 지금 상태를 한 번에 들려 드립니다.</li>
+        <li>몬스터를 쓰러뜨리면 <strong>골드</strong>와 <strong>경험치</strong>, 가끔 <strong>강화석</strong>과 <strong>다이아</strong>를 얻습니다.</li>
+        <li>체력이 다하면 자동 사냥이 멈춥니다. <strong>체력 회복</strong>을 누르면 마을에서 완전히 회복하고 다시 시작합니다. 잃는 것은 없습니다.</li>
+      </ul>
+      <h3>스테이지와 보스</h3>
+      <ul>
+        <li>전체 10개 지역, 지역마다 10스테이지로 <strong>모두 100스테이지</strong>입니다. 100스테이지를 넘으면 <strong>무한의 균열</strong>이 이어집니다.</li>
+        <li>다음 스테이지로 가려면 <strong>보스 도전</strong>을 눌러 30초 안에 보스를 쓰러뜨려야 합니다. 실패해도 잃는 것은 없고, 체력 절반으로 돌아와 다시 준비할 수 있습니다.</li>
+        <li>무한의 균열에서 스테이지를 하나 넘을 때마다 <strong>무한의 축복</strong>이 쌓여 공격력과 최대 체력이 영구히 2%씩 오릅니다.</li>
+      </ul>
+      <h3>성장</h3>
+      <ul>
+        <li><strong>스탯 강화</strong>: 골드로 공격력·최대 체력·치명타 확률·치명타 피해·공격 속도·골드 획득량·경험치 획득량을 올립니다. 1회·10회·100회·최대 강화가 있습니다.</li>
+        <li><strong>전직</strong>: Lv.10에 1차(전사·마법사·궁수·도적 중 선택), Lv.30에 2차, Lv.60에 3차, Lv.100에 4차. 전직하면 스킬과 필살기가 열립니다.</li>
+        <li><strong>스킬</strong>: 액티브 3종은 쿨타임마다 자동으로 나가고, 패시브 1종은 항상 켜져 있습니다. 레벨이 오르면 스킬 포인트를 받아 스킬을 올립니다.</li>
+        <li><strong>필살기</strong>는 직접 눌러야 나갑니다. 보스전에서 아껴 쓰면 좋습니다.</li>
+      </ul>
+      <h3>장비·동료</h3>
+      <ul>
+        <li>다이아로 <strong>무기·방어구·장신구</strong>를 뽑습니다. 등급은 노멀·레어·에픽·유니크·레전드리·미스틱 6단계입니다.</li>
+        <li>같은 등급 장비 <strong>5개를 합성</strong>하면 한 단계 위 등급이 나옵니다. 필요 없는 장비는 <strong>일괄 분해</strong>해 강화석으로 바꿉니다.</li>
+        <li><strong>강화석</strong>으로 장비를 +15까지 강화합니다. 실패 없이 오릅니다.</li>
+        <li><strong>동료</strong>는 3마리까지 함께 다니며 공격력·골드 등을 올려 줍니다. 같은 동료가 다시 나오면 레벨이 오릅니다.</li>
+        <li><strong>어빌리티</strong> 3칸은 다이아로 다시 뽑습니다. 공격력·보스 피해·골드 획득량이 나옵니다.</li>
+      </ul>
+      <h3>일일 던전</h3>
+      <p>골드 던전·강화석 던전은 하루 3회, 보스 레이드는 하루 1회입니다. 매일 자정에 다시 열립니다.</p>
+      <h3>저장</h3>
+      <p>진행은 이 브라우저에 자동 저장됩니다. 기기를 바꿀 때는 아래 「저장 데이터」에서 JSON을 복사해 옮기세요.</p>
+    </div>
+  </details>
+
+  <details id="settings-box">
+    <summary>설정 — 소리·읽기·글자 크기</summary>
+    <div class="body">
+      <p class="small">화면 낭독기 낭독을 방해하지 않도록 BGM은 기본으로 아주 작게(15%) 나옵니다.</p>
+      <p><label for="set-bgm">BGM 음량 <span id="set-bgm-val">15</span>%</label><br>
+        <input type="range" id="set-bgm" min="0" max="100" step="5" data-act="set-bgm" style="width:100%"></p>
+      <p><label for="set-sfx">효과음 음량 <span id="set-sfx-val">60</span>%</label><br>
+        <input type="range" id="set-sfx" min="0" max="100" step="5" data-act="set-sfx" style="width:100%"></p>
+      <p><button class="btn" data-act="toggle-autoread" id="btn-autoread">중요 소식 자동 읽기: 켜짐</button></p>
+      <p><label for="set-font">글자 크기</label><br>
+        <select id="set-font" data-act="set-font" style="width:100%;min-height:48px;background:#1d2430;border:2px solid #38445a;border-radius:10px;padding:8px">
+          <option value="1">보통</option>
+          <option value="1.15">크게</option>
+          <option value="1.3">아주 크게</option>
+        </select></p>
+      <p><label for="set-mode">화면 모드</label><br>
+        <select id="set-mode" data-act="set-mode" style="width:100%;min-height:48px;background:#1d2430;border:2px solid #38445a;border-radius:10px;padding:8px">
+          <option value="auto">자동</option>
+          <option value="mobile">모바일 (보이스오버)</option>
+          <option value="pc">PC (센스리더)</option>
+        </select></p>
+      <p><button class="btn" data-act="mute-all" id="btn-mute">전체 음소거</button></p>
+    </div>
+  </details>
+
+  <details id="data-box">
+    <summary>저장 데이터 — JSON 내보내기·불러오기</summary>
+    <div class="body">
+      <p class="small">진행은 이 브라우저에 자동 저장됩니다. 기기를 바꿀 때 아래 글을 복사해 옮기세요.</p>
+      <p><button class="btn" data-act="export-save">내보내기 (아래 칸에 저장 데이터 표시)</button></p>
+      <textarea id="save-json" aria-label="저장 데이터 JSON" spellcheck="false"></textarea>
+      <p><button class="btn" data-act="import-save">위 칸의 내용으로 불러오기</button></p>
+      <p><button class="btn danger" data-act="wipe-save">모든 저장 데이터 지우기</button></p>
+    </div>
+  </details>
+</section>
+
+<!-- ============================ 사냥 ============================ -->
+<section class="screen" id="scr-hunt" aria-labelledby="h-hunt" hidden>
+  <h2 id="h-hunt" tabindex="-1">사냥</h2>
+  <div id="hunt-body"></div>
+  <div id="hunt-actions"></div>
+  <div id="hunt-log-box"></div>
+</section>
+
+<!-- ============================ 스탯 강화 ============================ -->
+<section class="screen" id="scr-stats" aria-labelledby="h-stats" hidden>
+  <h2 id="h-stats" tabindex="-1">스탯 강화</h2>
+  <p id="stats-gold" class="mono"></p>
+  <p class="small">골드로 능력치를 올립니다. 숫자 키 <span class="kbd" data-kbd>1</span>~<span class="kbd" data-kbd>7</span>은 각 능력치의 <strong>최대 강화</strong>입니다.</p>
+  <p id="stats-msg" class="announce tight" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div id="stats-list"></div>
+  <div id="stats-actions"></div>
+</section>
+
+<!-- ============================ 전직·스킬 ============================ -->
+<section class="screen" id="scr-job" aria-labelledby="h-job" hidden>
+  <h2 id="h-job" tabindex="-1">전직과 스킬</h2>
+  <div id="job-body"></div>
+  <div id="job-actions"></div>
+  <div id="skill-body"></div>
+</section>
+
+<!-- ============================ 장비 ============================ -->
+<section class="screen" id="scr-equip" aria-labelledby="h-equip" hidden>
+  <h2 id="h-equip" tabindex="-1">장비</h2>
+  <div id="equip-body"></div>
+  <div id="equip-actions"></div>
+  <div id="gacha-body"></div>
+  <div id="inv-body"></div>
+</section>
+
+<!-- ============================ 동료·어빌리티 ============================ -->
+<section class="screen" id="scr-pets" aria-labelledby="h-pets" hidden>
+  <h2 id="h-pets" tabindex="-1">동료와 어빌리티</h2>
+  <div id="pets-body"></div>
+  <div id="pets-actions"></div>
+  <div id="pet-list"></div>
+  <div id="abil-body"></div>
+</section>
+
+<!-- ============================ 일일 던전 ============================ -->
+<section class="screen" id="scr-dungeon" aria-labelledby="h-dungeon" hidden>
+  <h2 id="h-dungeon" tabindex="-1">일일 던전</h2>
+  <p class="small">하루에 정해진 횟수만큼 들어갈 수 있습니다. 자정에 다시 열립니다.</p>
+  <div id="dungeon-body"></div>
+  <div id="dungeon-actions"></div>
+</section>
+
+<!-- ============================ 전투 현황 ============================ -->
+<section class="screen" id="scr-status" aria-labelledby="h-status" hidden>
+  <h2 id="h-status" tabindex="-1">전투 현황</h2>
+  <div id="status-body"></div>
+  <div id="status-actions"></div>
+</section>
+
 </main>
+
+<footer>
+  <p>에테르 용사 키우기 v1.0.0 · 무료 · 개인 즐기기용<br>
+    BGM과 효과음은 외부 음원 없이 Web Audio 칩튠으로 연주됩니다.<br>
+    모든 세계관·직업·몬스터 이름은 이 게임의 오리지널입니다.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="assertive" hidden></div>
+
+<noscript><p style="padding:20px">이 게임은 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></noscript>
+
 <script>
-  document.addEventListener('DOMContentLoaded', function () {
-    var t = document.getElementById('page-title');
-    if (t && typeof t.focus === 'function') {
-      try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+/* =====================================================================
+   「에테르 용사 키우기」 — 데이터 (세계관·직업·장비·동료·밸런스)
+   오리지널 판타지 세계관.
+   ===================================================================== */
+'use strict';
+
+const GAME = {
+  title: '에테르 용사 키우기',
+  version: '1.0.0',
+  saveKey: 'aether_hero_save_v1',
+  build: 'AETHER-IDLE-1.0.0',
+};
+
+/* ---------------- 지역 (10개 × 10스테이지 = 100 + 무한) ---------------- */
+const REGIONS = [
+  {
+    name: '푸른 초원', short: '초원',
+    desc: '에테르의 바람이 처음 부는 너른 들판.',
+    mobs: ['풀슬라임', '들개', '초원 벌', '떠돌이 임프'],
+    boss: '초원 거인',
+  },
+  {
+    name: '고블린 숲', short: '숲',
+    desc: '고블린 무리가 나무 위에 보초를 세운 어두운 숲.',
+    mobs: ['고블린 정찰병', '고블린 전사', '숲 박쥐', '덩굴 늑대'],
+    boss: '고블린 대장',
+  },
+  {
+    name: '고대 지하묘지', short: '묘지',
+    desc: '잊힌 왕국이 잠든 지하. 뼈가 스스로 일어선다.',
+    mobs: ['스켈레톤 병사', '미라', '망령', '지하 거미'],
+    boss: '묘지기 리치',
+  },
+  {
+    name: '수정 동굴', short: '동굴',
+    desc: '빛을 머금은 수정이 자라는 지하 동굴.',
+    mobs: ['수정 골렘', '동굴 박쥐', '바위 도마뱀', '마법 정령'],
+    boss: '수정 골렘 왕',
+  },
+  {
+    name: '폭풍 협곡', short: '협곡',
+    desc: '천둥이 끊이지 않는 좁고 높은 협곡.',
+    mobs: ['번개 독수리', '폭풍 늑대', '바람 정령', '바위 트롤'],
+    boss: '폭풍의 군주',
+  },
+  {
+    name: '얼어붙은 호수', short: '호수',
+    desc: '영원히 녹지 않는 호수와 서리 내린 숲.',
+    mobs: ['얼음 슬라임', '서리 늑대', '설인', '얼음 정령'],
+    boss: '빙결의 여왕',
+  },
+  {
+    name: '화염 사막', short: '사막',
+    desc: '모래 아래 불이 흐르는 붉은 사막.',
+    mobs: ['모래 전갈', '불도마뱀', '사막 도적', '화염 임프'],
+    boss: '사막의 화염군주',
+  },
+  {
+    name: '하늘 성', short: '성',
+    desc: '구름 위에 떠 있는 옛 성. 가고일이 순찰한다.',
+    mobs: ['하늘 기사', '가고일', '성직자 망령', '천둥 매'],
+    boss: '하늘 성의 수호자',
+  },
+  {
+    name: '심연의 계곡', short: '심연',
+    desc: '빛이 닿지 않는 골짜기. 그림자가 속삭인다.',
+    mobs: ['심연 악마', '그림자 사냥꾼', '저주받은 기사', '공허의 눈'],
+    boss: '심연의 대공',
+  },
+  {
+    name: '마왕성', short: '마왕성',
+    desc: '모든 어둠이 모이는 마지막 성.',
+    mobs: ['마왕 친위대', '흑기사', '어린 드래곤', '마왕의 그림자'],
+    boss: '마왕 발데르',
+  },
+];
+
+/* ---------------- 직업 (1~4차) ---------------- */
+const JOBS = {
+  warrior: {
+    id: 'warrior', name: '전사', icon: '⚔',
+    tiers: ['검사', '기사', '성기사', '용사'],
+    desc: '단단한 몸으로 앞에 서서 버티는 근접 전사.',
+    passive: { stat: 'maxHpPct', base: 12, name: '강인한 몸', desc: '최대 체력이 늘어납니다.' },
+    skills: [
+      { name: '강타', cd: 5, mul: 2.4, desc: '검을 내리쳐 큰 피해를 줍니다.' },
+      { name: '회전 베기', cd: 11, mul: 4.0, desc: '한 바퀴 돌며 적을 베어 넘깁니다.' },
+      { name: '분노의 일격', cd: 19, mul: 6.6, desc: '분노를 담아 강력한 한 방을 날립니다.' },
+    ],
+    ult: { name: '진노의 대검', cd: 40, mul: 11, desc: '거대한 검기를 내려 모든 것을 부숩니다.' },
+  },
+  mage: {
+    id: 'mage', name: '마법사', icon: '✦',
+    tiers: ['매지션', '위자드', '아크메이지', '대현자'],
+    desc: '멀리서 마법으로 큰 피해를 주는 원거리 술사.',
+    passive: { stat: 'atkPct', base: 10, name: '마력 증폭', desc: '공격력이 늘어납니다.' },
+    skills: [
+      { name: '파이어볼', cd: 5, mul: 2.7, desc: '불덩이를 던져 적을 태웁니다.' },
+      { name: '아이스 스피어', cd: 11, mul: 4.2, desc: '얼음 창으로 적을 꿰뚫습니다.' },
+      { name: '썬더볼트', cd: 19, mul: 6.8, desc: '번개를 불러 내리칩니다.' },
+    ],
+    ult: { name: '메테오', cd: 40, mul: 12, desc: '하늘에서 거대한 운석을 떨어뜨립니다.' },
+  },
+  archer: {
+    id: 'archer', name: '궁수', icon: '➶',
+    tiers: ['아처', '레인저', '스나이퍼', '명궁'],
+    desc: '빠른 연사와 치명타로 약점을 노리는 사수.',
+    passive: { stat: 'critPct', base: 8, name: '날카로운 눈', desc: '치명타 확률이 늘어납니다.' },
+    skills: [
+      { name: '화살비', cd: 5, mul: 2.2, desc: '여러 화살을 한꺼번에 쏩니다.' },
+      { name: '관통 사격', cd: 11, mul: 3.9, desc: '적을 꿰뚫는 강한 화살을 쏩니다.' },
+      { name: '폭풍 화살', cd: 19, mul: 6.2, desc: '폭풍 같은 연사를 퍼붓습니다.' },
+    ],
+    ult: { name: '천공의 화살', cd: 38, mul: 10.5, desc: '하늘을 가르는 한 발을 쏩니다.' },
+  },
+  thief: {
+    id: 'thief', name: '도적', icon: '✧',
+    tiers: ['로그', '어쌔신', '시프마스터', '그림자 군주'],
+    desc: '빠른 손놀림으로 쉴 새 없이 파고드는 암살자.',
+    passive: { stat: 'atkSpdPct', base: 10, name: '그림자 걸음', desc: '공격 속도가 빨라집니다.' },
+    skills: [
+      { name: '급습', cd: 4.5, mul: 2.0, desc: '뒤로 돌아들어 찌릅니다.' },
+      { name: '독침', cd: 10, mul: 3.6, desc: '독을 묻힌 침을 날립니다.' },
+      { name: '암살', cd: 18, mul: 6.1, desc: '급소를 노려 단숨에 베어 넘깁니다.' },
+    ],
+    ult: { name: '환영 난무', cd: 38, mul: 10, desc: '환영을 남기며 연속으로 벱니다.' },
+  },
+};
+
+const JOB_ORDER = ['warrior', 'mage', 'archer', 'thief'];
+
+/* ---------------- 장비 등급 ---------------- */
+const GRADES = [
+  { g: 1, name: '노멀', mul: 1.00, lines: 0, color: '#b9c3d4', rate: 45 },
+  { g: 2, name: '레어', mul: 1.80, lines: 1, color: '#6fd3ff', rate: 27 },
+  { g: 3, name: '에픽', mul: 3.20, lines: 2, color: '#c08bff', rate: 15 },
+  { g: 4, name: '유니크', mul: 5.60, lines: 3, color: '#ffd34d', rate: 8 },
+  { g: 5, name: '레전드리', mul: 10.0, lines: 4, color: '#ff9a3d', rate: 4 },
+  { g: 6, name: '미스틱', mul: 18.0, lines: 5, color: '#ff5d8f', rate: 1 },
+];
+const SLOTS = [
+  { key: 'weapon', name: '무기', main: 'atk' },
+  { key: 'armor', name: '방어구', main: 'hp' },
+  { key: 'accessory', name: '장신구', main: 'atkPct' },
+];
+const STAT_NAMES = {
+  atkPct: '공격력', maxHpPct: '최대 체력', critPct: '치명타 확률', critDmgPct: '치명타 피해',
+  goldPct: '골드 획득량', expPct: '경험치 획득량', atkSpdPct: '공격 속도', bossPct: '보스 피해',
+};
+const BONUS_POOL = [
+  { stat: 'atkPct', name: '공격력', unit: '%', per: 1.6, min: 1 },
+  { stat: 'maxHpPct', name: '최대 체력', unit: '%', per: 2.4, min: 1 },
+  { stat: 'critPct', name: '치명타 확률', unit: '%', per: 0.9, min: 1 },
+  { stat: 'critDmgPct', name: '치명타 피해', unit: '%', per: 3.0, min: 1 },
+  { stat: 'goldPct', name: '골드 획득량', unit: '%', per: 2.2, min: 1 },
+  { stat: 'expPct', name: '경험치 획득량', unit: '%', per: 2.2, min: 1 },
+  { stat: 'atkSpdPct', name: '공격 속도', unit: '%', per: 1.2, min: 1 },
+];
+const ENHANCE_MAX = 15;
+
+/* ---------------- 동료(펫) ---------------- */
+const PET_GRADES = [
+  { g: 1, name: '노멀', mul: 1.0, rate: 50 },
+  { g: 2, name: '레어', mul: 1.8, rate: 28 },
+  { g: 3, name: '에픽', mul: 3.2, rate: 14 },
+  { g: 4, name: '유니크', mul: 5.6, rate: 6 },
+  { g: 5, name: '레전드리', mul: 10.0, rate: 1.6 },
+  { g: 6, name: '미스틱', mul: 18.0, rate: 0.4 },
+];
+const PETS = [
+  { id: 'flame', name: '불꽃 정령', stat: 'atkPct', base: 4, desc: '공격력을 올려 줍니다.' },
+  { id: 'water', name: '물의 요정', stat: 'maxHpPct', base: 6, desc: '최대 체력을 올려 줍니다.' },
+  { id: 'wind', name: '바람 솔개', stat: 'atkSpdPct', base: 3, desc: '공격 속도를 올려 줍니다.' },
+  { id: 'earth', name: '흙 골렘', stat: 'maxHpPct', base: 7, desc: '최대 체력을 크게 올려 줍니다.' },
+  { id: 'thunder', name: '번개 고양이', stat: 'critPct', base: 3, desc: '치명타 확률을 올려 줍니다.' },
+  { id: 'moon', name: '달빛 여우', stat: 'goldPct', base: 8, desc: '골드 획득량을 올려 줍니다.' },
+  { id: 'dragon', name: '어린 드래곤', stat: 'atkPct', base: 6, desc: '공격력을 크게 올려 줍니다.' },
+  { id: 'mushroom', name: '버섯 정령', stat: 'expPct', base: 8, desc: '경험치 획득량을 올려 줍니다.' },
+  { id: 'toad', name: '황금 두꺼비', stat: 'goldPct', base: 12, desc: '골드 획득량을 크게 올려 줍니다.' },
+  { id: 'star', name: '별빛 나비', stat: 'critDmgPct', base: 10, desc: '치명타 피해를 올려 줍니다.' },
+];
+
+/* ---------------- 어빌리티(잠재능력) ---------------- */
+const ABIL_POOL = [
+  { stat: 'atkPct', name: '공격력', unit: '%', min: 3, max: 15 },
+  { stat: 'bossPct', name: '보스 피해', unit: '%', min: 5, max: 30 },
+  { stat: 'goldPct', name: '골드 획득량', unit: '%', min: 3, max: 20 },
+];
+
+/* ---------------- 스탯 강화 ---------------- */
+const STAT_UP = [
+  { key: 'atk', name: '공격력', add: 3, unit: '+3', cost0: 110, costG: 1.125, max: 9999, desc: '모든 공격의 기본 피해가 늘어납니다.' },
+  { key: 'hp', name: '최대 체력', add: 18, unit: '+18', cost0: 90, costG: 1.120, max: 9999, desc: '쓰러지지 않고 버티는 힘이 늘어납니다.' },
+  { key: 'crit', name: '치명타 확률', add: 0.3, unit: '+0.3%', cost0: 220, costG: 1.140, max: 180, desc: '치명타가 터질 확률이 늘어납니다. 최대 60%.' },
+  { key: 'critDmg', name: '치명타 피해', add: 1, unit: '+1%', cost0: 240, costG: 1.140, max: 250, desc: '치명타가 터질 때 더 아프게 때립니다.' },
+  { key: 'atkSpd', name: '공격 속도', add: 0.4, unit: '+0.4%', cost0: 320, costG: 1.145, max: 250, desc: '같은 시간에 더 많이 때립니다.' },
+  { key: 'gold', name: '골드 획득량', add: 1.5, unit: '+1.5%', cost0: 180, costG: 1.130, max: 200, desc: '사냥으로 버는 골드가 늘어납니다.' },
+  { key: 'exp', name: '경험치 획득량', add: 1.5, unit: '+1.5%', cost0: 180, costG: 1.130, max: 200, desc: '사냥으로 얻는 경험치가 늘어납니다.' },
+];
+
+/* ---------------- 일일 던전 ---------------- */
+const DUNGEONS = [
+  {
+    key: 'gold', name: '골드 던전', icon: '◈', perDay: 3, cdHours: 0,
+    desc: '황금 고블린을 쫓아 골드를 크게 벌어 옵니다. 실패 없음.',
+    minutes: 30,
+  },
+  {
+    key: 'stone', name: '강화석 던전', icon: '◆', perDay: 3, cdHours: 0,
+    desc: '수정 골렘을 부숴 장비 강화에 쓰는 강화석을 모읍니다. 실패 없음.',
+    minutes: 20,
+  },
+  {
+    key: 'raid', name: '보스 레이드', icon: '☠', perDay: 1, cdHours: 0,
+    desc: '고대 드래곤에게 30초 안에 도전합니다. 전투력이 모자라면 실패합니다.',
+    minutes: 30,
+  },
+];
+
+/* ---------------- 밸런스 ---------------- */
+const BAL = {
+  mobHp0: 42, mobHpG: 1.057,
+  mobAtk0: 4, mobAtkG: 1.052,
+  gold0: 9, goldG: 1.070,
+  exp0: 11, expG: 1.068,
+  bossHpMul: 8.0,          /* 일반 몬스터 HP의 8배 — 30초 제한 */
+  bossAtkMul: 1.25,
+  bossTimeLimit: 30,        /* 초 */
+  mobAtkCd: 1.6,            /* 몬스터 공격 간격(초) */
+  baseAtkSpeed: 1.0,        /* 초당 공격 횟수 */
+  hpRegenPct: 3.0,          /* 초당 최대 체력 회복 % */
+  critBase: 5, critCap: 60,
+  critDmgBase: 150,
+  spdCap: 3.0,
+  levelExp0: 60, levelExpPow: 1.6,
+  maxLevel: 3000,
+  offlineRate: 0.55,        /* 오프라인 정산 효율 */
+  offlineCapHours: 24,
+  stoneDrop: 0.10, diaDrop: 0.012,
+  gachaCost: 300, gacha10Cost: 2700,
+  petGachaCost: 300, petGacha10Cost: 2700,
+  abilityCost: 120,
+  stonePerEnhance: 2,
+  fuseCount: 5,
+  jobLevels: [10, 30, 60, 100],   /* 1·2·3·4차 전직 레벨 */
+  blessingPct: 2,          /* 무한 스테이지 1개당 영구 공격력·체력 % */
+  skillPointPerLevel: 1,
+  skillMax: 10,
+};
+
+/* ---------------- 무한 스테이지 지역 ---------------- */
+const INFINITE_REGION = {
+  name: '무한의 균열', short: '균열',
+  desc: '마왕을 넘어선 자만이 걷는 끝없는 균열.',
+  mobs: ['균열의 그림자', '무명의 기사', '심연의 파수꾼', '시간의 잔해'],
+  boss: '균열의 지배자',
+};
+
+</script>
+<script>
+/* =====================================================================
+   「에테르 용사 키우기」 — 엔진 (상태·전투·성장·뽑기·던전·오프라인)
+   DOM을 직접 만지지 않는다. UI는 window.__rpg API와 onEvent 훅으로 붙는다.
+   ===================================================================== */
+'use strict';
+
+/* ---------------- 숫자 ---------------- */
+function fmt(n) {
+  n = Math.floor(Number(n) || 0);
+  const sign = n < 0 ? '-' : '';
+  n = Math.abs(n);
+  if (n < 10000) return sign + n.toLocaleString('ko-KR');
+  const units = [[1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']];
+  for (const [u, label] of units) {
+    if (n >= u) {
+      const v = n / u;
+      const txt = v >= 100 ? Math.floor(v).toLocaleString('ko-KR') : v.toFixed(1);
+      return sign + txt + label;
     }
+  }
+  return sign + String(n);
+}
+function pct(n, digits) {
+  const d = digits === undefined ? 1 : digits;
+  return (Math.round(Number(n) * Math.pow(10, d)) / Math.pow(10, d)) + '%';
+}
+const rnd = (n) => Math.floor(Math.random() * n);
+const pick = (arr) => arr[rnd(arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const chance = (p) => Math.random() < p;
+
+/* ---------------- 저장 기본값 ---------------- */
+let S = null;
+let eventHook = null;
+const EVENTS = [];
+let listener = null;
+
+function defaultSave() {
+  return {
+    v: 1,
+    createdAt: Date.now(),
+    lastSeen: Date.now(),
+    screen: 'title',
+    p: {
+      name: '용사',
+      level: 1, exp: 0, gold: 0, dia: 1500, stone: 20, sp: 0,
+      job: null, tier: 0,
+      up: { atk: 0, hp: 0, crit: 0, critDmg: 0, atkSpd: 0, gold: 0, exp: 0 },
+      skills: [0, 0, 0, 0],
+      abilities: [
+        { stat: 'atkPct', value: 5 },
+        { stat: 'bossPct', value: 8 },
+        { stat: 'goldPct', value: 5 },
+      ],
+      equip: { weapon: null, armor: null, accessory: null },
+      pets: [null, null, null],
+    },
+    stage: 1,
+    maxStage: 1,
+    run: {
+      hp: null, auto: true, kills: 0, killsTotal: 0, boss: null,
+      cds: [0, 0, 0], ultCd: 0, atkT: 0, mobAtkT: 0, mob: null,
+    },
+    inv: [],
+    pets: [],
+    nextId: 1,
+    dungeon: { date: '', gold: 0, stone: 0, raid: 0, lastResult: '' },
+    settings: { bgm: 15, sfx: 60, muted: false, autoRead: true, fontScale: 1, mode: 'auto' },
+    meta: { bossClears: 0, goldTotal: 0, playSec: 0, gachaCount: 0, fused: 0, deaths: 0, startedAt: 0, infiniteBest: 0, blessing: 0 },
+    offline: null,
+    log: [],
+  };
+}
+
+function mergeDefaults(base, got) {
+  const out = Object.assign({}, base);
+  for (const k of Object.keys(got || {})) {
+    const b = base[k];
+    const g = got[k];
+    if (b && typeof b === 'object' && !Array.isArray(b) && g && typeof g === 'object' && !Array.isArray(g)) {
+      out[k] = mergeDefaults(b, g);
+    } else if (g !== undefined) {
+      out[k] = g;
+    }
+  }
+  return out;
+}
+
+function storage() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+  } catch (e) { /* 접근 차단 */ }
+  return null;
+}
+
+function loadSave() {
+  const st = storage();
+  let raw = null;
+  if (st) { try { raw = st.getItem(GAME.saveKey); } catch (e) { raw = null; } }
+  if (!raw) { S = defaultSave(); return { fresh: true }; }
+  try {
+    const obj = JSON.parse(raw);
+    S = mergeDefaults(defaultSave(), obj);
+    if (!Array.isArray(S.p.skills)) S.p.skills = [0, 0, 0, 0];
+    if (!Array.isArray(S.p.abilities) || S.p.abilities.length !== 3) S.p.abilities = defaultSave().p.abilities;
+    if (!Array.isArray(S.p.pets) || S.p.pets.length !== 3) S.p.pets = [null, null, null];
+    if (!S.run) S.run = defaultSave().run;
+    if (!Array.isArray(S.run.cds)) S.run.cds = [0, 0, 0];
+    S.run.boss = null; /* 보스전은 저장하지 않는다 — 새로고침으로 이득 보지 않게 */
+    if (!S.run.mob) S.run.mob = null;
+    return { fresh: false };
+  } catch (e) {
+    S = defaultSave();
+    return { fresh: true, broken: true };
+  }
+}
+
+function saveNow() {
+  const st = storage();
+  if (!st || !S) return false;
+  try {
+    S.lastSeen = Date.now();
+    st.setItem(GAME.saveKey, JSON.stringify(S));
+    return true;
+  } catch (e) { return false; }
+}
+
+function exportSave() { return JSON.stringify(S, null, 1); }
+
+function importSave(text) {
+  try {
+    const obj = JSON.parse(text);
+    if (!obj || typeof obj !== 'object' || !obj.p) throw new Error('형식');
+    S = mergeDefaults(defaultSave(), obj);
+    S.run.boss = null;
+    recalcHp();
+    saveNow();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, msg: '불러오기 실패 — 저장 데이터 형식이 아닙니다.' };
+  }
+}
+
+function wipeSave() {
+  const st = storage();
+  if (st) { try { st.removeItem(GAME.saveKey); } catch (e) { } }
+  S = defaultSave();
+  saveNow();
+}
+
+/* ---------------- 이벤트 ---------------- */
+function emit(type, text, level) {
+  const ev = { type, text, level: level || 'polite', at: Date.now() };
+  EVENTS.push(ev);
+  if (EVENTS.length > 60) EVENTS.shift();
+  if (eventHook) { try { eventHook(ev); } catch (e) { } }
+  if (listener) { try { listener(ev); } catch (e) { } }
+}
+function drainEvents() { return EVENTS.splice(0, EVENTS.length); }
+
+/* ---------------- 진행 정보 ---------------- */
+function regionOf(stage) {
+  if (stage > 100) return INFINITE_REGION;
+  return REGIONS[clamp(Math.floor((stage - 1) / 10), 0, REGIONS.length - 1)];
+}
+function stageInRegion(stage) {
+  if (stage > 100) return ((stage - 101) % 10) + 1;
+  return ((stage - 1) % 10) + 1;
+}
+function stageInfo(stage) {
+  const s = Math.max(1, Math.floor(stage));
+  const reg = regionOf(s);
+  const n = s - 1;
+  const mobHp = BAL.mobHp0 * Math.pow(BAL.mobHpG, n);
+  const mobAtk = BAL.mobAtk0 * Math.pow(BAL.mobAtkG, n);
+  const gold = BAL.gold0 * Math.pow(BAL.goldG, n);
+  const exp = BAL.exp0 * Math.pow(BAL.expG, n);
+  const mobName = reg.mobs[(s - 1) % reg.mobs.length];
+  const bossName = s > 100 ? reg.boss + ' ' + (s - 100) : reg.boss;
+  return {
+    stage: s,
+    region: reg,
+    regionIdx: Math.floor((s - 1) / 10),
+    inRegion: stageInRegion(s),
+    isRegionBoss: s % 10 === 0,
+    mobName, bossName,
+    mobLv: s,
+    mobHp: Math.round(mobHp),
+    mobAtk: Math.round(mobAtk),
+    gold: Math.round(gold),
+    exp: Math.round(exp),
+    bossHp: Math.round(mobHp * BAL.bossHpMul),
+    bossAtk: Math.round(mobAtk * BAL.bossAtkMul),
+    label: s <= 100
+      ? reg.name + ' ' + (((s - 1) % 10) + 1) + '스테이지'
+      : '무한의 균열 ' + (s - 100) + '스테이지',
+  };
+}
+
+/* ---------------- 장비·펫 아이템 ---------------- */
+const PREFIXES = ['불꽃의', '서리의', '폭풍의', '성스러운', '심연의', '고대의', '빛나는', '강철의', '에테르의'];
+const WEAPON_NAMES = ['단검', '장검', '대검', '창', '활', '지팡이', '마법봉', '철퇴'];
+const ARMOR_NAMES = ['가죽 갑옷', '사슬 갑옷', '판금 갑옷', '로브', '망토'];
+const ACC_NAMES = ['반지', '목걸이', '팔찌', '귀걸이', '부적'];
+
+function gradeInfo(g) { return GRADES[clamp(g, 1, 6) - 1]; }
+function slotInfo(key) { return SLOTS.find((s) => s.key === key) || SLOTS[0]; }
+
+function rollGrade() {
+  const total = GRADES.reduce((a, g) => a + g.rate, 0);
+  let r = Math.random() * total;
+  for (const g of GRADES) { if (r < g.rate) return g.g; r -= g.rate; }
+  return 1;
+}
+function rollSlot() { return pick(SLOTS).key; }
+
+function itemName(slot, grade) {
+  const base = slot === 'weapon' ? pick(WEAPON_NAMES) : slot === 'armor' ? pick(ARMOR_NAMES) : pick(ACC_NAMES);
+  const pre = grade >= 3 ? pick(PREFIXES) + ' ' : '';
+  return pre + base;
+}
+
+function itemMainValue(slot, grade, enh, level) {
+  const gi = gradeInfo(grade);
+  const mul = gi.mul * (1 + 0.06 * (enh || 0));
+  if (slot === 'weapon') return Math.round((7 + level * 1.15) * mul);
+  if (slot === 'armor') return Math.round((34 + level * 9) * mul);
+  return Math.round(((2.2 * gi.mul) + level * 0.03) * (1 + 0.06 * (enh || 0)) * 10) / 10;
+}
+
+function makeItem(slot, grade, level) {
+  const s = slot || rollSlot();
+  const g = grade || rollGrade();
+  const lv = level || S.p.level;
+  const gi = gradeInfo(g);
+  const lines = [];
+  const used = new Set();
+  for (let i = 0; i < gi.lines; i++) {
+    const pool = BONUS_POOL.filter((b) => !used.has(b.stat));
+    if (!pool.length) break;
+    const b = pick(pool);
+    used.add(b.stat);
+    const raw = b.per * gi.mul * (0.85 + Math.random() * 0.4);
+    const val = Math.max(b.min, Math.round(raw * 10) / 10);
+    lines.push({ stat: b.stat, name: b.name, unit: b.unit, value: val });
+  }
+  return {
+    id: S.nextId++,
+    slot: s, grade: g, enh: 0,
+    level: lv,
+    name: itemName(s, g),
+    main: itemMainValue(s, g, 0, lv),
+    lines,
+  };
+}
+
+function itemById(id) {
+  if (id === null || id === undefined) return null;
+  return S.inv.find((it) => it.id === id) || null;
+}
+function itemMainText(it) {
+  const sl = slotInfo(it.slot);
+  if (it.slot === 'weapon') return '공격력 +' + fmt(it.main);
+  if (it.slot === 'armor') return '최대 체력 +' + fmt(it.main);
+  return '공격력 +' + pct(it.main);
+}
+function itemFullName(it) {
+  return it.name + (it.enh ? ' +' + it.enh : '');
+}
+function itemLabel(it) { return gradeInfo(it.grade).name + ' ' + itemFullName(it); }
+function statName(stat) { return STAT_NAMES[stat] || stat; }
+
+function recomputeItem(it) {
+  it.main = itemMainValue(it.slot, it.grade, it.enh, it.level || S.p.level);
+  return it;
+}
+
+/* ---------------- 능력치 계산 ---------------- */
+function petById(id) { return S.pets.find((p) => p.id === id) || null; }
+function petEffect(pet) {
+  const def = PETS.find((p) => p.id === pet.petId);
+  const gi = PET_GRADES[clamp(pet.grade, 1, 6) - 1];
+  if (!def) return { stat: 'atkPct', value: 0, name: '??' };
+  return {
+    stat: def.stat,
+    value: Math.round(def.base * gi.mul * (1 + 0.1 * (pet.level - 1)) * 10) / 10,
+    name: def.name,
+  };
+}
+function jobDef() {
+  return S.p.job ? JOBS[S.p.job] : null;
+}
+function jobName() {
+  const j = jobDef();
+  if (!j) return '초보자';
+  return j.tiers[clamp(S.p.tier - 1, 0, 3)];
+}
+function passiveValue() {
+  const j = jobDef();
+  if (!j) return 0;
+  const lv = S.p.skills[3] || 0;
+  return j.passive.base * (1 + 0.2 * lv);
+}
+function skillMul(i) {
+  const j = jobDef();
+  if (!j) return 0;
+  if (i < 3) {
+    const lv = S.p.skills[i] || 0;
+    return j.skills[i].mul * (1 + 0.08 * lv);
+  }
+  return 0;
+}
+function ultMul() {
+  const j = jobDef();
+  if (!j) return 0;
+  return j.ult.mul * (1 + 0.08 * (S.p.skills[3] || 0));
+}
+
+function derived(opt) {
+  const p = S.p;
+  const eq = (opt && opt.equip) || p.equip;
+  const petIds = (opt && opt.pets) || p.pets;
+  const lv = p.level;
+  const tier = p.tier;
+  /* 레벨이 오를수록 기본 능력이 퍼센트로도 함께 자란다 (무한 스테이지 대비) */
+  const lvPct = Math.min(3, lv * 0.01);
+  let atk = (10 + lv * 2) * (1 + lvPct) + (p.up.atk || 0) * 3;
+  let maxHp = (120 + lv * 12) * (1 + lvPct) + (p.up.hp || 0) * 18;
+  let crit = BAL.critBase + (p.up.crit || 0) * 0.3;
+  let critDmg = BAL.critDmgBase + (p.up.critDmg || 0) * 1;
+  let atkSpeed = BAL.baseAtkSpeed;
+  let goldPct = (p.up.gold || 0) * 1.5;
+  let expPct = (p.up.exp || 0) * 1.5;
+  let bossPct = 0;
+  let atkPct = 0, maxHpPct = 0, critPct = 0, critDmgPct = 0;
+  let atkSpdPct = (p.up.atkSpd || 0) * 0.4; /* 스탯 강화분 */
+
+  for (const slot of SLOTS) {
+    const it = itemById(eq[slot.key]);
+    if (!it) continue;
+    if (it.slot === 'weapon') atk += it.main;
+    else if (it.slot === 'armor') maxHp += it.main;
+    else atkPct += it.main;
+    for (const ln of it.lines || []) {
+      if (ln.stat === 'atkPct') atkPct += ln.value;
+      else if (ln.stat === 'maxHpPct') maxHpPct += ln.value;
+      else if (ln.stat === 'critPct') critPct += ln.value;
+      else if (ln.stat === 'critDmgPct') critDmgPct += ln.value;
+      else if (ln.stat === 'goldPct') goldPct += ln.value;
+      else if (ln.stat === 'expPct') expPct += ln.value;
+      else if (ln.stat === 'atkSpdPct') atkSpdPct += ln.value;
+    }
+  }
+  for (const pid of petIds) {
+    if (!pid) continue;
+    const pet = petById(pid);
+    if (!pet) continue;
+    const e = petEffect(pet);
+    if (e.stat === 'atkPct') atkPct += e.value;
+    else if (e.stat === 'maxHpPct') maxHpPct += e.value;
+    else if (e.stat === 'critPct') critPct += e.value;
+    else if (e.stat === 'critDmgPct') critDmgPct += e.value;
+    else if (e.stat === 'goldPct') goldPct += e.value;
+    else if (e.stat === 'expPct') expPct += e.value;
+    else if (e.stat === 'atkSpdPct') atkSpdPct += e.value;
+  }
+  for (const ab of p.abilities) {
+    if (!ab) continue;
+    if (ab.stat === 'atkPct') atkPct += ab.value;
+    else if (ab.stat === 'bossPct') bossPct += ab.value;
+    else if (ab.stat === 'goldPct') goldPct += ab.value;
+  }
+  const j = jobDef();
+  if (j) {
+    const pv = passiveValue();
+    if (j.passive.stat === 'maxHpPct') maxHpPct += pv;
+    else if (j.passive.stat === 'atkPct') atkPct += pv;
+    else if (j.passive.stat === 'critPct') critPct += pv;
+    else if (j.passive.stat === 'atkSpdPct') atkSpdPct += pv;
+  }
+  const bless = 1 + (BAL.blessingPct / 100) * ((S.meta && S.meta.blessing) || 0);
+  const tierMul = (1 + 0.09 * tier) * bless;
+  atk *= tierMul;
+  maxHp *= tierMul;
+
+  atk *= 1 + atkPct / 100;
+  maxHp *= 1 + maxHpPct / 100;
+  crit = clamp(crit + critPct, 0, BAL.critCap);
+  critDmg += critDmgPct;
+  atkSpeed = Math.min(BAL.spdCap, atkSpeed * (1 + atkSpdPct / 100));
+
+  /* 스킬이 더하는 초당 배율 */
+  let skillDps = 0;
+  if (j) {
+    for (let i = 0; i < 3; i++) skillDps += skillMul(i) / j.skills[i].cd;
+    skillDps += ultMul() / j.ult.cd;
+  }
+  const critFactor = 1 + (crit / 100) * (critDmg / 100 - 1);
+  const dps = atk * (atkSpeed + skillDps) * critFactor;
+  return {
+    atk: Math.round(atk), maxHp: Math.round(maxHp),
+    crit: Math.round(crit * 10) / 10, critDmg: Math.round(critDmg),
+    atkSpeed: Math.round(atkSpeed * 100) / 100,
+    goldPct: Math.round(goldPct * 10) / 10, expPct: Math.round(expPct * 10) / 10,
+    bossPct: Math.round(bossPct * 10) / 10,
+    atkPct: Math.round(atkPct * 10) / 10, maxHpPct: Math.round(maxHpPct * 10) / 10,
+    critPct: Math.round(critPct * 10) / 10, critDmgPct: Math.round(critDmgPct * 10) / 10,
+    atkSpdPct: Math.round(atkSpdPct * 10) / 10,
+    dps: Math.round(dps),
+    power: Math.round(dps * 10),
+  };
+}
+
+function powerWithEquip(equipMap) {
+  return derived({ equip: equipMap }).power;
+}
+
+function recalcHp() {
+  const d = derived();
+  if (!S.run) return;
+  if (S.run.hp === null || S.run.hp === undefined) S.run.hp = d.maxHp;
+  S.run.hp = clamp(S.run.hp, 0, d.maxHp);
+}
+
+/* ---------------- 몬스터 ---------------- */
+function spawnMob() {
+  const st = stageInfo(S.stage);
+  S.run.mob = { name: st.mobName, lv: st.mobLv, hp: st.mobHp, max: st.mobHp, atk: st.mobAtk, gold: st.gold, exp: st.exp };
+  S.run.mobAtkT = 0;
+  return S.run.mob;
+}
+function ensureMob() {
+  if (!S.run.mob || S.run.mob.hp <= 0) spawnMob();
+  return S.run.mob;
+}
+
+function logLine(text) {
+  S.log.push(text);
+  if (S.log.length > 40) S.log.shift();
+}
+
+/* ---------------- 경험치·레벨 ---------------- */
+function levelNeed(lv) { return Math.round(BAL.levelExp0 * Math.pow(lv, BAL.levelExpPow)); }
+
+function gainExp(amount) {
+  const p = S.p;
+  p.exp += amount;
+  const ups = [];
+  let guard = 0;
+  while (p.level < BAL.maxLevel && p.exp >= levelNeed(p.level) && guard++ < 500) {
+    p.exp -= levelNeed(p.level);
+    p.level++;
+    p.sp += BAL.skillPointPerLevel;
+    ups.push(p.level);
+  }
+  if (p.level >= BAL.maxLevel) p.exp = 0;
+  if (ups.length) {
+    const d = derived();
+    S.run.hp = d.maxHp;
+    emit('levelup', '레벨 업! Lv.' + p.level + '이(가) 되었습니다. 스킬 포인트 ' + (ups.length * BAL.skillPointPerLevel) + '개를 받았습니다.');
+    logLine('레벨 업 → Lv.' + p.level);
+  }
+  return ups;
+}
+
+/* ---------------- 전투 ---------------- */
+function damageOnce(mult, isBoss, label) {
+  const d = derived();
+  let dmg = d.atk * (mult || 1);
+  const crit = chance(d.crit / 100);
+  if (crit) dmg *= d.critDmg / 100;
+  if (isBoss) dmg *= 1 + d.bossPct / 100;
+  dmg *= 0.94 + Math.random() * 0.12;
+  dmg = Math.max(1, Math.round(dmg));
+  return { dmg, crit, label: label || '' };
+}
+
+function hitTarget(mult, label) {
+  const boss = S.run.boss;
+  const target = boss || S.run.mob;
+  if (!target) return null;
+  const r = damageOnce(mult, !!boss, label);
+  target.hp = Math.max(0, target.hp - r.dmg);
+  return r;
+}
+
+function onMobKill() {
+  const d = derived();
+  const st = stageInfo(S.stage);
+  const gold = Math.round(st.gold * (1 + d.goldPct / 100));
+  const exp = Math.round(st.exp * (1 + d.expPct / 100));
+  S.p.gold += gold;
+  S.meta.goldTotal += gold;
+  S.run.kills++;
+  S.run.killsTotal++;
+  gainExp(exp);
+  if (chance(BAL.stoneDrop)) { S.p.stone += 1; }
+  if (chance(BAL.diaDrop)) { S.p.dia += 5; }
+  const lines = ['+ ' + fmt(gold) + ' 골드, + ' + fmt(exp) + ' 경험치'];
+  logLine(lines[0]);
+  if (S.run.auto) spawnMob();
+  else S.run.mob = null;
+}
+
+function tickHunt(dt, d) {
+  const mob = ensureMob();
+  S.run.atkT += d.atkSpeed * dt;
+  let hits = Math.floor(S.run.atkT);
+  S.run.atkT -= hits;
+  if (hits > 60) hits = 60;
+  for (let i = 0; i < hits && S.run.mob && S.run.mob.hp > 0; i++) {
+    hitTarget(1, '기본 공격');
+    if (S.run.mob.hp <= 0) onMobKill();
+  }
+  /* 스킬 자동 발동 */
+  const j = jobDef();
+  if (j) {
+    for (let i = 0; i < 3; i++) {
+      if (S.run.cds[i] <= 0 && S.run.mob && S.run.mob.hp > 0) {
+        hitTarget(skillMul(i), j.skills[i].name);
+        S.run.cds[i] = j.skills[i].cd;
+        if (S.run.mob.hp <= 0) onMobKill();
+      }
+    }
+  }
+  /* 몬스터 반격 */
+  if (S.run.mob && S.run.mob.hp > 0) {
+    S.run.mobAtkT += dt;
+    while (S.run.mobAtkT >= BAL.mobAtkCd) {
+      S.run.mobAtkT -= BAL.mobAtkCd;
+      const dmg = Math.max(1, Math.round(S.run.mob.atk * (0.9 + Math.random() * 0.2)));
+      S.run.hp = Math.max(0, S.run.hp - dmg);
+      if (S.run.hp <= 0) { onDeath(); return; }
+    }
+  }
+}
+
+function tickBoss(dt, d) {
+  const b = S.run.boss;
+  b.left = Math.max(0, b.left - dt);
+  S.run.atkT += d.atkSpeed * dt;
+  let hits = Math.floor(S.run.atkT);
+  S.run.atkT -= hits;
+  if (hits > 60) hits = 60;
+  for (let i = 0; i < hits && b.hp > 0; i++) {
+    hitTarget(1, '기본 공격');
+  }
+  const j = jobDef();
+  if (j) {
+    for (let i = 0; i < 3; i++) {
+      if (S.run.cds[i] <= 0 && b.hp > 0) {
+        hitTarget(skillMul(i), j.skills[i].name);
+        S.run.cds[i] = j.skills[i].cd;
+      }
+    }
+  }
+  if (b.hp <= 0) { bossWin(); return; }
+  if (b.left <= 0) { bossLose('제한 시간 30초를 넘겼습니다'); return; }
+  b.atkT += dt;
+  while (b.atkT >= BAL.mobAtkCd) {
+    b.atkT -= BAL.mobAtkCd;
+    const dmg = Math.max(1, Math.round(b.atk * (0.9 + Math.random() * 0.2)));
+    S.run.hp = Math.max(0, S.run.hp - dmg);
+    if (S.run.hp <= 0) { bossLose('쓰러졌습니다'); return; }
+  }
+}
+
+function tick(dt) {
+  if (!S) return;
+  const d = derived();
+  const step = Math.min(Math.max(dt, 0), 3);
+  S.meta.playSec += step;
+  if (S.run.hp === null) S.run.hp = d.maxHp;
+  if (S.run.hp > 0 && S.run.hp < d.maxHp) {
+    S.run.hp = Math.min(d.maxHp, S.run.hp + d.maxHp * BAL.hpRegenPct / 100 * step);
+  }
+  for (let i = 0; i < 3; i++) S.run.cds[i] = Math.max(0, S.run.cds[i] - step);
+  S.run.ultCd = Math.max(0, S.run.ultCd - step);
+  if (S.run.boss) tickBoss(step, d);
+  else if (S.run.auto && S.run.hp > 0) tickHunt(step, d);
+  else if (S.run.hp > 0 && !S.run.mob) spawnMob();
+}
+
+function onDeath() {
+  S.run.auto = false;
+  S.run.hp = 0;
+  S.meta.deaths++;
+  S.run.mob = null;
+  logLine('쓰러졌습니다. 마을에서 회복하세요.');
+  emit('death', '쓰러졌습니다! 자동 사냥이 멈췄습니다. 체력을 회복하고 다시 시작하세요.');
+  saveNow();
+}
+
+function revive() {
+  const d = derived();
+  S.run.hp = d.maxHp;
+  S.run.auto = true;
+  spawnMob();
+  emit('revive', '체력을 모두 회복했습니다. 자동 사냥을 다시 시작합니다.');
+  saveNow();
+  return { ok: true };
+}
+
+function toggleAuto(force) {
+  const next = typeof force === 'boolean' ? force : !S.run.auto;
+  if (S.run.hp <= 0) { S.run.hp = derived().maxHp; }
+  S.run.auto = next;
+  if (next && !S.run.mob) spawnMob();
+  saveNow();
+  return S.run.auto;
+}
+
+function bossProgress() {
+  const st = stageInfo(S.stage);
+  const d = derived();
+  const secs = st.bossHp / Math.max(1, d.dps * (1 + d.bossPct / 100));
+  return { bossHp: st.bossHp, dps: d.dps, secs: Math.round(secs * 10) / 10, can: secs <= BAL.bossTimeLimit };
+}
+
+function startBoss() {
+  if (S.run.boss) return { ok: false, msg: '이미 보스전 중입니다.' };
+  if (S.run.hp <= 0) return { ok: false, msg: '먼저 체력을 회복하세요.' };
+  const st = stageInfo(S.stage);
+  S.run.boss = { hp: st.bossHp, max: st.bossHp, name: st.bossName, lv: st.mobLv, atk: st.bossAtk, left: BAL.bossTimeLimit, atkT: 0 };
+  S.run.atkT = 0;
+  emit('boss-start', st.bossName + ' 보스 도전! 제한 시간 30초입니다.');
+  logLine(st.bossName + ' 보스전 시작');
+  saveNow();
+  return { ok: true, boss: S.run.boss };
+}
+
+function bossWin() {
+  const st = stageInfo(S.stage);
+  const d = derived();
+  const first = S.stage >= S.maxStage;
+  const gold = Math.round(st.gold * 25 * (1 + d.goldPct / 100));
+  const exp = Math.round(st.exp * 10 * (1 + d.expPct / 100));
+  const dia = first ? (st.isRegionBoss ? 150 : 25) : 10;
+  S.p.gold += gold;
+  S.meta.goldTotal += gold;
+  S.p.dia += dia;
+  S.p.stone += 3;
+  const cleared = S.stage;
+  S.stage += 1;
+  if (S.stage > S.maxStage) S.maxStage = S.stage;
+  if (S.stage > 101) {
+    S.meta.blessing = (S.meta.blessing || 0) + 1;
+    if (S.maxStage > 100 && S.maxStage - 100 > (S.meta.infiniteBest || 0)) S.meta.infiniteBest = S.maxStage - 100;
+  }
+  S.meta.bossClears++;
+  S.run.boss = null;
+  S.run.hp = d.maxHp;
+  spawnMob();
+  const nxt = stageInfo(S.stage);
+  const msg = st.bossName + ' 클리어! ' + fmt(gold) + ' 골드, ' + fmt(exp) + ' 경험치, 다이아 ' + dia + '개를 받았습니다. 다음은 ' + nxt.label + '입니다.';
+  logLine(st.bossName + ' 클리어 → ' + nxt.label);
+  emit('boss-win', msg, 'assertive');
+  gainExp(0);
+  saveNow();
+  return { ok: true, msg, stage: S.stage };
+}
+
+function bossLose(reason) {
+  const st = stageInfo(S.stage);
+  const d = derived();
+  S.run.boss = null;
+  S.run.hp = Math.round(d.maxHp * 0.5);
+  spawnMob();
+  const msg = '보스 도전 실패 — ' + reason + '. 장비·스탯을 더 올린 뒤 다시 도전하세요.';
+  logLine(msg);
+  emit('boss-lose', msg, 'assertive');
+  saveNow();
+  return { ok: false, msg };
+}
+
+function castUlt() {
+  if (S.run.ultCd > 0) return { ok: false, msg: '필살기는 아직 준비 중입니다. ' + Math.ceil(S.run.ultCd) + '초 남았습니다.' };
+  const j = jobDef();
+  if (!j) return { ok: false, msg: '전직하면 필살기를 쓸 수 있습니다.' };
+  if (!S.run.boss && (!S.run.mob || S.run.mob.hp <= 0)) return { ok: false, msg: '지금은 때릴 대상이 없습니다.' };
+  const r = hitTarget(ultMul(), j.ult.name);
+  S.run.ultCd = j.ult.cd;
+  if (!S.run.boss && S.run.mob && S.run.mob.hp <= 0) onMobKill();
+  const msg = j.ult.name + '! ' + fmt(r ? r.dmg : 0) + ' 피해' + (r && r.crit ? ' (치명타)' : '');
+  logLine(msg);
+  emit('ult', msg);
+  saveNow();
+  return { ok: true, msg, dmg: r ? r.dmg : 0 };
+}
+
+/* ---------------- 스탯 강화 ---------------- */
+function statDef(key) { return STAT_UP.find((s) => s.key === key); }
+function statCost(key, lv) {
+  const def = statDef(key);
+  if (!def) return Infinity;
+  return Math.round(def.cost0 * Math.pow(def.costG, lv));
+}
+function buyStat(key, count) {
+  const def = statDef(key);
+  if (!def) return { ok: false, msg: '없는 스탯입니다.' };
+  let bought = 0, spent = 0;
+  const max = count === 'max' ? 100000 : Math.max(1, Math.floor(count || 1));
+  while (bought < max) {
+    const lv = S.p.up[key] || 0;
+    if (lv >= def.max) break;
+    const cost = statCost(key, lv);
+    if (S.p.gold < cost) break;
+    S.p.gold -= cost;
+    spent += cost;
+    S.p.up[key] = lv + 1;
+    bought++;
+  }
+  if (bought > 0) {
+    if (key === 'hp') recalcHp();
+    saveNow();
+    return { ok: true, bought, spent, lv: S.p.up[key], msg: def.name + ' ' + bought + '회 강화 (−' + fmt(spent) + ' 골드)' };
+  }
+  const lv = S.p.up[key] || 0;
+  const need = lv >= def.max ? 0 : statCost(key, lv);
+  return { ok: false, bought: 0, spent: 0, need, msg: lv >= def.max ? '최대치입니다.' : '골드가 부족합니다. 다음 1회에 ' + fmt(need) + ' 골드가 필요합니다.' };
+}
+
+/* ---------------- 전직·스킬 ---------------- */
+function jobTierNeed() {
+  const tier = S.p.tier;
+  if (tier >= 4) return null;
+  return BAL.jobLevels[tier];
+}
+function canAdvance() {
+  const need = jobTierNeed();
+  return need !== null && S.p.level >= need;
+}
+function advanceJob(jobId) {
+  const tier = S.p.tier;
+  if (tier >= 4) return { ok: false, msg: '이미 4차 전직을 마쳤습니다.' };
+  const need = BAL.jobLevels[tier];
+  if (S.p.level < need) return { ok: false, msg: 'Lv.' + need + '부터 전직할 수 있습니다.' };
+  if (tier === 0) {
+    if (!JOBS[jobId]) return { ok: false, msg: '직업을 골라 주세요.' };
+    S.p.job = jobId;
+    S.p.tier = 1;
+    S.p.sp += 3;
+    S.p.skills = [1, 0, 0, 0];
+    const d = derived();
+    S.run.hp = d.maxHp;
+    const msg = JOBS[jobId].name + ' 1차 전직 완료! ' + JOBS[jobId].tiers[0] + '이(가) 되었습니다. 스킬 포인트 3개를 받았습니다.';
+    emit('job', msg, 'assertive');
+    logLine(msg);
+    saveNow();
+    return { ok: true, msg, tier: 1 };
+  }
+  S.p.tier = tier + 1;
+  S.p.sp += 2;
+  const j = jobDef();
+  const msg = (tier + 1) + '차 전직 완료! ' + j.tiers[S.p.tier - 1] + '이(가) 되었습니다. 스킬 포인트 2개를 받았습니다.';
+  emit('job', msg, 'assertive');
+  logLine(msg);
+  saveNow();
+  return { ok: true, msg, tier: S.p.tier };
+}
+
+function skillUp(i) {
+  const j = jobDef();
+  if (!j) return { ok: false, msg: '전직하면 스킬을 올릴 수 있습니다.' };
+  const idx = Number(i);
+  if (idx === 0 && S.p.tier < 1) return { ok: false, msg: '아직 배우지 못했습니다.' };
+  if (idx === 1 && S.p.tier < 2) return { ok: false, msg: '2차 전직에 배웁니다.' };
+  if (idx === 2 && S.p.tier < 3) return { ok: false, msg: '3차 전직에 배웁니다.' };
+  if (idx === 3 && S.p.tier < 4) return { ok: false, msg: '4차 전직에 배웁니다.' };
+  if ((S.p.skills[idx] || 0) >= BAL.skillMax) return { ok: false, msg: '이미 최고 레벨입니다.' };
+  if (S.p.sp <= 0) return { ok: false, msg: '스킬 포인트가 없습니다. 레벨을 올려 받으세요.' };
+  S.p.sp--;
+  S.p.skills[idx] = (S.p.skills[idx] || 0) + 1;
+  const nm = idx < 3 ? j.skills[idx].name : j.passive.name;
+  saveNow();
+  return { ok: true, msg: nm + ' Lv.' + S.p.skills[idx] + ' 달성', lv: S.p.skills[idx] };
+}
+
+/* ---------------- 뽑기·장비 ---------------- */
+function gachaEquip(times) {
+  const n = times === 10 ? 10 : 1;
+  const cost = n === 10 ? BAL.gacha10Cost : BAL.gachaCost;
+  if (S.p.dia < cost) return { ok: false, msg: '다이아가 부족합니다. ' + fmt(cost) + '개가 필요합니다.' };
+  S.p.dia -= cost;
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    const it = makeItem();
+    S.inv.push(it);
+    got.push(it);
+  }
+  S.meta.gachaCount += n;
+  const best = got.reduce((a, b) => (b.grade > a.grade ? b : a), got[0]);
+  const msg = n === 10
+    ? '10회 뽑기 결과! 최고 등급은 ' + gradeInfo(best.grade).name + ' ' + best.name + '입니다. ' + got.map((it) => gradeInfo(it.grade).name).join(', ')
+    : gradeInfo(best.grade).name + ' ' + best.name + '을(를) 얻었습니다.';
+  emit('gacha', msg, 'assertive');
+  logLine('뽑기: ' + gradeInfo(best.grade).name + ' ' + best.name);
+  saveNow();
+  return { ok: true, got, msg, best };
+}
+
+function equipItem(id) {
+  const it = itemById(id);
+  if (!it) return { ok: false, msg: '없는 장비입니다.' };
+  S.p.equip[it.slot] = it.id;
+  recalcHp();
+  saveNow();
+  return { ok: true, msg: itemLabel(it) + '을(를) 장착했습니다.' };
+}
+
+function unequipSlot(slot) {
+  if (!S.p.equip[slot]) return { ok: false, msg: '이미 비어 있습니다.' };
+  S.p.equip[slot] = null;
+  recalcHp();
+  saveNow();
+  return { ok: true, msg: slotInfo(slot).name + '을(를) 벗었습니다.' };
+}
+
+function autoEquipBest() {
+  const cur = Object.assign({}, S.p.equip);
+  let changed = [];
+  for (const slot of SLOTS) {
+    let bestId = cur[slot.key];
+    let bestPower = derived({ equip: Object.assign({}, cur, { [slot.key]: bestId }) }).power;
+    for (const it of S.inv) {
+      if (it.slot !== slot.key) continue;
+      if (it.id === cur[slot.key]) continue;
+      const pw = powerWithEquip(Object.assign({}, cur, { [slot.key]: it.id }));
+      if (pw > bestPower) { bestPower = pw; bestId = it.id; }
+    }
+    if (bestId !== cur[slot.key]) {
+      cur[slot.key] = bestId;
+      const it = itemById(bestId);
+      changed.push(slot.name + ': ' + (it ? itemLabel(it) : '없음'));
+    }
+  }
+  S.p.equip = cur;
+  recalcHp();
+  saveNow();
+  return {
+    ok: changed.length > 0,
+    changed,
+    msg: changed.length ? '가장 센 장비로 바꿨습니다 — ' + changed.join(' / ') : '이미 가장 센 장비를 끼고 있습니다.',
+  };
+}
+
+function isEquipped(id) { return SLOTS.some((s) => S.p.equip[s.key] === id); }
+
+function decomposeGrade(grade) {
+  const list = S.inv.filter((it) => it.grade === grade && !isEquipped(it.id));
+  if (!list.length) return { ok: false, msg: gradeInfo(grade).name + ' 등급에 분해할 장비가 없습니다.' };
+  const stones = list.length * grade * 2;
+  const ids = new Set(list.map((it) => it.id));
+  S.inv = S.inv.filter((it) => !ids.has(it.id));
+  S.p.stone += stones;
+  saveNow();
+  return { ok: true, count: list.length, stones, msg: gradeInfo(grade).name + ' 장비 ' + list.length + '개를 분해해 강화석 ' + stones + '개를 받았습니다.' };
+}
+
+function itemPower(it) {
+  return powerWithEquip(Object.assign({}, S.p.equip, { [it.slot]: it.id }));
+}
+
+function fuseGrade(grade) {
+  if (grade >= 6) return { ok: false, msg: '미스틱은 더 합성할 수 없습니다.' };
+  const list = S.inv.filter((it) => it.grade === grade && !isEquipped(it.id))
+    .sort((a, b) => itemPower(a) - itemPower(b))
+    .slice(0, BAL.fuseCount);
+  if (list.length < BAL.fuseCount) {
+    return { ok: false, msg: gradeInfo(grade).name + ' 장비가 ' + BAL.fuseCount + '개 필요합니다. 지금 ' + list.length + '개 있습니다.' };
+  }
+  const ids = new Set(list.map((it) => it.id));
+  S.inv = S.inv.filter((it) => !ids.has(it.id));
+  const made = makeItem(undefined, grade + 1);
+  S.inv.push(made);
+  S.meta.fused++;
+  saveNow();
+  const msg = gradeInfo(grade).name + ' 5개를 합성해 ' + gradeInfo(grade + 1).name + ' ' + made.name + '을(를) 얻었습니다.';
+  emit('fuse', msg, 'assertive');
+  return { ok: true, item: made, msg };
+}
+
+function enhanceItem(id) {
+  const it = itemById(id);
+  if (!it) return { ok: false, msg: '없는 장비입니다.' };
+  if (it.enh >= ENHANCE_MAX) return { ok: false, msg: '이미 +' + ENHANCE_MAX + ' 최대 강화입니다.' };
+  const cost = BAL.stonePerEnhance * (it.enh + 1);
+  if (S.p.stone < cost) return { ok: false, msg: '강화석이 부족합니다. ' + cost + '개가 필요합니다.' };
+  S.p.stone -= cost;
+  it.enh++;
+  recomputeItem(it);
+  recalcHp();
+  saveNow();
+  return { ok: true, msg: itemLabel(it) + ' 강화 성공! 공격력·체력이 올랐습니다.', enh: it.enh, cost };
+}
+
+/* ---------------- 동료 ---------------- */
+function rollPetGrade() {
+  const total = PET_GRADES.reduce((a, g) => a + g.rate, 0);
+  let r = Math.random() * total;
+  for (const g of PET_GRADES) { if (r < g.rate) return g.g; r -= g.rate; }
+  return 1;
+}
+function petGacha(times) {
+  const n = times === 10 ? 10 : 1;
+  const cost = n === 10 ? BAL.petGacha10Cost : BAL.petGachaCost;
+  if (S.p.dia < cost) return { ok: false, msg: '다이아가 부족합니다. ' + fmt(cost) + '개가 필요합니다.' };
+  S.p.dia -= cost;
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    const def = pick(PETS);
+    const grade = rollPetGrade();
+    const dup = S.pets.find((p) => p.petId === def.id && p.grade === grade);
+    if (dup && dup.level < 10) {
+      dup.level++;
+      got.push({ dup: dup, name: def.name, grade });
+    } else {
+      const pet = { id: S.nextId++, petId: def.id, grade, level: 1 };
+      S.pets.push(pet);
+      got.push({ pet, name: def.name, grade });
+    }
+  }
+  const best = got.reduce((a, b) => (b.grade > a.grade ? b : a), got[0]);
+  const msg = '동료 뽑기 결과! 최고는 ' + PET_GRADES[best.grade - 1].name + ' ' + best.name + '입니다.';
+  emit('pet', msg, 'assertive');
+  saveNow();
+  return { ok: true, got, msg };
+}
+
+function equipPet(id) {
+  const pet = petById(id);
+  if (!pet) return { ok: false, msg: '없는 동료입니다.' };
+  if (S.p.pets.includes(id)) return { ok: false, msg: '이미 함께 가고 있습니다.' };
+  const empty = S.p.pets.indexOf(null);
+  if (empty === -1) return { ok: false, msg: '동료는 3마리까지입니다. 한 마리를 먼저 빼 주세요.' };
+  S.p.pets[empty] = id;
+  saveNow();
+  const def = PETS.find((p) => p.id === pet.petId);
+  return { ok: true, msg: def.name + '이(가) 함께합니다.' };
+}
+function unequipPet(id) {
+  const i = S.p.pets.indexOf(id);
+  if (i === -1) return { ok: false, msg: '함께 가지 않는 동료입니다.' };
+  S.p.pets[i] = null;
+  saveNow();
+  return { ok: true, msg: '동료를 쉬게 했습니다.' };
+}
+
+/* ---------------- 어빌리티 ---------------- */
+function rerollAbility(slot) {
+  const i = Number(slot);
+  if (i < 0 || i > 2) return { ok: false, msg: '없는 칸입니다.' };
+  if (S.p.dia < BAL.abilityCost) return { ok: false, msg: '다이아가 부족합니다. ' + BAL.abilityCost + '개가 필요합니다.' };
+  S.p.dia -= BAL.abilityCost;
+  const def = pick(ABIL_POOL);
+  const value = Math.round((def.min + Math.random() * (def.max - def.min)) * 10) / 10;
+  const before = S.p.abilities[i];
+  S.p.abilities[i] = { stat: def.stat, value };
+  saveNow();
+  return {
+    ok: true,
+    msg: (i + 1) + '번 칸: ' + def.name + ' +' + pct(value) + ' (이전: ' + before.name + ' +' + pct(before.value) + ')',
+    before,
+  };
+}
+function abilDef(stat) { return ABIL_POOL.find((a) => a.stat === stat) || { name: stat, unit: '%' }; }
+
+/* ---------------- 일일 던전 ---------------- */
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function resetDungeonsIfNeeded() {
+  if (S.dungeon.date !== todayKey()) {
+    S.dungeon = { date: todayKey(), gold: 0, stone: 0, raid: 0, lastResult: '' };
+  }
+}
+function dungeonLeft(key) {
+  resetDungeonsIfNeeded();
+  const def = DUNGEONS.find((d) => d.key === key);
+  return def ? Math.max(0, def.perDay - (S.dungeon[key] || 0)) : 0;
+}
+function enterDungeon(key) {
+  resetDungeonsIfNeeded();
+  const def = DUNGEONS.find((d) => d.key === key);
+  if (!def) return { ok: false, msg: '없는 던전입니다.' };
+  if (dungeonLeft(key) <= 0) return { ok: false, msg: def.name + '은(는) 오늘 다 썼습니다. 내일 다시 열립니다.' };
+  const d = derived();
+  const st = stageInfo(S.stage);
+  let msg = '', reward = {};
+  if (key === 'gold') {
+    const gold = Math.round(st.gold * def.minutes * 16 * (1 + d.goldPct / 100) * 0.5);
+    S.p.gold += gold;
+    S.meta.goldTotal += gold;
+    reward = { gold };
+    msg = '골드 던전 클리어! ' + fmt(gold) + ' 골드를 벌었습니다.';
+  } else if (key === 'stone') {
+    const stones = 25 + Math.floor(S.stage / 2) + Math.floor(def.minutes / 4);
+    S.p.stone += stones;
+    reward = { stones };
+    msg = '강화석 던전 클리어! 강화석 ' + stones + '개를 모았습니다.';
+  } else {
+    const raidHp = st.bossHp * 5;
+    const canDps = d.dps * BAL.bossTimeLimit * (1 + d.bossPct / 100);
+    if (canDps < raidHp) {
+      S.dungeon.raid = (S.dungeon.raid || 0) + 1;
+      const need = Math.round(raidHp / BAL.bossTimeLimit);
+      msg = '보스 레이드 실패 — 30초 동안 ' + fmt(raidHp) + ' 피해가 필요하지만 ' + fmt(canDps) + '밖에 넣지 못했습니다. 초당 ' + fmt(need) + ' 피해가 필요합니다.';
+      S.dungeon.lastResult = msg;
+      emit('dungeon', msg, 'assertive');
+      saveNow();
+      return { ok: false, msg, fail: true };
+    }
+    const dia = 200 + Math.floor(S.stage / 2);
+    S.p.dia += dia;
+    S.p.stone += 80;
+    const it = makeItem(undefined, Math.max(3, rollGrade()), S.p.level);
+    S.inv.push(it);
+    reward = { dia, stones: 80, item: it };
+    msg = '보스 레이드 클리어! 다이아 ' + dia + '개, 강화석 80개, 그리고 ' + gradeInfo(it.grade).name + ' ' + it.name + '을(를) 얻었습니다.';
+  }
+  S.dungeon[key] = (S.dungeon[key] || 0) + 1;
+  S.dungeon.lastResult = msg;
+  emit('dungeon', msg, 'assertive');
+  logLine(msg);
+  saveNow();
+  return { ok: true, msg, reward };
+}
+
+/* ---------------- 오프라인 정산 ---------------- */
+function settleOffline(nowMs) {
+  const now = nowMs || Date.now();
+  if (!S || !S.lastSeen) return null;
+  const raw = Math.floor((now - S.lastSeen) / 1000);
+  const cap = BAL.offlineCapHours * 3600;
+  if (raw < 120) { S.offline = null; return null; }
+  if (S.offline && S.offline.pending) return S.offline; /* 이미 받을 것이 있다 */
+  const sec = Math.min(raw, cap);
+  const d = derived();
+  const st = stageInfo(S.stage);
+  const killTime = Math.max(0.4, st.mobHp / Math.max(1, d.dps));
+  const kills = Math.floor((sec / killTime) * BAL.offlineRate);
+  const gold = Math.round(kills * st.gold * (1 + d.goldPct / 100));
+  const exp = Math.round(kills * st.exp * (1 + d.expPct / 100));
+  const stones = Math.floor(kills * BAL.stoneDrop * 0.5);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  S.offline = {
+    pending: true, seconds: sec, capped: raw > cap, kills, gold, exp, stones,
+    text: (h ? h + '시간 ' : '') + m + '분 동안 마을을 지키며 ' + fmt(kills) + '마리를 처치했습니다. 골드 ' + fmt(gold) + ', 경험치 ' + fmt(exp) +
+      (stones ? ', 강화석 ' + stones + '개' : '') + '를 받을 수 있습니다.' + (raw > cap ? ' (최대 24시간까지만 정산됩니다)' : ''),
+  };
+  return S.offline;
+}
+
+function claimOffline() {
+  const o = S.offline;
+  if (!o || !o.pending) return { ok: false, msg: '받을 오프라인 보상이 없습니다.' };
+  S.p.gold += o.gold;
+  S.meta.goldTotal += o.gold;
+  S.p.stone += o.stones;
+  const before = S.p.level;
+  const ups = gainExp(o.exp);
+  const up = S.p.level - before;
+  S.offline = null;
+  const msg = '오프라인 보상으로 골드 ' + fmt(o.gold) + ', 경험치 ' + fmt(o.exp) +
+    (o.stones ? ', 강화석 ' + o.stones + '개' : '') + (up ? ', 레벨 ' + up + ' 상승' : '') + '을(를) 받았습니다.';
+  logLine(msg);
+  emit('offline', msg);
+  saveNow();
+  return { ok: true, msg, levels: up, ups };
+}
+
+/* ---------------- 시작 ---------------- */
+function newGame(name) {
+  const keepSettings = S ? Object.assign({}, S.settings) : defaultSave().settings;
+  S = defaultSave();
+  S.settings = keepSettings;
+  if (name) S.p.name = String(name).slice(0, 12);
+  S.meta.startedAt = Date.now();
+  S.screen = 'hunt';
+  spawnMob();
+  S.run.hp = derived().maxHp;
+  S.p.abilities = [
+    { stat: 'atkPct', value: 5 },
+    { stat: 'bossPct', value: 8 },
+    { stat: 'goldPct', value: 5 },
+  ];
+  saveNow();
+  emit('start', '모험이 시작되었습니다. 자동 사냥이 켜져 있습니다.');
+  return S;
+}
+
+function continueGame() {
+  if (S.run.hp === null || S.run.hp === undefined) S.run.hp = derived().maxHp;
+  if (!S.run.mob) spawnMob();
+  S.screen = 'hunt';
+  saveNow();
+  return S;
+}
+
+/* ---------------- 내보내기 ---------------- */
+const api = {
+  get S() { return S; },
+  get GAME() { return GAME; },
+  get abilityCost() { return BAL.abilityCost; },
+  JOBS, JOB_ORDER, REGIONS, GRADES, SLOTS, BONUS_POOL, PETS, PET_GRADES, ABIL_POOL, STAT_UP, DUNGEONS, BAL, INFINITE_REGION,
+  fmt, pct, levelNeed, stageInfo, derived, jobName, jobDef, gradeInfo, slotInfo,
+  petEffect, petById, itemById, itemFullName, itemLabel, itemMainText, itemPower, abilDef, statName,
+  statDef, statCost, buyStat, dungeonLeft, todayKey,
+  settleOffline, claimOffline, newGame, continueGame, saveNow, loadSave, exportSave, importSave, wipeSave,
+  tick, spawnMob, toggleAuto, revive, startBoss, bossProgress, bossWin, bossLose, castUlt,
+  gainExp, advanceJob, canAdvance, jobTierNeed, skillUp, skillMul, ultMul, passiveValue,
+  gachaEquip, equipItem, unequipSlot, autoEquipBest, decomposeGrade, fuseGrade, enhanceItem, makeItem,
+  petGacha, equipPet, unequipPet, rerollAbility,
+  enterDungeon, resetDungeonsIfNeeded, emit, drainEvents,
+  setEventListener(fn) { listener = fn; },
+  setEventHook(fn) { eventHook = fn; },
+  EVENTS,
+};
+
+if (typeof window !== 'undefined') {
+  window.__rpg = api;
+  window.RPG_DATA = { GAME, REGIONS, JOBS, JOB_ORDER, GRADES, SLOTS, BONUS_POOL, PETS, PET_GRADES, ABIL_POOL, STAT_UP, DUNGEONS, BAL, INFINITE_REGION };
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.__rpgApi = api;
+}
+
+</script>
+<script>
+/* =====================================================================
+   「에테르 용사 키우기」 — 화면·소리(Web Audio 칩튠)·조작
+   보이스오버/센스리더/한소네 중심. 1초짜리 자동 사냥 숫자는 live 영역에 넣지 않는다.
+   ===================================================================== */
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const A = window.__rpg;
+
+/* =====================================================================
+   1. 소리 — Web Audio 칩튠 (외부 음원 파일 없음)
+   ===================================================================== */
+const Sound = {
+  ctx: null, master: null, bgmBus: null, sfxBus: null, noiseBuf: null,
+  ready: false, muted: false,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    this.bgmBus = this.ctx.createGain(); this.bgmBus.connect(this.master);
+    this.sfxBus = this.ctx.createGain(); this.sfxBus.connect(this.master);
+    const len = this.ctx.sampleRate * 1.0;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.ready = true;
+    this.applyVolumes();
+    if (typeof Music !== 'undefined') Music.resume();
+  },
+  applyVolumes() {
+    if (!this.ready) return;
+    const st = A && A.S ? A.S.settings : { bgm: 15, sfx: 60, muted: false };
+    const m = st.muted ? 0 : 1;
+    this.master.gain.setTargetAtTime(m, this.ctx.currentTime, 0.05);
+    this.bgmBus.gain.setTargetAtTime((st.bgm / 100) * 0.5 * m, this.ctx.currentTime, 0.05);
+    this.sfxBus.gain.setTargetAtTime((st.sfx / 100) * 0.9 * m, this.ctx.currentTime, 0.05);
+  },
+  tone(freq, dur, type, vol, when, slideTo, bus) {
+    if (!this.ready) return;
+    const t = when || this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 4200;
+    o.connect(f); f.connect(g); g.connect(bus || this.sfxBus);
+    o.start(t); o.stop(t + dur + 0.03);
+  },
+  noise(dur, vol, when, hp, bus) {
+    if (!this.ready) return;
+    const t = when || this.ctx.currentTime;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'highpass'; f.frequency.value = hp || 1200;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(bus || this.sfxBus);
+    src.start(t); src.stop(t + dur + 0.02);
+  },
+  kick(when, vol) {
+    if (!this.ready) return;
+    const t = when || this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.13);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol || 0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(this.bgmBus);
+    o.start(t); o.stop(t + 0.18);
+  },
+  sfx(name) {
+    if (!this.ready || !A || !A.S || A.S.settings.muted) return;
+    const t = this.ctx.currentTime;
+    switch (name) {
+      case 'select': this.tone(880, 0.05, 'square', 0.16, t); this.tone(1320, 0.05, 'square', 0.1, t + 0.05); break;
+      case 'hit': this.noise(0.07, 0.14, t, 1100); this.tone(200, 0.08, 'square', 0.12, t, 110); break;
+      case 'crit': this.noise(0.13, 0.24, t, 700); this.tone(520, 0.13, 'sawtooth', 0.15, t, 140); break;
+      case 'levelup': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.13, 'square', 0.16, t + i * 0.085)); break;
+      case 'gacha': [659, 784, 988, 1319, 1568].forEach((f, i) => this.tone(f, 0.11, 'square', 0.17, t + i * 0.06)); this.noise(0.25, 0.12, t + 0.28, 3200); break;
+      case 'enhance': this.noise(0.1, 0.22, t, 900); this.tone(392, 0.08, 'square', 0.15, t); this.tone(784, 0.14, 'square', 0.17, t + 0.09); break;
+      case 'coin': this.tone(1047, 0.06, 'square', 0.14, t); this.tone(1568, 0.09, 'square', 0.12, t + 0.05); break;
+      case 'heal': this.tone(523, 0.1, 'sine', 0.2, t); this.tone(784, 0.13, 'sine', 0.16, t + 0.09); break;
+      case 'ult': {
+        [0, 0.06, 0.12, 0.18].forEach((dt, i) => this.tone(330 + i * 220, 0.16, 'sawtooth', 0.16, t + dt, null));
+        this.noise(0.35, 0.18, t + 0.2, 500);
+        break;
+      }
+      case 'bosswin': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.2, 'square', 0.19, t + i * 0.14)); break;
+      case 'bosslose': this.tone(330, 0.5, 'sawtooth', 0.16, t, 90); this.tone(220, 0.7, 'square', 0.12, t + 0.2, 80); break;
+      case 'death': this.tone(440, 0.6, 'triangle', 0.18, t, 70); break;
+      case 'error': this.tone(140, 0.2, 'sawtooth', 0.15, t, 90); break;
+      case 'job': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.18, 'square', 0.18, t + i * 0.1)); break;
+      default: break;
+    }
+  },
+};
+
+/* --- 칩튠 BGM: 16분음표 스케줄러 --- */
+const NOTE_MAP = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+function nm(s) {
+  const m = /^([A-G]#?)(-?\d)$/.exec(s);
+  if (!m) return 60;
+  return NOTE_MAP[m[1]] + (parseInt(m[2], 10) + 1) * 12;
+}
+const CHORDS = {
+  C: ['C', [0, 4, 7]], Dm: ['D', [0, 3, 7]], Em: ['E', [0, 3, 7]], F: ['F', [0, 4, 7]],
+  G: ['G', [0, 4, 7]], Am: ['A', [0, 3, 7]], Bb: ['A#', [0, 4, 7]], Ab: ['G#', [0, 4, 7]],
+  Bm: ['B', [0, 3, 7]], Cm: ['C', [0, 3, 7]], Eb: ['D#', [0, 4, 7]], Fm: ['F', [0, 3, 7]],
+  Gm: ['G', [0, 3, 7]], D: ['D', [0, 4, 7]], E: ['E', [0, 4, 7]], A: ['A', [0, 4, 7]], B: ['B', [0, 4, 7]],
+};
+function melody(str, startBar) {
+  return str.trim().split(/\s+/).filter(Boolean).map((tok) => {
+    const [st, note, len] = tok.split(':');
+    return [(startBar || 0) * 16 + parseInt(st, 10), nm(note), parseInt(len || '2', 10)];
   });
+}
+const TRACKS = {
+  town: {
+    bpm: 104, bars: 4, loop: true,
+    prog: ['C', 'Am', 'F', 'G'],
+    bass: [0, 0, 7, 0, 12, 0, 7, 0],
+    arp: [0, 1, 2, 1, 0, 2, 1, 2],
+    arpOct: 1, arpType: 'triangle', arpVol: 0.05,
+    leadType: 'square', leadVol: 0.12,
+    drums: 'k.h.s.h.k.h.s.h.',
+    lead: [].concat(
+      melody('0:E5:2 2:G5:2 4:C6:2 6:B5:2 8:G5:4 12:E5:2 14:D5:2', 0),
+      melody('0:C5:2 2:E5:2 4:A5:2 6:G5:2 8:E5:4 12:C5:4', 1),
+      melody('0:F5:2 2:A5:2 4:C6:2 6:A5:2 8:G5:2 10:F5:2 12:D5:4', 2),
+      melody('0:G5:2 2:B5:2 4:D6:2 6:B5:2 8:C6:4 12:G5:2 14:D5:2', 3),
+    ),
+  },
+  hunt: {
+    bpm: 148, bars: 4, loop: true,
+    prog: ['Em', 'C', 'G', 'D'],
+    bass: [0, 0, 12, 0, 0, 12, 0, 12],
+    arp: [0, 1, 2, 3, 2, 1, 2, 3],
+    arpOct: 1, arpType: 'square', arpVol: 0.03,
+    leadType: 'square', leadVol: 0.13,
+    drums: 'k.hks.hkk.hks.hk',
+    lead: [].concat(
+      melody('0:E5:2 2:G5:2 4:B5:2 6:A5:2 8:G5:2 10:E5:2 12:D5:2 14:E5:2', 0),
+      melody('0:C5:2 2:E5:2 4:G5:2 6:E5:2 8:A5:4 12:G5:2 14:E5:2', 1),
+      melody('0:G5:2 2:B5:2 4:D6:2 6:B5:2 8:A5:2 10:G5:2 12:E5:4', 2),
+      melody('0:D5:2 2:F#5:2 4:A5:2 6:F#5:2 8:E5:2 10:D5:2 12:B4:4', 3),
+    ),
+  },
+  boss: {
+    bpm: 170, bars: 4, loop: true,
+    prog: ['Cm', 'Ab', 'Bb', 'G'],
+    bass: [0, 12, 0, 12, 0, 12, 7, 12],
+    arp: [0, 2, 1, 2, 0, 2, 1, 2],
+    arpOct: 1, arpType: 'sawtooth', arpVol: 0.028,
+    leadType: 'square', leadVol: 0.145,
+    drums: 'k.hks.hkk.hks.ht',
+    lead: [].concat(
+      melody('0:C5:2 2:D#5:2 4:G5:2 6:C6:2 8:A#5:2 10:G5:2 12:D#5:2 14:C5:2', 0),
+      melody('0:G#4:2 2:C5:2 4:D#5:2 6:G#5:2 8:G5:2 10:D#5:2 12:C5:4', 1),
+      melody('0:A#4:2 2:D5:2 4:F5:2 6:A#5:2 8:G#5:2 10:F5:2 12:D5:4', 2),
+      melody('0:G4:2 2:B4:2 4:D5:2 6:G5:2 8:F#5:2 10:D5:2 12:B4:4', 3),
+    ),
+  },
+  victory: {
+    bpm: 150, bars: 2, loop: false,
+    prog: ['C', 'G'],
+    bass: [0, 0, 0, 0, 0, 0, 7, 12],
+    arp: [0, 1, 2, 3, 2, 1, 2, 3],
+    arpOct: 1, arpType: 'square', arpVol: 0.055,
+    leadType: 'square', leadVol: 0.16,
+    drums: 'k.hks.hkk.hks.hk',
+    lead: [].concat(
+      melody('0:C5:1 1:E5:1 2:G5:1 3:C6:1 4:E6:2 6:D6:2 8:C6:4', 0),
+      melody('0:G5:2 2:B5:2 4:D6:2 6:G6:4 10:F#6:2 12:G6:4', 1),
+    ),
+  },
+};
+
+const Music = {
+  name: null, step: 0, next: 0, timer: null, playing: false,
+  set(name) {
+    if (this.name === name) return;
+    this.name = name;
+    if (!Sound.ready) return;
+    this.stop();
+    if (!name) return;
+    this.start(name);
+  },
+  start(name) {
+    const tr = TRACKS[name];
+    if (!tr || !Sound.ready) return;
+    this.tr = tr; this.step = 0; this.next = Sound.ctx.currentTime + 0.08; this.playing = true;
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 25);
+  },
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null; this.playing = false;
+  },
+  resume() {
+    if (Sound.ready && this.name && !this.playing) this.start(this.name);
+  },
+  playOnce(name) {
+    this.stop();
+    this.name = name;
+    this.start(name);
+    const tr = TRACKS[name];
+    if (tr && !tr.loop) {
+      const ms = (tr.bars * 16 * (60 / tr.bpm / 4)) * 1000 + 300;
+      setTimeout(() => { if (this.name === name) this.set(name === 'victory' ? null : 'hunt'); }, ms);
+    }
+  },
+  tick() {
+    if (!this.playing || !Sound.ctx) return;
+    const ctx = Sound.ctx, tr = this.tr;
+    const stepDur = 60 / tr.bpm / 4;
+    while (this.next < ctx.currentTime + 0.14) {
+      this.playStep(this.step, this.next, stepDur);
+      this.step++;
+      if (this.step >= tr.bars * 16) {
+        if (tr.loop) this.step = 0;
+        else { this.stop(); return; }
+      }
+      this.next += stepDur;
+    }
+  },
+  playStep(step, t, stepDur) {
+    const tr = this.tr;
+    const bar = Math.floor(step / 16), s = step % 16;
+    const ch = CHORDS[tr.prog[bar % tr.prog.length]] || CHORDS.C;
+    const root = nm(ch[0] + '2');
+    const tones = ch[1];
+    if (s % 2 === 0) {
+      const off = tr.bass[(s / 2) % tr.bass.length];
+      Sound.tone(root + off + 12, stepDur * 1.6, 'triangle', 0.2, t, null, Sound.bgmBus);
+    }
+    const ai = tr.arp[s % tr.arp.length];
+    const tone = tones[ai % tones.length];
+    const oct = 12 * (tr.arpOct + Math.floor(ai / tones.length));
+    Sound.tone(root + tone + oct + 12, stepDur * 0.85, tr.arpType, tr.arpVol, t, null, Sound.bgmBus);
+    const d = tr.drums[s] || '.';
+    if (d === 'k') Sound.kick(t, 0.4);
+    else if (d === 's') Sound.noise(0.09, 0.12, t, 1500, Sound.bgmBus);
+    else if (d === 'h') Sound.noise(0.03, 0.045, t, 7200, Sound.bgmBus);
+    else if (d === 't') Sound.tone(90, 0.09, 'sine', 0.14, t, 60, Sound.bgmBus);
+    for (const [st, note, len] of tr.lead) {
+      if (st === step) {
+        Sound.tone(note, len * stepDur * 0.95, tr.leadType, tr.leadVol, t, null, Sound.bgmBus);
+        Sound.tone(note - 12, len * stepDur * 0.95, 'triangle', tr.leadVol * 0.32, t, null, Sound.bgmBus);
+      }
+    }
+  },
+};
+
+/* =====================================================================
+   2. 화면 상태
+   ===================================================================== */
+let invFilter = 'all';
+let toastTimer = null;
+let focusKey = null;
+let lastLogLen = 0;
+let lastPaint = 0;
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+
+function focusByKey(key) {
+  if (!key) return;
+  const el = document.querySelector('[data-fk="' + key + '"]');
+  if (el) { try { el.focus({ preventScroll: false }); } catch (e) { } }
+}
+
+function clearLive() {
+  $('announce').hidden = true; $('announce').textContent = '';
+  $('alert').hidden = true; $('alert').textContent = '';
+}
+function go(screen, focusId) {
+  if (A.S.screen !== screen) clearLive();
+  A.S.screen = screen;
+  render();
+  const h = { title: 'h-title', hunt: 'h-hunt', stats: 'h-stats', job: 'h-job', equip: 'h-equip', pets: 'h-pets', dungeon: 'h-dungeon', status: 'h-status' }[screen];
+  if (focusId && $(focusId)) { try { $(focusId).focus(); } catch (e) { } }
+  else if (h && $(h)) { try { $(h).focus(); } catch (e) { } }
+  window.scrollTo(0, 0);
+  soundForScreen(screen);
+}
+
+function soundForScreen(screen) {
+  if (screen === 'hunt') {
+    if (A.S.run.boss) Music.set('boss');
+    else if (A.S.run.auto) Music.set('hunt');
+    else Music.set('town');
+  } else if (screen === 'title') Music.set('town');
+  else Music.set('town');
+}
+
+/* =====================================================================
+   3. 소식 알림 — 중요 이벤트만 live 영역에 넣는다
+   ===================================================================== */
+const MILESTONES = new Set([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500, 700, 1000]);
+const ASSERTIVE = new Set(['boss-win', 'boss-lose', 'job', 'death']);
+
+let sayTimer = null;
+function say(text, assertive, doFocus) {
+  const polite = $('announce'), alert = $('alert');
+  if (sayTimer) { clearTimeout(sayTimer); sayTimer = null; }
+  /* 소식은 12초 뒤에 조용히 접는다 (읽던 사람을 방해하지 않도록 내용만 지운다) */
+  sayTimer = setTimeout(() => {
+    for (const el of [polite, alert]) {
+      if (el.textContent === text) { el.hidden = true; el.textContent = ''; }
+    }
+  }, 12000);
+  if (assertive) {
+    polite.hidden = true; polite.textContent = '';
+    alert.textContent = text;
+    alert.hidden = false;
+    if (doFocus) { try { alert.focus({ preventScroll: false }); } catch (e) { } }
+  } else {
+    alert.hidden = true; alert.textContent = '';
+    polite.textContent = text;
+    polite.hidden = false;
+    if (doFocus) { try { polite.focus({ preventScroll: true }); } catch (e) { } }
+  }
+}
+
+function onGameEvent(ev) {
+  const auto = A.S.settings.autoRead;
+  switch (ev.type) {
+    case 'levelup': {
+      /* 레벨업은 자주 일어난다 — 의미 있는 구간에서만 소리 내어 알린다 */
+      const lv = A.S.p.level;
+      if (MILESTONES.has(lv)) { say(ev.text, false, false); Sound.sfx('levelup'); }
+      break;
+    }
+    case 'boss-start': say(ev.text, true, auto); Sound.sfx('ult'); break;
+    case 'boss-win': say(ev.text, true, auto); Sound.sfx('bosswin'); Music.playOnce('victory'); break;
+    case 'boss-lose': say(ev.text, true, auto); Sound.sfx('bosslose'); break;
+    case 'death': say(ev.text, true, auto); Sound.sfx('death'); break;
+    case 'revive': say(ev.text, false, auto); Sound.sfx('heal'); break;
+    case 'job': say(ev.text, true, auto); Sound.sfx('job'); break;
+    case 'gacha': say(ev.text, true, auto); Sound.sfx('gacha'); break;
+    case 'pet': say(ev.text, false, auto); Sound.sfx('gacha'); break;
+    case 'fuse': say(ev.text, false, auto); Sound.sfx('enhance'); break;
+    case 'dungeon': say(ev.text, true, auto); Sound.sfx('coin'); break;
+    case 'ult': break; /* 필살기는 효과음과 기록으로 충분 */
+    case 'offline': say(ev.text, false, auto); break;
+    case 'start': say(ev.text, false, false); break;
+    default: break;
+  }
+  /* 구조가 바뀌는 사건만 화면을 다시 그린다 (레벨업은 숫자만 갱신) */
+  const rebuild = ['boss-start', 'boss-win', 'boss-lose', 'death', 'revive', 'start', 'job', 'offline'];
+  if (A.S.screen === 'hunt') {
+    if (rebuild.includes(ev.type)) renderHunt(); else paintHunt();
+  }
+  if (A.S.screen === 'equip' && (ev.type === 'gacha' || ev.type === 'fuse')) renderEquip();
+  if (A.S.screen === 'pets' && ev.type === 'pet') renderPets();
+  if (A.S.screen === 'dungeon' && ev.type === 'dungeon') renderDungeon();
+}
+
+/* =====================================================================
+   4. 공통 조각
+   ===================================================================== */
+function hpBar(cur, max, cls, label) {
+  const p = max > 0 ? Math.max(0, Math.min(100, Math.round((cur / max) * 100))) : 0;
+  const extra = p > 50 ? '' : (p > 20 ? ' mid' : ' low');
+  return '<div class="hpbar' + extra + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + esc(label) + ' ' + p + '퍼센트"><span style="width:' + p + '%"></span></div>';
+}
+function bar(cur, max) {
+  const p = max > 0 ? Math.max(0, Math.min(100, Math.round((cur / max) * 100))) : 0;
+  return '<div class="bar" role="img" aria-label="' + p + '퍼센트"><span style="width:' + p + '%"></span></div>';
+}
+function gradeTag(g) {
+  const gi = A.gradeInfo(g);
+  return '<span class="gtag g' + g + '">' + esc(gi.name) + '</span>';
+}
+function itemLines(it) {
+  if (!it.lines || !it.lines.length) return '';
+  return '<span class="lines">' + it.lines.map((l) => esc(l.name) + ' +' + l.value + esc(l.unit)).join(' · ') + '</span>';
+}
+
+/* =====================================================================
+   5. HUD
+   ===================================================================== */
+function renderHud() {
+  const h = $('hud');
+  if (!A || !A.S) return;
+  const S = A.S;
+  if (!S.meta.startedAt && S.stage <= 1) {
+    h.innerHTML = '<span>새 모험을 시작하세요.</span>';
+    return;
+  }
+  const d = A.derived();
+  const st = A.stageInfo(S.stage);
+  const hpPct = Math.round((S.run.hp / d.maxHp) * 100);
+  const auto = S.run.boss ? '보스전' : (S.run.auto ? '자동 사냥 중' : '멈춤');
+  h.innerHTML =
+    '<span><b>' + esc(S.p.name) + '</b> Lv.' + S.p.level + ' ' + esc(A.jobName()) + '</span>' +
+    '<span>스테이지 <b>' + S.stage + '</b> · ' + esc(st.region.short) + '</span>' +
+    '<span>체력 <b>' + hpPct + '%</b></span>' +
+    '<span>골드 <b>' + A.fmt(S.p.gold) + '</b></span>' +
+    '<span>다이아 <b>' + A.fmt(S.p.dia) + '</b></span>' +
+    '<span>강화석 <b>' + A.fmt(S.p.stone) + '</b></span>' +
+    '<span class="' + (S.run.auto && !S.run.boss ? 'good' : 'bad') + '">' + auto + '</span>';
+}
+
+/* =====================================================================
+   6. 타이틀
+   ===================================================================== */
+function renderTitle() {
+  const S = A.S;
+  const acts = [];
+  const has = S.meta.startedAt > 0 || S.stage > 1;
+  if (has) {
+    acts.push('<button class="btn primary" data-act="continue" data-k="1" data-fk="continue">이어하기 — ' + esc(A.stageInfo(S.stage).label) + ', Lv.' + S.p.level + '</button>');
+    acts.push('<button class="btn" data-act="new-game" data-k="2" data-fk="new-game">새로 시작 (지금 기록은 사라집니다)</button>');
+  } else {
+    acts.push('<button class="btn primary" data-act="new-game" data-k="1" data-fk="new-game">모험 시작</button>');
+  }
+  acts.push('<button class="btn" data-act="goto" data-screen="status" data-k="3" data-fk="status">전투 현황 보기</button>');
+  $('title-actions').innerHTML = acts.join('');
+
+  const box = $('offline-box');
+  if (S.offline && S.offline.pending) {
+    box.hidden = false;
+    $('offline-text').textContent = S.offline.text;
+    $('offline-actions').innerHTML =
+      '<button class="btn primary" data-act="claim-offline" data-fk="claim-offline">오프라인 보상 받기</button>';
+  } else {
+    box.hidden = true;
+  }
+  syncSettingsUI();
+}
+
+/* =====================================================================
+   7. 사냥
+   ===================================================================== */
+function renderHunt() {
+  const S = A.S;
+  const d = A.derived();
+  const st = A.stageInfo(S.stage);
+  const boss = S.run.boss;
+  const mob = S.run.mob;
+  const kills = S.run.killsTotal;
+  const parts = [];
+
+  parts.push('<div class="panel tight">' +
+    '<p class="mono"><b>' + esc(st.label) + '</b> · 몬스터 Lv.' + st.mobLv + ' · 권장 전투력 ' + A.fmt(st.mobHp * 4) + '</p>' +
+    '<p class="small">' + esc(st.region.desc) + (st.stage <= 100 ? ' (' + (st.inRegion) + '/10)' : '') + '</p>' +
+    '</div>');
+
+  if (boss) {
+    parts.push('<div class="foe bossfoe">' +
+      '<div class="row-top"><span class="name big">' + esc(boss.name) + '</span><span class="tags">Lv.' + boss.lv + ' · 보스</span></div>' +
+      hpBar(boss.hp, boss.max, '', '보스 체력') +
+      '<p class="hpbar-text">보스 체력 ' + A.fmt(boss.hp) + ' / ' + A.fmt(boss.max) + '</p>' +
+      '<p class="mono" id="boss-timer">남은 시간 ' + Math.ceil(boss.left) + '초</p>' +
+      '</div>');
+  } else if (mob) {
+    parts.push('<div class="foe">' +
+      '<div class="row-top"><span class="name big">' + esc(mob.name) + '</span><span class="tags">Lv.' + mob.lv + '</span></div>' +
+      hpBar(mob.hp, mob.max, '', '몬스터 체력') +
+      '<p class="hpbar-text">몬스터 체력 ' + A.fmt(mob.hp) + ' / ' + A.fmt(mob.max) + '</p>' +
+      '</div>');
+  } else {
+    parts.push('<div class="foe"><p>지금은 사냥이 멈춰 있습니다.</p></div>');
+  }
+
+  parts.push('<div class="me">' +
+    '<div class="row-top"><span class="name">' + esc(S.p.name) + ' Lv.' + S.p.level + ' ' + esc(A.jobName()) + '</span>' +
+    '<span class="tags">공격력 ' + A.fmt(d.atk) + ' · 전투력 ' + A.fmt(d.power) + '</span></div>' +
+    hpBar(S.run.hp, d.maxHp, '', '내 체력') +
+    '<p class="hpbar-text">내 체력 ' + A.fmt(S.run.hp) + ' / ' + A.fmt(d.maxHp) + ' · 처치 ' + A.fmt(kills) + '마리</p>' +
+    '</div>');
+
+  if (S.run.hp <= 0) {
+    parts.push('<p class="announce">쓰러졌습니다. 체력을 회복하면 다시 사냥합니다. 잃는 것은 없습니다.</p>');
+  }
+
+  $('hunt-body').innerHTML = parts.join('');
+
+  const bp = A.bossProgress();
+  const acts = [];
+  acts.push('<button class="btn primary" data-act="read-status" data-k="1" data-fk="read-status">전투 현황 읽기 <span class="meta">지금 상태를 한 번에 들려 드립니다</span></button>');
+  if (S.run.hp <= 0) {
+    acts.push('<button class="btn primary" data-act="revive" data-k="2" data-fk="revive">체력 회복하고 다시 시작</button>');
+  } else if (boss) {
+    acts.push('<button class="btn" data-act="ult" data-k="2" data-fk="ult">필살기 — ' + esc(A.jobDef() ? A.jobDef().ult.name : '전직 후 사용') + (S.run.ultCd > 0 ? ' (준비 ' + Math.ceil(S.run.ultCd) + '초)' : ' 준비 완료') + '</button>');
+  } else {
+    acts.push('<button class="btn" data-act="toggle-auto" data-k="2" data-fk="toggle-auto" aria-pressed="' + (S.run.auto ? 'true' : 'false') + '">자동 사냥 ' + (S.run.auto ? '끄기' : '켜기') + '</button>');
+    acts.push('<button class="btn primary" data-act="boss" data-k="3" data-fk="boss">보스 도전 — ' + esc(st.bossName) + ' (30초)<span class="meta">' + (bp.can ? '지금 전투력이면 약 ' + bp.secs + '초에 처치할 수 있습니다' : '예상 ' + bp.secs + '초 — 조금 더 키우고 도전하세요') + '</span></button>');
+    if (A.jobDef()) acts.push('<button class="btn" data-act="ult" data-k="4" data-fk="ult">필살기 — ' + esc(A.jobDef().ult.name) + (S.run.ultCd > 0 ? ' (준비 ' + Math.ceil(S.run.ultCd) + '초)' : ' 준비 완료') + '</button>');
+  }
+  acts.push('<button class="btn" data-act="goto" data-screen="stats" data-k="5" data-fk="goto-stats">스탯 강화 — 골드 ' + A.fmt(S.p.gold) + '</button>');
+  acts.push('<button class="btn" data-act="goto" data-screen="equip" data-k="6" data-fk="goto-equip">장비 — 무기·방어구·장신구</button>');
+  acts.push('<button class="btn" data-act="goto" data-screen="pets" data-k="7" data-fk="goto-pets">동료·어빌리티</button>');
+  acts.push('<button class="btn" data-act="goto" data-screen="dungeon" data-k="8" data-fk="goto-dungeon">일일 던전 — 오늘 남은 입장 ' + (A.dungeonLeft('gold') + A.dungeonLeft('stone') + A.dungeonLeft('raid')) + '회</button>');
+  acts.push('<button class="btn" data-act="goto" data-screen="job" data-k="9" data-fk="goto-job">전직·스킬 — ' + esc(A.jobName()) + (A.canAdvance() ? ' (전직 가능!)' : '') + '</button>');
+  $('hunt-actions').innerHTML = acts.join('');
+
+  const logs = S.log.slice(-6).reverse();
+  $('hunt-log-box').innerHTML = '<details><summary>최근 기록 — 마지막 ' + logs.length + '줄</summary><ul id="log" aria-live="off">' +
+    (logs.length ? logs.map((l) => '<li>' + esc(l) + '</li>').join('') : '<li>아직 기록이 없습니다.</li>') + '</ul></details>';
+
+  lastLogLen = S.log.length;
+  paintHunt();
+}
+
+/* 1초마다 바뀌는 숫자 — live 아님, 초점 없음 */
+function paintHunt() {
+  const S = A.S;
+  if (!S || S.screen !== 'hunt') return;
+  const d = A.derived();
+  const boss = S.run.boss;
+  const mob = S.run.mob;
+  const meBar = document.querySelector('#hunt-body .me .hpbar');
+  if (meBar) {
+    const p = Math.max(0, Math.min(100, Math.round((S.run.hp / d.maxHp) * 100)));
+    meBar.setAttribute('aria-label', '내 체력 ' + p + '퍼센트');
+    meBar.className = 'hpbar' + (p > 50 ? '' : p > 20 ? ' mid' : ' low');
+    meBar.firstChild.style.width = p + '%';
+    const t = document.querySelector('#hunt-body .me .hpbar-text');
+    if (t) t.textContent = '내 체력 ' + A.fmt(S.run.hp) + ' / ' + A.fmt(d.maxHp) + ' · 처치 ' + A.fmt(S.run.killsTotal) + '마리';
+  }
+  const foe = document.querySelector('#hunt-body .foe');
+  if (foe) {
+    const bar = foe.querySelector('.hpbar');
+    const txt = foe.querySelector('.hpbar-text');
+    if (boss) {
+      const p = Math.max(0, Math.min(100, Math.round((boss.hp / boss.max) * 100)));
+      if (bar) { bar.setAttribute('aria-label', '보스 체력 ' + p + '퍼센트'); bar.firstChild.style.width = p + '%'; }
+      if (txt) txt.textContent = '보스 체력 ' + A.fmt(boss.hp) + ' / ' + A.fmt(boss.max);
+      const timer = $('boss-timer');
+      if (timer) timer.textContent = '남은 시간 ' + Math.ceil(boss.left) + '초';
+    } else if (mob) {
+      const p = Math.max(0, Math.min(100, Math.round((mob.hp / mob.max) * 100)));
+      if (bar) { bar.setAttribute('aria-label', '몬스터 체력 ' + p + '퍼센트'); bar.firstChild.style.width = p + '%'; }
+      if (txt) txt.textContent = '몬스터 체력 ' + A.fmt(mob.hp) + ' / ' + A.fmt(mob.max);
+    }
+  }
+  renderHud();
+}
+
+/* =====================================================================
+   8. 스탯 강화
+   ===================================================================== */
+function renderStats() {
+  const S = A.S;
+  $('stats-gold').textContent = '보유 골드 ' + A.fmt(S.p.gold) + ' · 전투력 ' + A.fmt(A.derived().power);
+  const rows = A.STAT_UP.map((def, i) => {
+    const lv = S.p.up[def.key] || 0;
+    const cost = A.statCost(def.key, lv);
+    const maxed = lv >= def.max;
+    const afford = S.p.gold >= cost;
+    return '<div class="stat">' +
+      '<div class="row-top"><span class="name">' + (i + 1) + '. ' + esc(def.name) + '</span>' +
+      '<span class="val">' + (def.key === 'crit' || def.key === 'critDmg' || def.key === 'atkSpd' || def.key === 'gold' || def.key === 'exp' ? '+' + (Math.round(lv * def.add * 10) / 10) + '%' : '+' + A.fmt(lv * def.add)) + '</span>' +
+      '<span class="cost">' + lv + '회 강화됨</span></div>' +
+      '<p class="small">' + esc(def.desc) + ' (1회 ' + esc(def.unit) + ')</p>' +
+      '<p class="cost">' + (maxed ? '최대치입니다.' : '다음 1회: ' + A.fmt(cost) + ' 골드' + (afford ? '' : ' — 골드 부족')) + '</p>' +
+      '<div class="btns">' +
+      '<button class="btn" data-act="stat-buy" data-key="' + def.key + '" data-count="1" data-fk="stat-' + def.key + '-1" ' + (maxed || !afford ? 'disabled' : '') + '>1회</button>' +
+      '<button class="btn" data-act="stat-buy" data-key="' + def.key + '" data-count="10" data-fk="stat-' + def.key + '-10" ' + (maxed ? 'disabled' : '') + '>10회</button>' +
+      '<button class="btn" data-act="stat-buy" data-key="' + def.key + '" data-count="100" data-fk="stat-' + def.key + '-100" ' + (maxed ? 'disabled' : '') + '>100회</button>' +
+      '<button class="btn" data-act="stat-buy" data-key="' + def.key + '" data-count="max" data-k="' + (i + 1) + '" data-fk="stat-' + def.key + '-max" ' + (maxed ? 'disabled' : '') + '>최대</button>' +
+      '</div></div>';
+  });
+  $('stats-list').innerHTML = rows.join('');
+  $('stats-actions').innerHTML = '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+}
+
+/* =====================================================================
+   9. 전직·스킬
+   ===================================================================== */
+function renderJob() {
+  const S = A.S;
+  const parts = [];
+  const need = A.jobTierNeed();
+  parts.push('<div class="panel tight">' +
+    '<p><b>' + esc(A.jobName()) + '</b> · ' + S.p.tier + '차 · Lv.' + S.p.level + ' · 스킬 포인트 <b>' + S.p.sp + '</b></p>' +
+    '<p class="small">' + (need === null ? '4차 전직까지 모두 마쳤습니다.' : '다음 전직: Lv.' + need + (S.p.tier === 0 ? ' — 직업 선택' : ' — ' + (S.p.tier + 1) + '차 전직')) + '</p>' +
+    '</div>');
+
+  const acts = [];
+  if (S.p.tier === 0) {
+    parts.push('<div class="panel"><h3>1차 전직 — 직업을 고르세요</h3><p class="small">Lv.10이 되면 아래 네 직업 중 하나를 고를 수 있습니다. 나중에 바꿀 수 없으니 천천히 고르세요.</p></div>');
+    A.JOB_ORDER.forEach((id, i) => {
+      const j = A.JOBS[id];
+      const ok = S.p.level >= 10;
+      acts.push('<button class="btn" data-act="job-pick" data-job="' + id + '" data-k="' + (i + 1) + '" data-fk="job-' + id + '" ' + (ok ? '' : 'disabled') + '>' +
+        esc(j.name) + ' — ' + esc(j.tiers[0]) + '<span class="meta">' + esc(j.desc) + ' 필살기: ' + esc(j.ult.name) + '</span></button>');
+    });
+    if (S.p.level < 10) acts.push('<p class="small">Lv.10까지 ' + (10 - S.p.level) + '레벨 남았습니다.</p>');
+  } else if (S.p.tier < 4) {
+    const j = A.jobDef();
+    const ok = S.p.level >= need;
+    acts.push('<button class="btn primary" data-act="job-advance" data-k="1" data-fk="job-advance" ' + (ok ? '' : 'disabled') + '>' +
+      (S.p.tier + 1) + '차 전직 — ' + esc(j.tiers[S.p.tier]) + (ok ? ' (지금 가능!)' : ' (Lv.' + need + ' 필요)') +
+      '<span class="meta">스킬 포인트 2개와 새 스킬이 열립니다.</span></button>');
+  } else {
+    acts.push('<p class="small">4차 전직을 마쳤습니다. 스킬 포인트로 스킬을 올려 더 강해지세요.</p>');
+  }
+  $('job-body').innerHTML = parts.join('');
+  $('job-actions').innerHTML = acts.join('') + '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+
+  /* 스킬 */
+  const j = A.jobDef();
+  const rows = [];
+  if (!j) {
+    rows.push('<div class="panel tight"><p>전직하면 스킬이 열립니다.</p></div>');
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const isPassive = i === 3;
+      const def = isPassive ? j.passive : j.skills[i];
+      const unlockTier = isPassive ? 4 : i + 1;
+      const lv = S.p.skills[i] || 0;
+      const locked = S.p.tier < unlockTier;
+      const maxed = lv >= 10;
+      const eff = isPassive
+        ? (def.name + ' — ' + def.desc + ' 현재 +' + (Math.round(A.passiveValue() * 10) / 10) + '%')
+        : (def.name + ' — ' + def.desc + ' 쿨타임 ' + def.cd + '초 · 위력 ' + (Math.round(def.mul * (1 + 0.08 * lv) * 100) / 100) + '배');
+      rows.push('<div class="stat">' +
+        '<div class="row-top"><span class="name">' + (i + 1) + '. ' + esc(def.name) + (isPassive ? ' (패시브)' : '') + '</span>' +
+        '<span class="val">Lv.' + lv + '/10</span></div>' +
+        '<p class="small">' + esc(eff) + '</p>' +
+        '<p class="cost">' + (locked ? unlockTier + '차 전직에 열립니다.' : (maxed ? '최고 레벨입니다.' : '스킬 포인트 1개로 올립니다.')) + '</p>' +
+        '<div class="btns"><button class="btn" data-act="skill-up" data-idx="' + i + '" data-fk="skill-' + i + '" ' + (locked || maxed || S.p.sp <= 0 ? 'disabled' : '') + '>스킬 올리기</button></div>' +
+        '</div>');
+    }
+    rows.push('<p class="small">필살기: ' + esc(j.ult.name) + ' — ' + esc(j.ult.desc) + ' 쿨타임 ' + j.ult.cd + '초, 위력 ' + (Math.round(A.ultMul() * 100) / 100) + '배. 사냥 화면에서 직접 누릅니다.</p>');
+  }
+  $('skill-body').innerHTML = rows.join('');
+}
+
+/* =====================================================================
+   10. 장비
+   ===================================================================== */
+function renderEquip() {
+  const S = A.S;
+  const d = A.derived();
+  const parts = [];
+  parts.push('<div class="panel tight"><p>전투력 <b>' + A.fmt(d.power) + '</b> · 공격력 ' + A.fmt(d.atk) + ' · 최대 체력 ' + A.fmt(d.maxHp) + ' · 다이아 ' + A.fmt(S.p.dia) + ' · 강화석 ' + A.fmt(S.p.stone) + '</p></div>');
+
+  const eq = [];
+  for (const slot of A.SLOTS) {
+    const it = A.itemById(S.p.equip[slot.key]);
+    if (!it) {
+      eq.push('<div class="card"><h3>' + esc(slot.name) + '</h3><p class="small">비어 있습니다.</p>' +
+        '<button class="btn" data-act="goto" data-screen="equip" data-fk="equip-' + slot.key + '" disabled>장착된 장비 없음</button></div>');
+    } else {
+      eq.push('<div class="card"><h3>' + esc(slot.name) + ' — ' + gradeTag(it.grade) + ' ' + esc(A.itemFullName(it)) + '</h3>' +
+        '<p>' + esc(A.itemMainText(it)) + '</p>' + itemLines(it) +
+        '<div class="btns"><button class="btn" data-act="unequip" data-slot="' + slot.key + '" data-fk="unequip-' + slot.key + '">벗기</button>' +
+        '<button class="btn" data-act="enhance" data-id="' + it.id + '" data-fk="enh-' + it.id + '">강화 (+' + it.enh + ' → +' + (it.enh + 1) + ', 강화석 ' + (2 * (it.enh + 1)) + '개)</button></div>' +
+        '</div>');
+    }
+  }
+  parts.push('<h3>장착 중</h3>' + eq.join(''));
+  $('equip-body').innerHTML = parts.join('');
+
+  $('equip-actions').innerHTML =
+    '<button class="btn primary" data-act="gacha" data-n="1" data-fk="gacha-1">장비 뽑기 1회 — 다이아 ' + A.fmt(300) + '</button>' +
+    '<button class="btn primary" data-act="gacha" data-n="10" data-fk="gacha-10">장비 뽑기 10회 — 다이아 ' + A.fmt(2700) + ' (10% 할인)</button>' +
+    '<button class="btn" data-act="auto-equip" data-fk="auto-equip">최고 전투력 자동 장착</button>' +
+    '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+
+  /* 합성·분해 */
+  const counts = {};
+  for (const it of S.inv) counts[it.grade] = (counts[it.grade] || 0) + 1;
+  const fuseRows = [];
+  for (let g = 1; g <= 5; g++) {
+    const free = S.inv.filter((it) => it.grade === g && !A.SLOTS.some((s) => S.p.equip[s.key] === it.id)).length;
+    fuseRows.push('<div class="card"><h3>' + A.gradeInfo(g).name + ' — ' + free + '개</h3>' +
+      '<div class="btns">' +
+      '<button class="btn" data-act="fuse" data-grade="' + g + '" data-fk="fuse-' + g + '" ' + (free >= 5 ? '' : 'disabled') + '>5개 합성 → ' + A.gradeInfo(g + 1).name + '</button>' +
+      '<button class="btn" data-act="decompose" data-grade="' + g + '" data-fk="dec-' + g + '" ' + (free > 0 ? '' : 'disabled') + '>일괄 분해 (강화석 +' + (free * g * 2) + ')</button>' +
+      '</div></div>');
+  }
+  $('gacha-body').innerHTML = '<details open><summary>합성과 분해 — 같은 등급 5개를 모아 한 단계 위로</summary><div class="body">' + fuseRows.join('') + '</div></details>';
+
+  /* 인벤토리 */
+  const list = S.inv
+    .filter((it) => invFilter === 'all' || it.slot === invFilter)
+    .map((it) => ({ it, pw: A.itemPower(it) }))
+    .sort((a, b) => b.pw - a.pw)
+    .slice(0, 60);
+  const filters = ['<button class="btn" data-act="inv-filter" data-v="all" data-fk="invf-all" aria-pressed="' + (invFilter === 'all') + '">전체</button>']
+    .concat(A.SLOTS.map((s) => '<button class="btn" data-act="inv-filter" data-v="' + s.key + '" data-fk="invf-' + s.key + '" aria-pressed="' + (invFilter === s.key) + '">' + s.name + '</button>'))
+    .join('');
+  const items = list.map(({ it, pw }) => {
+    const equipped = A.SLOTS.some((s) => S.p.equip[s.key] === it.id);
+    const cur = A.itemById(S.p.equip[it.slot]);
+    const delta = cur ? pw - A.derived().power : 0;
+    return '<button class="btn itembtn" data-act="equip-item" data-id="' + it.id + '" data-fk="item-' + it.id + '" ' + (equipped ? 'aria-current="true"' : '') + '>' +
+      gradeTag(it.grade) + ' ' + esc(A.itemFullName(it)) + (equipped ? ' (장착 중)' : '') +
+      '<span class="meta">' + esc(A.slotInfo(it.slot).name) + ' · ' + esc(A.itemMainText(it)) + ' · 전투력 ' + A.fmt(pw) + (equipped ? '' : (delta >= 0 ? ' (+' + A.fmt(delta) + ')' : ' (' + A.fmt(delta) + ')')) + '</span>' +
+      itemLines(it) + '</button>';
+  }).join('');
+  $('inv-body').innerHTML = '<details><summary>인벤토리 — ' + S.inv.length + '개 (전투력 높은 순)</summary><div class="body">' +
+    '<div class="btns">' + filters + '</div>' +
+    '<p class="small">장비를 누르면 바로 장착합니다. 강화는 장착 중인 장비 화면에서 합니다.</p>' +
+    '<div class="list-wrap">' + (items || '<p class="small">조건에 맞는 장비가 없습니다.</p>') + '</div></div></details>';
+}
+
+/* =====================================================================
+   11. 동료·어빌리티
+   ===================================================================== */
+function renderPets() {
+  const S = A.S;
+  const names = {};
+  const parts = [];
+  parts.push('<div class="panel tight"><p>동료 <b>' + S.p.pets.filter(Boolean).length + '/3</b> · 보유 동료 ' + S.pets.length + '마리 · 다이아 ' + A.fmt(S.p.dia) + '</p>' +
+    '<p class="small">함께 가는 동료의 능력치가 실제로 적용됩니다. 같은 동료가 다시 나오면 레벨이 오릅니다.</p></div>');
+  $('pets-body').innerHTML = parts.join('');
+
+  $('pets-actions').innerHTML =
+    '<button class="btn primary" data-act="pet-gacha" data-n="1" data-fk="petgacha-1">동료 뽑기 1회 — 다이아 300</button>' +
+    '<button class="btn primary" data-act="pet-gacha" data-n="10" data-fk="petgacha-10">동료 뽑기 10회 — 다이아 2,700 (10% 할인)</button>' +
+    '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+
+  const list = S.pets.slice().sort((a, b) => b.grade - a.grade || b.level - a.level).slice(0, 60).map((pet) => {
+    const def = A.PETS.find((p) => p.id === pet.petId) || { name: '??', desc: '' };
+    const eff = A.petEffect(pet);
+    const on = S.p.pets.includes(pet.id);
+    return '<div class="card"><h3>' + gradeTag(pet.grade) + ' ' + esc(def.name) + ' Lv.' + pet.level + (on ? ' — 함께 가는 중' : '') + '</h3>' +
+      '<p class="small">' + esc(def.desc) + ' 현재 효과: ' + esc(A.statName(eff.stat)) + ' +' + eff.value + '%</p>' +
+      '<div class="btns"><button class="btn" data-act="' + (on ? 'pet-off' : 'pet-on') + '" data-id="' + pet.id + '" data-fk="pet-' + pet.id + '">' + (on ? '쉬게 하기' : '함께 가기') + '</button></div>' +
+      '</div>';
+  });
+  $('pet-list').innerHTML = list.length ? '<h3>보유 동료</h3>' + list.join('') : '<div class="panel tight"><p>아직 동료가 없습니다. 뽑기로 만나 보세요.</p></div>';
+
+  const abil = S.p.abilities.map((ab, i) => {
+    const def = A.abilDef(ab.stat);
+    return '<div class="card"><h3>' + (i + 1) + '번 칸 — ' + esc(def.name) + ' +' + ab.value + '%</h3>' +
+      '<div class="btns"><button class="btn" data-act="abil" data-slot="' + i + '" data-fk="abil-' + i + '">다시 뽑기 — 다이아 ' + A.abilityCost + '</button></div></div>';
+  });
+  $('abil-body').innerHTML = '<h3>어빌리티 (잠재능력)</h3><p class="small">공격력·보스 피해·골드 획득량 중 하나가 나옵니다. 마음에 들 때까지 다시 뽑을 수 있습니다.</p>' + abil.join('');
+}
+
+/* =====================================================================
+   12. 일일 던전
+   ===================================================================== */
+function renderDungeon() {
+  const S = A.S;
+  const d = A.derived();
+  A.resetDungeonsIfNeeded();
+  const cards = A.DUNGEONS.map((def) => {
+    const left = A.dungeonLeft(def.key);
+    let extra = '';
+    if (def.key === 'gold') {
+      extra = '예상 보상: 골드 약 ' + A.fmt(A.stageInfo(A.S.stage).gold * def.minutes * 16 * (1 + d.goldPct / 100) * 0.5);
+    } else if (def.key === 'stone') {
+      extra = '예상 보상: 강화석 ' + (25 + Math.floor(A.S.stage / 2) + Math.floor(def.minutes / 4)) + '개';
+    } else {
+      const raidHp = A.stageInfo(A.S.stage).bossHp * 5;
+      extra = '30초 안에 ' + A.fmt(raidHp) + ' 피해 필요 (지금 초당 ' + A.fmt(d.dps * (1 + d.bossPct / 100)) + ')';
+    }
+    return '<div class="card dungeon"><h3>' + def.icon + ' ' + esc(def.name) + '</h3>' +
+      '<p class="small">' + esc(def.desc) + '</p>' +
+      '<p class="left">오늘 남은 입장 ' + left + '회 / ' + def.perDay + '회</p>' +
+      '<p class="small">' + esc(extra) + '</p></div>';
+  });
+  $('dungeon-body').innerHTML = cards.join('') +
+    (S.dungeon.lastResult ? '<div class="panel tight"><h3>마지막 결과</h3><p>' + esc(S.dungeon.lastResult) + '</p></div>' : '');
+
+  const acts = A.DUNGEONS.map((def) => {
+    const left = A.dungeonLeft(def.key);
+    return '<button class="btn' + (left ? ' primary' : '') + '" data-act="dungeon-enter" data-key="' + def.key + '" data-fk="bd-' + def.key + '" ' + (left ? '' : 'disabled') + '>' +
+      def.name + ' 입장' + (left ? ' (남은 ' + left + '회)' : ' — 오늘 다 씀') + '</button>';
+  });
+  $('dungeon-actions').innerHTML = acts.join('') + '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+}
+
+/* =====================================================================
+   13. 전투 현황 (읽기용)
+   ===================================================================== */
+function statusText() {
+  const S = A.S;
+  const d = A.derived();
+  const st = A.stageInfo(S.stage);
+  const bp = A.bossProgress();
+  const j = A.jobDef();
+  const eq = A.SLOTS.map((s) => {
+    const it = A.itemById(S.p.equip[s.key]);
+    return s.name + ' ' + (it ? A.itemLabel(it) : '없음');
+  }).join(', ');
+  const pets = S.p.pets.filter(Boolean).map((id) => {
+    const p = A.petById(id);
+    if (!p) return '';
+    const def = A.PETS.find((x) => x.id === p.petId);
+    const eff = A.petEffect(p);
+    return def.name + ' Lv.' + p.level + '(' + A.abilDef(eff.stat).name + ' +' + eff.value + '퍼센트)';
+  }).filter(Boolean).join(', ') || '없음';
+  const abil = S.p.abilities.map((ab, i) => (i + 1) + '번 ' + A.abilDef(ab.stat).name + ' +' + ab.value + '퍼센트').join(', ');
+  const lines = [];
+  lines.push(S.p.name + ', ' + A.jobName() + ', ' + S.p.tier + '차, 레벨 ' + S.p.level + '.');
+  lines.push('지금 ' + st.label + ', 몬스터 ' + (S.run.boss ? S.run.boss.name + ' 보스' : (S.run.mob ? S.run.mob.name : '없음')) + ' 레벨 ' + st.mobLv + '.');
+  if (S.run.boss) lines.push('보스 체력 ' + Math.round((S.run.boss.hp / S.run.boss.max) * 100) + '퍼센트, 남은 시간 ' + Math.ceil(S.run.boss.left) + '초.');
+  else if (S.run.mob) lines.push('몬스터 체력 ' + Math.round((S.run.mob.hp / S.run.mob.max) * 100) + '퍼센트.');
+  lines.push('내 체력 ' + A.fmt(S.run.hp) + ', 최대 ' + A.fmt(d.maxHp) + ' (' + Math.round((S.run.hp / d.maxHp) * 100) + '퍼센트).');
+  lines.push('공격력 ' + A.fmt(d.atk) + ', 초당 피해 ' + A.fmt(d.dps) + ', 전투력 ' + A.fmt(d.power) + '.');
+  lines.push('치명타 확률 ' + d.crit + '퍼센트, 치명타 피해 ' + d.critDmg + '퍼센트, 초당 공격 ' + d.atkSpeed + '회.');
+  lines.push('골드 획득 ' + d.goldPct + '퍼센트 증가, 경험치 획득 ' + d.expPct + '퍼센트 증가, 보스 피해 ' + d.bossPct + '퍼센트 증가.');
+  lines.push('자동 사냥은 ' + (S.run.boss ? '보스전 때문에 잠시 멈춰 있습니다' : (S.run.auto ? '켜져 있습니다' : '꺼져 있습니다')) + '.');
+  lines.push('지금까지 ' + A.fmt(S.run.killsTotal) + '마리를 처치했고, 보스를 ' + A.S.meta.bossClears + '번 이겼습니다.');
+  lines.push('보스 도전은 예상 ' + bp.secs + '초. ' + (bp.can ? '30초 안에 잡을 수 있습니다.' : '30초를 넘으니 조금 더 키우세요.'));
+  lines.push('보유 골드 ' + A.fmt(S.p.gold) + ', 다이아 ' + A.fmt(S.p.dia) + ', 강화석 ' + A.fmt(S.p.stone) + ', 스킬 포인트 ' + S.p.sp + '.');
+  lines.push('장비: ' + eq + '.');
+  lines.push('동료: ' + pets + '.');
+  lines.push('어빌리티: ' + abil + '.');
+  if (j) lines.push('필살기 ' + j.ult.name + '은 ' + (S.run.ultCd > 0 ? '아직 ' + Math.ceil(S.run.ultCd) + '초 남았습니다' : '바로 쓸 수 있습니다') + '.');
+  return lines;
+}
+
+function renderStatus() {
+  const lines = statusText();
+  const body = $('status-body');
+  body.className = 'status';
+  body.innerHTML = lines.map((l, i) => '<p' + (i === 0 ? ' id="status-first" tabindex="-1"' : '') + '>' + esc(l) + '</p>').join('');
+  $('status-actions').innerHTML =
+    '<button class="btn" data-act="read-status" data-fk="reread">다시 읽기 (처음부터)</button>' +
+    '<button class="btn" data-act="back" data-fk="back">사냥으로 돌아가기</button>';
+}
+
+/* =====================================================================
+   14. 렌더 디스패치
+   ===================================================================== */
+function render(keepFocus) {
+  if (!A || !A.S) return;
+  const S = A.S;
+  if (!S.screen) S.screen = 'title';
+  const screens = ['title', 'hunt', 'stats', 'job', 'equip', 'pets', 'dungeon', 'status'];
+  for (const s of screens) {
+    const el = $('scr-' + s);
+    if (el) el.hidden = (s !== S.screen);
+  }
+  renderHud();
+  if (S.screen === 'title') renderTitle();
+  else if (S.screen === 'hunt') renderHunt();
+  else if (S.screen === 'stats') renderStats();
+  else if (S.screen === 'job') renderJob();
+  else if (S.screen === 'equip') renderEquip();
+  else if (S.screen === 'pets') renderPets();
+  else if (S.screen === 'dungeon') renderDungeon();
+  else if (S.screen === 'status') renderStatus();
+  if (keepFocus) focusByKey(keepFocus);
+}
+
+/* =====================================================================
+   15. 동작
+   ===================================================================== */
+function act(name, el) {
+  const S = A.S;
+  const fk = el ? el.getAttribute('data-fk') : null;
+  switch (name) {
+    case 'goto': go(el.getAttribute('data-screen')); break;
+    case 'back': {
+      if (S.screen === 'hunt') { go('title'); break; }
+      go('hunt');
+      break;
+    }
+    case 'read-status': {
+      go('status');
+      const f = $('status-first');
+      if (f) { try { f.focus({ preventScroll: false }); } catch (e) { } }
+      Sound.sfx('select');
+      break;
+    }
+    case 'new-game': {
+      if (S.meta.startedAt && !confirm('지금 기록을 지우고 새로 시작할까요?')) break;
+      A.newGame();
+      go('hunt');
+      break;
+    }
+    case 'continue': {
+      if (S.offline && S.offline.pending) {
+        const r = A.claimOffline();
+        A.continueGame();
+        go('hunt');
+        if (r.ok) say(r.msg, false, false);
+      } else {
+        A.continueGame();
+        go('hunt');
+      }
+      break;
+    }
+    case 'claim-offline': {
+      const r = A.claimOffline();
+      render();
+      if (r.ok) say(r.msg, false, true);
+      break;
+    }
+    case 'toggle-auto': {
+      const on = A.toggleAuto();
+      say(on ? '자동 사냥을 켰습니다.' : '자동 사냥을 껐습니다.', false, false);
+      render(fk);
+      break;
+    }
+    case 'boss': {
+      const r = A.startBoss();
+      if (!r.ok) { toast(r.msg); Sound.sfx('error'); say(r.msg, false, true); }
+      render();
+      break;
+    }
+    case 'ult': {
+      const r = A.castUlt();
+      if (!r.ok) { toast(r.msg); Sound.sfx('error'); say(r.msg, false, false); }
+      else { Sound.sfx('ult'); toast(r.msg); }
+      render(fk);
+      break;
+    }
+    case 'revive': {
+      const r = A.revive();
+      render(fk);
+      break;
+    }
+    case 'stat-buy': {
+      const key = el.getAttribute('data-key');
+      const count = el.getAttribute('data-count');
+      const r = A.buyStat(key, count === 'max' ? 'max' : Number(count));
+      $('stats-msg').textContent = r.msg;
+      if (r.ok) Sound.sfx('coin'); else Sound.sfx('error');
+      render(fk);
+      $('stats-msg').textContent = r.msg;
+      break;
+    }
+    case 'job-pick': {
+      const job = el.getAttribute('data-job');
+      const r = A.advanceJob(job);
+      if (!r.ok) { toast(r.msg); say(r.msg, false, true); }
+      render('job-advance');
+      break;
+    }
+    case 'job-advance': {
+      const r = A.advanceJob(null);
+      if (!r.ok) toast(r.msg);
+      render('job-advance');
+      break;
+    }
+    case 'skill-up': {
+      const r = A.skillUp(el.getAttribute('data-idx'));
+      if (!r.ok) toast(r.msg);
+      else { toast(r.msg); Sound.sfx('enhance'); }
+      render(fk);
+      break;
+    }
+    case 'gacha': {
+      const r = A.gachaEquip(Number(el.getAttribute('data-n')));
+      if (!r.ok) { toast(r.msg); say(r.msg, false, true); }
+      render('gacha-10');
+      break;
+    }
+    case 'equip-item': {
+      const id = Number(el.getAttribute('data-id'));
+      const r = A.equipItem(id);
+      toast(r.msg); Sound.sfx('enhance');
+      render('item-' + id);
+      break;
+    }
+    case 'unequip': {
+      const r = A.unequipSlot(el.getAttribute('data-slot'));
+      toast(r.msg);
+      render(fk);
+      break;
+    }
+    case 'auto-equip': {
+      const r = A.autoEquipBest();
+      toast(r.msg); Sound.sfx('enhance');
+      say(r.msg, false, false);
+      render('auto-equip');
+      break;
+    }
+    case 'decompose': {
+      const r = A.decomposeGrade(Number(el.getAttribute('data-grade')));
+      toast(r.msg); Sound.sfx(r.ok ? 'coin' : 'error');
+      say(r.msg, false, false);
+      render(fk);
+      break;
+    }
+    case 'fuse': {
+      const r = A.fuseGrade(Number(el.getAttribute('data-grade')));
+      if (!r.ok) { toast(r.msg); Sound.sfx('error'); say(r.msg, false, false); }
+      render(fk);
+      break;
+    }
+    case 'enhance': {
+      const r = A.enhanceItem(Number(el.getAttribute('data-id')));
+      toast(r.msg); Sound.sfx(r.ok ? 'enhance' : 'error');
+      if (!r.ok) say(r.msg, false, false);
+      render(fk);
+      break;
+    }
+    case 'inv-filter': {
+      invFilter = el.getAttribute('data-v');
+      render('invf-' + invFilter);
+      break;
+    }
+    case 'pet-gacha': {
+      const r = A.petGacha(Number(el.getAttribute('data-n')));
+      if (!r.ok) { toast(r.msg); say(r.msg, false, true); }
+      render('petgacha-10');
+      break;
+    }
+    case 'pet-on': {
+      const r = A.equipPet(Number(el.getAttribute('data-id')));
+      toast(r.msg);
+      render(fk);
+      break;
+    }
+    case 'pet-off': {
+      const r = A.unequipPet(Number(el.getAttribute('data-id')));
+      toast(r.msg);
+      render(fk);
+      break;
+    }
+    case 'abil': {
+      const r = A.rerollAbility(el.getAttribute('data-slot'));
+      if (!r.ok) { toast(r.msg); say(r.msg, false, true); }
+      else { toast(r.msg); Sound.sfx('gacha'); say(r.msg, false, false); }
+      render(fk);
+      break;
+    }
+    case 'dungeon-enter': {
+      const r = A.enterDungeon(el.getAttribute('data-key'));
+      if (r.ok) toast(r.msg);
+      render(fk);
+      break;
+    }
+    case 'toggle-bgm':
+    case 'toggle-sfx':
+    case 'mute-all': {
+      S.settings.muted = !S.settings.muted;
+      Sound.applyVolumes(); A.saveNow(); syncSettingsUI();
+      toast(S.settings.muted ? '전체 음소거했습니다.' : '소리를 켰습니다.');
+      break;
+    }
+    case 'toggle-autoread': {
+      S.settings.autoRead = !S.settings.autoRead;
+      A.saveNow(); syncSettingsUI();
+      toast('중요 소식 자동 읽기: ' + (S.settings.autoRead ? '켜짐' : '꺼짐'));
+      break;
+    }
+    case 'export-save': {
+      $('save-json').value = A.exportSave();
+      toast('저장 데이터를 아래 칸에 표시했습니다.');
+      break;
+    }
+    case 'import-save': {
+      const r = A.importSave($('save-json').value);
+      if (r.ok) { syncSettingsUI(); render(); toast('저장 데이터를 불러왔습니다.'); }
+      else { toast(r.msg); Sound.sfx('error'); }
+      break;
+    }
+    case 'wipe-save': {
+      if (!confirm('모든 저장(모험·장비·동료)을 지웁니다. 계속할까요?')) break;
+      A.wipeSave(); syncSettingsUI(); go('title');
+      toast('저장 데이터를 지웠습니다.');
+      break;
+    }
+    default: break;
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  Sound.init();
+  const name = b.getAttribute('data-act');
+  if (name === 'vol-bgm' || name === 'set-bgm' || name === 'set-sfx' || name === 'set-font' || name === 'set-mode') return;
+  if (b.disabled) return;
+  act(name, b);
+});
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  const a = el.getAttribute('data-act');
+  if (!a) return;
+  const S = A.S;
+  if (a === 'vol-bgm' || a === 'set-bgm') {
+    S.settings.bgm = +el.value;
+    $('set-bgm').value = el.value; $('vol-bgm').value = el.value;
+    $('set-bgm-val').textContent = el.value;
+    Sound.applyVolumes(); A.saveNow();
+  } else if (a === 'set-sfx') {
+    S.settings.sfx = +el.value; $('set-sfx-val').textContent = el.value;
+    Sound.applyVolumes(); A.saveNow();
+  } else if (a === 'set-font') {
+    S.settings.fontScale = +el.value; syncSettingsUI(); A.saveNow();
+  } else if (a === 'set-mode') {
+    S.settings.mode = el.value; syncSettingsUI(); A.saveNow();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  Sound.init();
+  if (e.key === 'Backspace') {
+    const back = document.querySelector('.screen:not([hidden]) [data-act="back"]');
+    if (back) { e.preventDefault(); back.click(); }
+    return;
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    e.preventDefault();
+    act('read-status', null);
+    return;
+  }
+  if (/^[1-9]$/.test(e.key)) {
+    const screen = document.querySelector('.screen:not([hidden])');
+    if (!screen) return;
+    const el = screen.querySelector('[data-k="' + e.key + '"]');
+    if (el && !el.disabled) { e.preventDefault(); el.click(); }
+  }
+});
+
+['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+  document.addEventListener(ev, () => Sound.init(), { once: true, passive: true });
+});
+
+/* =====================================================================
+   16. 설정 UI
+   ===================================================================== */
+function syncSettingsUI() {
+  const st = A.S.settings;
+  $('set-bgm').value = st.bgm; $('set-bgm-val').textContent = st.bgm;
+  $('vol-bgm').value = st.bgm;
+  $('set-sfx').value = st.sfx; $('set-sfx-val').textContent = st.sfx;
+  $('btn-autoread').textContent = '중요 소식 자동 읽기: ' + (st.autoRead ? '켜짐' : '꺼짐');
+  $('btn-bgm').textContent = st.muted ? 'BGM 꺼짐' : 'BGM 켜짐';
+  $('btn-bgm').setAttribute('aria-pressed', st.muted ? 'false' : 'true');
+  $('btn-sfx').textContent = st.muted ? '효과음 꺼짐' : '효과음 켜짐';
+  $('btn-sfx').setAttribute('aria-pressed', st.muted ? 'false' : 'true');
+  $('btn-mute').textContent = st.muted ? '음소거 해제' : '전체 음소거';
+  $('set-font').value = String(st.fontScale);
+  $('set-mode').value = st.mode || 'auto';
+  document.documentElement.style.setProperty('--fs', st.fontScale);
+  document.body.className = 'mode-' + (st.mode || 'auto');
+}
+
+/* =====================================================================
+   17. 시작과 1초 루프
+   ===================================================================== */
+let lastTick = Date.now();
+
+function boot() {
+  A.loadSave();
+  A.setEventListener(onGameEvent);
+  const off = A.settleOffline();
+  if (A.S.screen === 'hunt' && !A.S.meta.startedAt) A.S.screen = 'title';
+  if (!A.S.screen) A.S.screen = 'title';
+  if (off && off.pending) A.S.screen = 'title';
+  render();
+  syncSettingsUI();
+  Sound.applyVolumes();
+  lastTick = Date.now();
+  if (off && off.pending) {
+    const msg = '오프라인 보상이 있습니다. ' + off.text;
+    $('offline-text').textContent = off.text;
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  const dt = (now - lastTick) / 1000;
+  lastTick = now;
+  if (!A.S) return;
+  if (A.S.screen === 'title') { renderHud(); return; }
+  A.tick(dt);
+  if (A.S.screen === 'hunt') paintHunt();
+  else renderHud();
+}, 1000);
+
+setInterval(() => { if (A.S) A.saveNow(); }, 10000);
+
+document.addEventListener('visibilitychange', () => {
+  if (!A.S) return;
+  if (document.hidden) { A.saveNow(); }
+  else { lastTick = Date.now(); }
+});
+window.addEventListener('pagehide', () => { if (A.S) A.saveNow(); });
+window.addEventListener('beforeunload', () => { if (A.S) A.saveNow(); });
+
+boot();
+
+window.__ui = { render, go, act, say, statusText, syncSettingsUI, Music, Sound };
+
 </script>
 </body>
 </html>
