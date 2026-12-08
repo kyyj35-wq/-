@@ -1,8 +1,8 @@
 {
   "game": "duel",
   "version": "2.0.3",
-  "build": "2.0.3-202612090800-ff9cd7b0",
+  "build": "2.0.3-202612090804-d3d06f54",
   "file": "duel-core.html",
   "entry": "duel.html",
-  "builtAt": "2026-12-09T08:00:51"
+  "builtAt": "2026-12-09T08:04:32"
 }
