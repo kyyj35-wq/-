@@ -40,3 +40,20 @@
 ## 6. 검증
 - 로컬 E2E `test_duel_v203_local_2026-12-09.py`: 98항목 전부 통과(카드 정의·등급 상한·팩 풀·도감 라벨·덱 편성·6종 소환 효과·새 필드 3종·퀘스트 판정·시즌 연장/D-18/시즌 3 전환·공지 문구·`duelSaveWeight`·세이브 왕복·콘솔 오류 0).
 - 라이브 확인: `window.SPIRIT_DUEL_VERSION = 2.0.3-DUEL`, 카드 219종·콜라보 48종·맵 6·24단계·퀘스트 18, 2026.12.08~12.26 D-18, 런타임 오류 0.
+
+## 7. 상단 티커 공지 유지 보강 (2026-12-09 08:24 재빌드, `2.0.3-202612090824-e5460656`)
+**증상**: 라이브에서 홈 공지 카드는 콜라보 문구가 나오는데, 상단 바 티커(`#spirit-notice-text`)는 공통 공지(`📢 스피릿 유니버스 정상 운영 중`)로 돌아가 있었다.
+
+**원인**: `duelApplyCoreNotice()`는 `initDuelGame()`에서 **한 번만** 돌았다. 코어가 상단 바를 그리기 전에 이미 티커 노드가 있어 `duelApplyCoreNotice()`가 `true`를 돌려주면 `duelWatchCoreNotice()`가 즉시 빠져나와 250ms 재시도도 `MutationObserver`도 붙지 않았다. 그래서 코어가 약 1초 뒤(그리고 5초마다 `checkMaintenanceGlobal → updateNoticeBar`) 서버 공지로 `textContent`를 다시 쓰면 되돌릴 주체가 없었다.
+
+**수정** (`games_backup/duel.html.bak`, 백업 `duel.html.bak.before-noticefix-2026-12-09`)
+- `duelWatchCoreNotice()`가 항상 감시를 건다: ① 250ms×60회 준비 대기 ② **1초 간격 상시 재적용**(코어의 5초 재조회를 덮는다) ③ `MutationObserver`(childList+subtree+characterData)로 DOM 재생성 즉시 재적용.
+- `duelCollabNoticeActive()` 추가 — `Date.now() < GLOBAL_DUEL_SEASON3_START`(12-27 00:00 KST)일 때만 덮어쓴다. 콜라보가 끝나면 손을 떼고 공통 공지로 복귀.
+- 코어가 공지를 받기 전 인라인 `display:none`이면 PC 폭에서 먼저 `inline-block`으로 켠다(최강자들과 동일). ≤480px는 코어 CSS `display:none !important`가 그대로 이겨 **모바일 티커는 계속 숨김**.
+- 문구·`aria-label`·`max-width` 처리와 다른 게임/허브 문구는 건드리지 않는다.
+
+**검증**
+- 수정 전 빌드(git HEAD의 `duel-core.html`)로 재현: PC 1280에서 0.6s·5.6s·8.1s 모두 `📢 스피릿 유니버스 정상 운영 중`.
+- 수정 후 로컬 E2E `e2e_duel_notice_2026-12-09.py`: PC 1280에서 로드 직후·**7초**·**12초** 모두 콜라보 문구 유지, 코어 재조회 흉내(공통 공지로 덮은 뒤 1.2초 내 복귀), 티커 노드를 새로 만들어도 유지, 모바일 390에서 티커 `display:none`·홈 카드 보임, 12-27 00:05(KST) 시계에서 덮어쓰기 중단(공통 공지 유지), `saveNow`·`duelSaveWeight`(44/28 기대값) 정상, 콘솔 오류 0.
+- 기존 `test_duel_cloud_weight_2026-12-08.py`: 버전 문자열(2.0.2) 기대값 1건만 낡음 — 나머지 항목 전부 통과(이번 수정과 무관).
+
