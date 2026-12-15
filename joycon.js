@@ -603,6 +603,27 @@
     } catch (e) {}
   }
 
+  // 화면에 있는 '뒤로' 조작 (게임마다 Escape 대신 자기 뒤로 버튼을 쓰는 경우가 있다)
+  function backControl() {
+    var sels = ['[data-act="back"]', '[data-back]', '[data-nav="back"]'];
+    var i, j;
+    for (i = 0; i < sels.length; i++) {
+      var got;
+      try { got = D.querySelectorAll(sels[i]); } catch (e) { got = []; }
+      for (j = got.length - 1; j >= 0; j--) {
+        if (visible(got[j])) { return got[j]; }
+      }
+    }
+    var btns;
+    try { btns = D.querySelectorAll('button, [role="button"], a[href]'); } catch (e) { btns = []; }
+    for (j = btns.length - 1; j >= 0; j--) {
+      if (!visible(btns[j])) { continue; }
+      var t = (btns[j].getAttribute('aria-label') || btns[j].textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length <= 24 && /뒤로/.test(t)) { return btns[j]; }
+    }
+    return null;
+  }
+
   function cancelAction() {
     if (panelOpen) { closePanel(); return; }
     var m = modalEl();
@@ -618,6 +639,8 @@
       }, 120);
       return;
     }
+    var back = backControl();
+    if (back) { activate(back); return; }
     dispatchEscape();
   }
 
