@@ -193,16 +193,12 @@
     var id = String((pad && pad.id) || '').toLowerCase();
     var isJC = /joy-?con/.test(id);
     if (isJC) {
-      // Joy-Con L+R (한 덩어리) → 일반 패드처럼
-      if (/l\s*\+\s*r/.test(id)) { return 'full'; }
+      // Joy-Con L+R / L/R (한 덩어리) → 일반 패드처럼
+      if (/l\s*[+\/]\s*r/.test(id)) { return 'full'; }
       if (/\(\s*l\s*\)/.test(id) || /\bl\b\s*$|-2006-|product:\s*2006/.test(id)) { return 'joyL'; }
-      if (/\(\s*r\s*\)/.test(id) || /-2007-|product:\s*2007/.test(id)) { return 'joyR'; }
-      return 'iOS'; // 이름만 조이콘, 좌우 불명 → 양쪽 버튼을 모두 인정하는 안전 매핑
+      if (/\(\s*r\s*\)/.test(id) || /\br\b\s*$|-2007-|product:\s*2007/.test(id)) { return 'joyR'; }
+      return 'full';
     }
-    if (/pro controller|switch/.test(id)) { return 'full'; }
-    var axes = pad && pad.axes ? pad.axes.length : 0;
-    var btns = pad && pad.buttons ? pad.buttons.length : 0;
-    if (axes && axes < 3 && btns <= 17) { return 'iOS'; }
     return 'full';
   }
 
@@ -213,8 +209,8 @@
   // 확인(A)/취소(B) 버튼 인덱스 — 설정값(자동/닌텐도식/엑스박스식)과 패드 종류로 결정
   function confirmPair(pad, kind) {
     var nintendo = S.ab === 'nintendo' || (S.ab === 'auto' && isNintendo(pad));
-    if (kind === 'joyL' || kind === 'iOS') {
-      // 가로로 쥔 단일 조이콘은 A/B 가 없다 → SL·SR·L·ZL 로 확인/취소
+    if (kind === 'joyL') {
+      // 가로로 쥔 단일 L 조이콘은 A/B 가 없다 → SL·SR·L·ZL 로 확인/취소
       return { confirm: [5, 7], cancel: [4, 6] };
     }
     return nintendo ? { confirm: [1], cancel: [0] } : { confirm: [0], cancel: [1] };
@@ -267,8 +263,8 @@
       if (btnDown(pad, 14)) { st.dirs.left = true; }
       if (btnDown(pad, 15)) { st.dirs.right = true; }
 
-      if (kind === 'joyL' || kind === 'iOS') {
-        // 가로로 쥔 단일 조이콘: 방향 버튼이 0~3(아래·오른쪽·왼쪽·위)에 온다
+      if (kind === 'joyL') {
+        // 가로로 쥔 단일 L 조이콘: 방향 버튼이 0~3(아래·오른쪽·왼쪽·위)에 온다
         if (btnDown(pad, 3)) { st.dirs.up = true; }
         if (btnDown(pad, 0)) { st.dirs.down = true; }
         if (btnDown(pad, 2)) { st.dirs.left = true; }
@@ -284,7 +280,7 @@
       if (btnDown(pad, 10) || btnDown(pad, 11)) { st.btn.stick = true; }
 
       // 조이콘 L 하나: SL(4)·SR(5)는 확인/취소라 탭 이동에서 뺀다
-      if (kind !== 'joyL' && kind !== 'iOS') {
+      if (kind !== 'joyL') {
         if (btnDown(pad, 4)) { st.btn.tabPrev = true; }
         if (btnDown(pad, 5)) { st.btn.tabNext = true; }
       }
