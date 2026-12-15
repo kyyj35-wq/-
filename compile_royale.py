@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""스피릿 로얄(royale.html) 암호화 빌드.
+"""스피릿 로얄(royale.html) 암호화 빌드 — v2.0.0-ORIGINAL(신화 등급·공명 각성 개편).
 
 평문 소스 games_backup/royale.html.bak 을 읽어 <script> 블록의 JS 를 XOR+Base64 로
 암호화하고, 최강자들·듀얼·시타델과 같은 형식의 배포용 HTML 을 만든다.
@@ -14,7 +14,7 @@ import hashlib
 
 SRC = 'games_backup/royale.html.bak'
 OUT = 'royale.html'
-VERSION = '1.4.0'
+VERSION = '2.0.0-ORIGINAL'
 
 with open(SRC, 'r', encoding='utf-8') as f:
     content = f.read()

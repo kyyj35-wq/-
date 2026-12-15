@@ -33,7 +33,7 @@ def main():
         f.write(html)
     print('wrote', OUT, len(html), 'chars')
     assert html.count('<script>') == 1, 'game script block must be exactly one'
-    assert html.count('</script>') == 2, 'expect spirit-core + game script endings'
+    assert html.count('</script>') == 3, 'expect joycon + spirit-core + game script endings'
     assert '__ROYALE_VERSION__' in html and '__ROYALE_BUILD__' in html
 
 
