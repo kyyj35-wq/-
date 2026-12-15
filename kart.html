@@ -291,6 +291,7 @@
     .panel,.pick,.mode-card{background:#0f0c1b}
   }
 </style>
+  <script src="joycon.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -4178,6 +4179,11 @@ window.KART_UI = KART_UI;
 window.Race = Race;
 window.Sfx = Sfx;
 window.Bgm = Bgm;
+
+/* 조이콘·게임패드: 주행 중에는 조향·가속·드리프트를 키 입력으로 받는다 (joycon.js) */
+window.JOYCON_DRIVE = function () {
+  try { return !!(Race && Race.active && !Race.paused); } catch (e) { return false; }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   KART_UI.init();
