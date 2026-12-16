@@ -14,7 +14,7 @@ import hashlib
 
 SRC = 'games_backup/wordmon.html.bak'
 OUT = 'wordmon.html'
-VERSION = '2.1.1'
+VERSION = '2.2.0'
 
 with open(SRC, 'r', encoding='utf-8') as f:
     content = f.read()
