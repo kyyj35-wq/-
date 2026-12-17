@@ -46,3 +46,12 @@
 - 백업: `games_backup/champions.html.before-v4103-2026-12-18`, `champions-dev.html.before-v4103-…`,
   `champions-s4-source.before-v4103-…`, `champions-s4-ready.before-v4103-…`
 - 시즌 4 자동 배포: `scheduled-actions/🚀-스피릿-최강자들-시즌-4-자동-배포/deploy_s4.py` 의 기준 해시를 새 준비본으로 갱신(일정 재등록 없음).
+
+## 6. 배포 기록 (2026-12-18 08:2x~08:5x)
+- `kyyj35-wq/-` main: `champions.html` blob `3914e7a655…`(로컬 sha256 `2e905888…` = 라이브 서빙본 일치, 1,065,106 bytes),
+  `champions-dev.html` blob `7f57b7b938…`(sha256 `32706f1b…`). 커밋 `4ae2947`·`5e3f1ef`(gh api PUT) + 문서 커밋 `592dfa6`.
+- 라이브 확인: `https://kyyj35-wq.github.io/-/champions.html` 표식 `4.10.3-ORIGINAL-20261218` · dev `4.11.0-S4-DEV`.
+- 실기(라이브) 390px 배틀 스크린샷 4장: `models/id3d_preview/live_v4103_*.png` (복사본 — `browser/` 는 48시간 후 정리됨).
+  PC 900px 확대: `models/id3d_preview/z_pc16_*.png`, 휴대폰 전체 화면: `models/id3d_preview/w_m15_*.png`.
+- 시즌 4 준비본: `games_backup/champions-s4-ready.html` sha256 `17c00d7d0e1cdd17…`, `deploy_s4.py` 기준 해시·기준 blob(`a3273725b8…`) 갱신, `--check` 종료 코드 0.
+  **자동 배포 일정(12-27 00:00)은 재등록하지 않았다.**
