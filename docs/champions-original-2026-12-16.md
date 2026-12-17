@@ -40,3 +40,35 @@
 * `o.apk`(오프라인 내장본)에는 이전 `champions.html` 이 들어 있어 재빌드가 필요하다.
 * `games_backup/admin.html` 은 배포본보다 오래된 사본이라, 관리자 페이지의 메가스톤 지급 버튼은
   `admin.html`(배포본)만 직접 고쳤다. 다음에 admin 을 다시 컴파일할 때는 이 차이를 먼저 합쳐야 한다.
+
+## 5. 핫픽스 v4.10.1-ORIGINAL (2026-12-17 19:5x, `f712fed`)
+
+**증상** — 일반 소환에서 100층 타워 보스 10종이 나온다(사용자 신고).
+
+**원인** — `pullOne()` 의 일반 소환 풀 필터에 `!s.towerOnly` 가 빠져 있었다.
+`TOWER_BOSSES` 는 `stage:3, rarity:'legend'` 로 `SPECIES` 에 들어가는데, `rollRarity()` 가
+3단계를 '에픽 10%' 칸으로 뽑기 때문에 같은 원소의 3단계 풀(속성별 1~4종)에 타워 보스가 섞였다.
+20만 회 계측에서 **3.73%**(7,458회)가 타워 보스였다.
+
+**같은 원인으로 함께 막은 것** — 획득 경로가 따로 있는 전용 한정 정령도 같은 필터에서 샜다.
+콜라보 청람검객(`collabOnly`, 0.26%), 창조신 아르카나(`arcanaOnly`, 0.195% · 타워 100층 보상),
+네온 크로노스(`linkOnly`, 0.195% · 계정 연동 한정). 무한 연전 풀(`s2EndlessPool`)과 같은 기준으로 맞췄다.
+
+**수정** — `games_backup/champions.html.bak` 의 `pullOne()` 필터에
+`!s.towerOnly && !s.collabOnly && !s.arcanaOnly && !s.linkOnly` 추가. 보유 유닛은 건드리지 않고
+새로 뽑히는 풀에서만 뺀다. 표식 `app-build=4.10.1-ORIGINAL-20261217` · `CH3D` VERSION `4.10.1-ORIGINAL`.
+원본 소스 백업: `games_backup/champions.html.bak.before-v4101-2026-12-17`,
+직전 배포본: `games_backup/champions-v4.10.0-ORIGINAL-deployed-20261216.html`.
+
+**검증** — `test_champions_v4101_hotfix_2026-12-17.py` 전부 통과(5만 회 누수 0, 등급 분포 60/30/10 유지,
+전설 아스트라 1% 유지, 세이브 100% 유지, 전 화면 렌더, 타워 10층 보스 배틀, 콘솔 오류 0),
+`verify_live_hotfix_2026-12-17.py` 로 라이브 실서비스 확인(HTTP 200 · 표식 · 10연차 타워 보스 0 · 배틀).
+
+**시즌 4 준비본 동시 반영** — `build-s4/src4.html` = `games_backup/champions-s4-source.html` 에 같은 필터를
+넣고 `compile_s4.py` 로 재컴파일 → `games_backup/champions-s4-ready.html`
+(sha256 `7681aa23…af9f`, git blob `ac912e9a…74c`). `test_s4_local.py` 113검사 재통과,
+준비본 10만 회 소환 누수 0. `deploy_s4.py` 의 champions.html 해시·기준본 blob
+(`11ab233a…ffef`)과 `action.md` 표를 새 값으로 갱신하고 `--check` 통과.
+
+**남은 일** — `o.apk`(오프라인 내장본)에 4.10.1 이 안 들어갔다(별도 결정). `index.html` 허브 카드에는
+버전 표기가 없어 손대지 않았다.
