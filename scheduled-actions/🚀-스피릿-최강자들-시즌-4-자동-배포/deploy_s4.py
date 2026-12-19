@@ -30,9 +30,9 @@ MARK = '4.11.0-S4-20261227'
 # 기준본과 원격이 다르면 그 사이에 다른 수정이 들어간 것이므로 덮어쓰지 않고 멈춘다.
 FILES = [
     ('champions.html', 'games_backup/champions-s4-ready.html',
-     'f22ef24dc1146c9d6bce7705de8e59eae007702f4bcc1b2aecef669d321f648b',
-     '스피릿 최강자들 v4.11.0-S4 시즌 4 「쌍성의 공명」 (v4.10.18 16차 완결 — 정령 151종 맞춤 3D 모델 포함)',
-     'd8abbd7aedf4d7db6db247a99a627bddb708c22b'),
+     'cb6bf45da036dfa04e86bac74a165ab5c26526b9358cd1584c964fafec79eb1e',
+     '스피릿 최강자들 v4.11.0-S4 시즌 4 「쌍성의 공명」 (v4.10.19 자동 가챠 · v4.10.18 16차 완결 정령 151종 3D 모델 포함)',
+     'c19997d033a06f6237874a95abedc766ae3a425e'),
     ('audio/training-ground-bgm.mp3', 'games_backup/training-ground-bgm.mp3',
      'f279b8fc92e2b6f86470be242bc76379eb7e5397846175d976f7a1365cc51fd6',
      '수련장 전용 BGM 추가 (시즌 4)',
