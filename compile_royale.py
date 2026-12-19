@@ -14,7 +14,7 @@ import hashlib
 
 SRC = 'games_backup/royale.html.bak'
 OUT = 'royale.html'
-VERSION = '2.0.0-ORIGINAL'
+VERSION = '2.1.0-ORIGINAL'
 
 with open(SRC, 'r', encoding='utf-8') as f:
     content = f.read()

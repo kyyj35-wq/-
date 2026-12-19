@@ -233,6 +233,21 @@
   .pullcard .pn{font-weight:900}
   .pullcard .pd{font-size:12px;color:var(--dim)}
   .pullcard .new{font-size:11px;font-weight:900;color:#241705;background:var(--green);padding:1px 7px;border-radius:999px}
+  /* ---------- 🔁 자동 가챠 (v2.1.0) ---------- */
+  #autoGachaPanel{border-color:#8a7340}
+  #autoGachaPanel [hidden]{display:none !important}
+  .aglab{font-size:13px;font-weight:800;color:var(--dim);margin:12px 0 6px;letter-spacing:.3px}
+  .agopts .btn{min-height:44px;padding:8px 12px;font-size:14px}
+  .agstats{font-size:14px;line-height:1.7;color:#e7e1f7;background:#00000044;border:1px solid #3b3062;border-radius:14px;padding:10px 12px;margin-top:12px}
+  .agstats .agrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .agstats b{color:var(--gold)}
+  .agpills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .agpill{font-size:12px;border-radius:999px;padding:2px 9px;border:1px solid #44406a;background:#00000066;font-weight:800}
+  .agpill.common{border-color:#b9c4d8;color:#dbe4f2}
+  .agpill.rare{border-color:#7ceaff;color:#9df0ff}
+  .agpill.epic{border-color:#b79bff;color:#d9c9ff}
+  .agpill.legend{border-color:#ffd166;color:#ffd166}
+  .agrecent{font-size:13px;color:#cfc7ee;line-height:1.65;margin-top:6px;overflow-wrap:anywhere}
   .collgrid{display:grid;grid-template-columns:1fr;gap:8px}
   @media(min-width:700px){.collgrid{grid-template-columns:1fr 1fr}}
   .collrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #2f2650;border-radius:12px;background:#00000033}
@@ -624,6 +639,24 @@
     <p class="note" id="oddsText" style="margin-top:12px"></p>
     <div id="pullResult" class="pullresult" aria-live="polite"></div>
   </div>
+  <div class="panel" id="autoGachaPanel" style="margin-top:16px" aria-labelledby="agTitle">
+    <h2 id="agTitle">🔁 자동 가챠</h2>
+    <p class="muted">위에서 고른 뽑기 탭(캐릭터/카트)을 정한 옵션대로 연속으로 뽑습니다. 진행 중에는 <b>⏹️ 정지</b> 버튼이나 <b>Esc·조이콘 B</b>로 바로 멈출 수 있습니다.</p>
+    <div class="aglab">뽑기 방식</div>
+    <div class="row agopts" id="agModeOpts" role="group" aria-label="자동 가챠 뽑기 방식"></div>
+    <div class="aglab">정지 조건</div>
+    <div class="row agopts" id="agStopOpts" role="group" aria-label="정지 조건"></div>
+    <div id="agThrRow" hidden>
+      <div class="aglab">고등급 기준</div>
+      <div class="row agopts" id="agThrOpts" role="group" aria-label="고등급 기준"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary" type="button" id="agStart" aria-label="자동 가챠 시작">▶️ 자동 가챠 시작</button>
+      <button class="btn" type="button" id="agStop" aria-label="자동 가챠 정지" hidden>⏹️ 정지</button>
+    </div>
+    <div class="agstats" id="agStats" role="region" aria-label="자동 가챠 현황"></div>
+    <p class="note" style="margin-top:10px" id="agTargetHint"></p>
+  </div>
   <div class="panel" style="margin-top:16px">
     <h2>보유 현황 · 교환</h2>
     <div id="collection"></div>
@@ -647,7 +680,7 @@
    ============================================================ */
 'use strict';
 
-const BUILD = '2.0.0-KART-20261205';
+const BUILD = '2.1.0-KART-20261219';
 
 /* 등급 */
 const RARITY = {
@@ -3189,6 +3222,7 @@ const KART_UI = {
     this.buildCourses();
     this.buildLaps();
     this.bind();
+    KART_AG.bind();
     this.applySettingsToUI();
     this.renderWallet();
     this.updateSummary();
@@ -3217,6 +3251,7 @@ const KART_UI = {
   },
 
   show(id) {
+    if (KART_AG.running && id !== 'shop') KART_AG.stop('manual');
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const el = document.getElementById('screen-' + id);
     if (!el) return;
@@ -3616,6 +3651,7 @@ const KART_UI = {
       else if ((k === 'h' || k === 'H') && down) { this.sayStatus(true); e.preventDefault(); }
       return;
     }
+    if (k === 'Escape' && down && KART_AG.running) { KART_AG.stop('manual'); e.preventDefault(); return; }
     if ((k === 'h' || k === 'H') && down) { this.show('records'); }
   },
 
@@ -3987,6 +4023,7 @@ const KART_UI = {
 
   /* ---------------- 상점 · 뽑기 ---------------- */
   setShopTab(tab) {
+    if (KART_AG.running) KART_AG.stop('manual');
     this.shopTab = tab;
     document.getElementById('tabChar').setAttribute('aria-selected', tab === 'char' ? 'true' : 'false');
     document.getElementById('tabKart').setAttribute('aria-selected', tab === 'kart' ? 'true' : 'false');
@@ -4017,6 +4054,7 @@ const KART_UI = {
     this.renderCollection();
     this.renderAchievements();
     this.renderWallet();
+    if (typeof KART_AG !== 'undefined' && KART_AG.sync) KART_AG.sync();
   },
 
   renderCollection() {
@@ -4077,18 +4115,19 @@ const KART_UI = {
       `<div class="achrow ${GARAGE.achievements[a.id] ? 'done' : ''}"><span>${GARAGE.achievements[a.id] ? '🏅 ' : '· '}${a.name}</span><span class="muted" style="font-size:13px">${a.desc}</span></div>`).join('');
   },
 
-  doPull(mode) {
-    const tab = this.shopTab;
+  /* 🔁 v2.1.0 자동 가챠와 수동 뽑기가 함께 쓰는 뽑기 처리 — 비용 차감 · 10회 레어 보장 · 세이브 · 강화 반영을 한곳에서 한다 */
+  _pullCore(mode, tab) {
+    tab = tab || this.shopTab;
     const cost = PULL_COST[tab];
     const n = mode === 'ticket10' ? 10 : 1;
-    let pay = null;
+    let pay = null, spentTickets = 0, spentGems = 0;
     if (mode === 'ticket1' || mode === 'ticket10') {
       const need = mode === 'ticket10' ? cost.ticket10 : cost.ticket;
-      if (GARAGE.tickets < need) { this.say('소환 티켓이 부족합니다'); return; }
-      GARAGE.tickets -= need; pay = `🎫 ${need}`;
+      if (GARAGE.tickets < need) return { ok: false, reason: 'funds', cur: 'tickets', need: need, have: GARAGE.tickets, msg: '보유 티켓 ' + GARAGE.tickets + ', 필요 티켓 ' + need + '.' };
+      GARAGE.tickets -= need; pay = `🎫 ${need}`; spentTickets = need;
     } else {
-      if (GARAGE.gems < cost.gem) { this.say('젬이 부족합니다'); return; }
-      GARAGE.gems -= cost.gem; pay = `💎 ${cost.gem}`;
+      if (GARAGE.gems < cost.gem) return { ok: false, reason: 'funds', cur: 'gems', need: cost.gem, have: GARAGE.gems, msg: '보유 젬 ' + GARAGE.gems + ', 필요 젬 ' + cost.gem + '.' };
+      GARAGE.gems -= cost.gem; pay = `💎 ${cost.gem}`; spentGems = cost.gem;
     }
     const results = [];
     for (let i = 0; i < n; i++) results.push(this.rollOne(tab));
@@ -4104,6 +4143,12 @@ const KART_UI = {
     this.buildChars();
     this.buildKarts();
     this.renderShop();
+    return { ok: true, tab: tab, n: n, results: results, ach: ach, pay: pay, mode: mode, spentTickets: spentTickets, spentGems: spentGems };
+  },
+  doPull(mode) {
+    const res = this._pullCore(mode, this.shopTab);
+    if (!res.ok) { this.say(res.cur === 'gems' ? '젬이 부족합니다' : '소환 티켓이 부족합니다'); return; }
+    const results = res.results, n = res.n, ach = res.ach;
     const box = document.getElementById('pullResult');
     const rarityName = r => RARITY[r].name;
     box.innerHTML = results.map(r => `
@@ -4174,6 +4219,223 @@ const KART_UI = {
     return { item, rarity, isNew, level, refund };
   }
 };
+
+/* ============================================================
+   🔁 자동 가챠 (v2.1.0) — 캐릭터·카트 뽑기를 정한 옵션대로 연속으로
+   · 기존 뽑기 처리(KART_UI._pullCore)를 그대로 불러 비용 차감 · 10회 레어 보장 ·
+     중복 강화/환급 · 업적 · GARAGE 저장이 한곳에서만 일어난다.
+   · 옵션: 뽑기 방식(티켓 1회 / 티켓 10회 / 젬 1회) · 정지 조건(재화 부족 / 고등급 / 수동) ·
+     고등급 기준(에픽 이상 · 레전드). 대상은 위의 뽑기 탭(캐릭터/카트)을 따른다.
+   · 정지: ⏹️ 정지 버튼 · Esc · 조이콘 B(취소). 화면을 떠나거나 탭을 바꾸면 자동 정지.
+   · 진행 현황(#agStats)은 aria-live 밖에서 갱신하고, 낭독은 시작·정지·고등급 때만 한다.
+   ============================================================ */
+const KART_AG = {
+  running: false, timer: null, lastReason: '',
+  cfg: { mode: 'ticket1', stop: 'funds', thr: 'epic' },
+  stats: null, runTab: null, runMode: null, runStop: null, runThr: null,
+  MAX_CYCLES: 500,
+  freshStats() { return { cycles: 0, pulls: 0, spentTickets: 0, spentGems: 0, newCount: 0, counts: {}, recent: [] }; },
+  state() {
+    const st = this.stats;
+    return {
+      running: this.running,
+      cfg: { mode: this.cfg.mode, stop: this.cfg.stop, thr: this.cfg.thr },
+      runTab: this.runTab,
+      stats: st ? { cycles: st.cycles, pulls: st.pulls, spentTickets: st.spentTickets, spentGems: st.spentGems, newCount: st.newCount, counts: Object.assign({}, st.counts || {}) } : null,
+      lastReason: this.lastReason
+    };
+  },
+  click() { try { Sfx.init(); Sfx._tone(520, 0.05, 'triangle', 0.04); } catch (e) {} },
+  spentText(st) {
+    const parts = [];
+    if (st.spentTickets) parts.push('🎫 ' + st.spentTickets.toLocaleString() + '장');
+    if (st.spentGems) parts.push('💎 ' + st.spentGems.toLocaleString());
+    return parts.join(' · ') || '무료';
+  },
+  stopPlain(stop, thr) {
+    if (stop === 'high') return (thr === 'legend' ? '레전드' : '에픽 이상') + ' 획득 시까지';
+    if (stop === 'manual') return '수동 정지';
+    return '재화 부족 시까지';
+  },
+  targetPlain(tab, mode) {
+    const K = window.KART_UI;
+    tab = tab || (K ? K.shopTab : 'char');
+    mode = mode || this.cfg.mode;
+    const cost = PULL_COST[tab];
+    const tn = tab === 'char' ? '캐릭터 뽑기' : '카트 뽑기';
+    if (mode === 'ticket10') return tn + ', 10회(티켓 ' + cost.ticket10 + '장)';
+    if (mode === 'gem1') return tn + ', 1회(젬 ' + cost.gem + '개)';
+    return tn + ', 1회(티켓 ' + cost.ticket + '장)';
+  },
+  canStart(tab, mode) {
+    const cost = PULL_COST[tab];
+    if (mode === 'ticket10') {
+      if (GARAGE.tickets < cost.ticket10) return { ok: false, msg: '보유 티켓 ' + GARAGE.tickets + '장, 필요 티켓 ' + cost.ticket10 + '장.' };
+      return { ok: true };
+    }
+    if (mode === 'ticket1') {
+      if (GARAGE.tickets < cost.ticket) return { ok: false, msg: '보유 티켓 ' + GARAGE.tickets + '장, 필요 티켓 ' + cost.ticket + '장.' };
+      return { ok: true };
+    }
+    if (GARAGE.gems < cost.gem) return { ok: false, msg: '보유 젬 ' + GARAGE.gems + '개, 필요 젬 ' + cost.gem + '개.' };
+    return { ok: true };
+  },
+  stopAria() {
+    const st = this.stats;
+    if (!st) return '자동 가챠 정지';
+    return '자동 가챠 정지. 지금까지 ' + st.pulls + '회 뽑기, 사용 ' + this.spentText(st) + '.';
+  },
+  statsHtml() {
+    const st = this.stats;
+    if (!st) return '<span class="muted">아직 자동 가챠를 돌리지 않았습니다. 뽑기 방식과 정지 조건을 고르고 「▶️ 자동 가챠 시작」을 누르세요.</span>';
+    let h = '<div class="agrow"><span>누적 뽑기 <b>' + st.pulls.toLocaleString() + '회</b> (' + st.cycles + '번)</span><span>사용 <b>' + this.spentText(st) + '</b></span></div>';
+    const order = ['legend', 'epic', 'rare', 'common'];
+    h += '<div class="agpills">' + order.filter(k => st.counts && st.counts[k]).map(k => '<span class="agpill ' + k + '">' + RARITY[k].name + ' ' + st.counts[k] + '</span>').join('') + '</div>';
+    if (st.recent && st.recent.length) h += '<div class="agrecent">최근 획득: ' + st.recent.map(r => r.emoji + ' ' + r.name).join(', ') + '</div>';
+    if (!this.running && this.lastReason) h += '<div class="agrecent" style="color:var(--gold)">' + this.lastReason + '</div>';
+    return h;
+  },
+  bind() {
+    const root = document.getElementById('autoGachaPanel');
+    if (!root) return;
+    document.getElementById('agModeOpts').innerHTML =
+      '<button class="btn btn-sm" type="button" data-ag-mode="ticket1" aria-pressed="false">🎫 1회</button>' +
+      '<button class="btn btn-sm" type="button" data-ag-mode="ticket10" aria-pressed="false">🎫 10회</button>' +
+      '<button class="btn btn-sm" type="button" data-ag-mode="gem1" aria-pressed="false">💎 1회</button>';
+    document.getElementById('agStopOpts').innerHTML =
+      '<button class="btn btn-sm" type="button" data-ag-stop="funds" aria-pressed="false" aria-label="정지 조건: 재화 부족 시까지">재화 부족 시</button>' +
+      '<button class="btn btn-sm" type="button" data-ag-stop="high" aria-pressed="false" aria-label="정지 조건: 고등급 획득 시까지">고등급 시</button>' +
+      '<button class="btn btn-sm" type="button" data-ag-stop="manual" aria-pressed="false" aria-label="정지 조건: 수동 정지">수동 정지</button>';
+    document.getElementById('agThrOpts').innerHTML =
+      '<button class="btn btn-sm" type="button" data-ag-thr="epic" aria-pressed="false" aria-label="고등급 기준: 에픽 이상">에픽 이상</button>' +
+      '<button class="btn btn-sm" type="button" data-ag-thr="legend" aria-pressed="false" aria-label="고등급 기준: 레전드">레전드</button>';
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'agStart') { this.start(); return; }
+      if (b.id === 'agStop') { this.stop('manual'); return; }
+      if (this.running) return;
+      const m = b.getAttribute('data-ag-mode');
+      if (m) { this.cfg.mode = (m === 'ticket10' || m === 'gem1') ? m : 'ticket1'; this.click(); this.sync(); window.KART_UI.say('뽑기 방식: ' + this.targetPlain() + '.', true); return; }
+      const s = b.getAttribute('data-ag-stop');
+      if (s) { this.cfg.stop = (s === 'high' || s === 'manual') ? s : 'funds'; this.click(); this.sync(); window.KART_UI.say('정지 조건: ' + this.stopPlain(this.cfg.stop, this.cfg.thr) + '.', true); return; }
+      const t = b.getAttribute('data-ag-thr');
+      if (t) { this.cfg.thr = (t === 'legend') ? 'legend' : 'epic'; this.click(); this.sync(); window.KART_UI.say('고등급 기준: ' + this.stopPlain('high', this.cfg.thr) + '.', true); return; }
+    });
+    this.sync();
+  },
+  sync() {
+    const root = document.getElementById('autoGachaPanel');
+    const K = window.KART_UI;
+    if (!root || !K) return;
+    const tab = K.shopTab, cost = PULL_COST[tab], cfg = this.cfg, locked = this.running;
+    root.querySelectorAll('[data-ag-mode]').forEach(b => {
+      const m = b.getAttribute('data-ag-mode');
+      let label = '', aria = '';
+      if (m === 'ticket1') { label = '🎫 1회 (티켓 ' + cost.ticket + ')'; aria = '자동 가챠 뽑기 방식: 티켓 ' + cost.ticket + '장으로 1회'; }
+      else if (m === 'ticket10') { label = '🎫 10회 (티켓 ' + cost.ticket10 + ')'; aria = '자동 가챠 뽑기 방식: 티켓 ' + cost.ticket10 + '장으로 10회'; }
+      else { label = '💎 1회 (젬 ' + cost.gem + ')'; aria = '자동 가챠 뽑기 방식: 젬 ' + cost.gem + '개로 1회'; }
+      b.textContent = label;
+      b.setAttribute('aria-label', aria);
+      const on = m === cfg.mode;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('btn-primary', on);
+      b.disabled = locked;
+    });
+    root.querySelectorAll('[data-ag-stop]').forEach(b => {
+      const on = b.getAttribute('data-ag-stop') === cfg.stop;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('btn-primary', on);
+      b.disabled = locked;
+    });
+    root.querySelectorAll('[data-ag-thr]').forEach(b => {
+      const on = b.getAttribute('data-ag-thr') === cfg.thr;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('btn-primary', on);
+      b.disabled = locked;
+    });
+    const thrRow = document.getElementById('agThrRow'); if (thrRow) thrRow.hidden = (cfg.stop !== 'high');
+    const hint = document.getElementById('agTargetHint');
+    if (hint) hint.textContent = '대상: ' + (this.running ? this.targetPlain(this.runTab, this.runMode) : this.targetPlain(tab, cfg.mode)) + '. 위의 뽑기 탭을 바꾸면 대상도 바뀝니다.';
+    const start = document.getElementById('agStart');
+    if (start) { start.hidden = this.running; start.disabled = locked; start.setAttribute('aria-label', '자동 가챠 시작, ' + this.targetPlain(tab, cfg.mode) + ', 정지 조건 ' + this.stopPlain(cfg.stop, cfg.thr)); }
+    const stop = document.getElementById('agStop');
+    if (stop) { stop.hidden = !this.running; stop.disabled = !this.running; stop.setAttribute('aria-label', this.stopAria()); }
+    const stats = document.getElementById('agStats'); if (stats) stats.innerHTML = this.statsHtml();
+  },
+  start() {
+    if (this.running) return;
+    const K = window.KART_UI;
+    const tab = K.shopTab, mode = this.cfg.mode;
+    const chk = this.canStart(tab, mode);
+    if (!chk.ok) {
+      K.say('자동 가챠를 시작할 수 없습니다. ' + chk.msg, true);
+      try { Sfx.init(); Sfx._tone(220, 0.15, 'sine', 0.06); } catch (e) {}
+      return;
+    }
+    this.running = true;
+    this.stats = this.freshStats();
+    this.runTab = tab; this.runMode = mode; this.runStop = this.cfg.stop; this.runThr = this.cfg.thr;
+    this.lastReason = '';
+    try { Sfx.init(); Sfx._tone(660, 0.08, 'sine', 0.05); } catch (e) {}
+    this.sync();
+    const stopBtn = document.getElementById('agStop'); if (stopBtn) { try { stopBtn.focus({ preventScroll: true }); } catch (e) {} }
+    K.say('자동 가챠를 시작합니다. ' + this.targetPlain(this.runTab, this.runMode) + '. 정지 조건은 ' + this.stopPlain(this.runStop, this.runThr) + '입니다. 멈추려면 정지 버튼, Esc, 또는 조이콘 B를 누르세요.', true);
+    this.timer = setTimeout(() => this.step(), 260);
+  },
+  step() {
+    if (!this.running) return;
+    const K = window.KART_UI;
+    const res = K._pullCore(this.runMode, this.runTab);
+    if (!res.ok) { this.stop('funds', res); return; }
+    const st = this.stats;
+    st.cycles++; st.pulls += res.n;
+    st.spentTickets += res.spentTickets || 0;
+    st.spentGems += res.spentGems || 0;
+    st.counts = st.counts || {};
+    let hit = null;
+    const recent = [];
+    const needOrder = this.runThr === 'legend' ? 3 : 2;
+    res.results.forEach(r => {
+      const k = r.item.rarity;
+      st.counts[k] = (st.counts[k] || 0) + 1;
+      if (r.isNew) st.newCount++;
+      recent.push({ emoji: r.item.emoji, name: r.item.name + ' ' + RARITY[k].name + (r.isNew ? ' 신규' : '') });
+      if (!hit && this.runStop === 'high' && RARITY[k].order >= needOrder) hit = { rarity: k, name: r.item.name };
+    });
+    st.recent = recent;
+    K.renderWallet();
+    this.sync();
+    if (hit) {
+      try { if (window.Sfx) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => Sfx._tone(f, 0.4, 'triangle', 0.08, { delay: i * 0.1 })); } catch (e) {}
+      this.stop('high', { hit: hit });
+      return;
+    }
+    if (st.cycles >= this.MAX_CYCLES) { this.stop('cap'); return; }
+    this.timer = setTimeout(() => this.step(), 520);
+  },
+  stop(reason, extra) {
+    if (!this.running) return;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    this.running = false;
+    const K = window.KART_UI;
+    const st = this.stats || this.freshStats();
+    let reasonText = '';
+    if (reason === 'funds') reasonText = '재화가 부족해 자동 가챠를 멈췄습니다.' + (extra && extra.msg ? ' ' + extra.msg : '');
+    else if (reason === 'high' && extra && extra.hit) reasonText = RARITY[extra.hit.rarity].name + ' ' + extra.hit.name + ' 획득으로 자동 가챠를 멈췄습니다.';
+    else if (reason === 'cap') reasonText = '안전을 위해 ' + st.cycles + '번째에서 자동 가챠를 멈췄습니다.';
+    else reasonText = '자동 가챠를 멈췄습니다.';
+    this.lastReason = reasonText;
+    K.renderShop();
+    K.renderWallet();
+    this.sync();
+    const summary = '누적 ' + st.pulls + '회 뽑기, 사용 ' + this.spentText(st) + '.';
+    K.say(reasonText + ' ' + summary, true);
+    try { Sfx.init(); Sfx._tone(reason === 'funds' ? 220 : 660, 0.14, 'sine', 0.06); } catch (e) {}
+    const start = document.getElementById('agStart'); if (start) { try { start.focus({ preventScroll: true }); } catch (e) {} }
+  }
+};
+window.__kartAutoGacha = function () { return KART_AG.state(); };
 
 window.KART_UI = KART_UI;
 window.Race = Race;
