@@ -346,7 +346,7 @@ summary{overflow-wrap:anywhere;}
       <li>수정 후에도 초점이 누른 항목에 그대로 남도록 설계했습니다.</li>
       <li>효과음과 한국어 음성 안내(Web Speech)는 상단 버튼으로 켜고 끌 수 있습니다.</li>
       <li>배경음악(BGM)은 화면 상황에 따라 4가지 테마(타이틀·평시 국가 운영·외교 회의·긴급 위기)로 자동 전환되며, <b>배경음악 볼륨</b>과 <b>효과음 볼륨</b>을 각각 따로 조절할 수 있습니다. 기본 배경음악 볼륨은 화면 읽기 안내를 방해하지 않도록 낮게(22%) 맞춰져 있습니다.</li>
-      <li>효과음은 탭 이동, 정책·세율·예산 변경, 건설 완공, 법안 가결·부결(의사봉), 외교 협정 체결·거절, 무역·환전, 기술 돌파, 레벨업 팡파르, 오프라인 정산, 이벤트 시작, 긴급 경보 사이렌, 선전포고·전투 포격, 국가 멸망, 국가 재건 등 상황별로 음색이 다릅니다.</li>
+      <li>효과음은 탭 이동, 정책·세율·예산 변경, 건설 완공, 법안 가결·부결(의사봉), 외교 협정 체결·거절, 무역·환전, 기술 돌파, 레벨업 팡파르, 오프라인 정산, 이벤트 시작, 긴급 경보 사이렌, 신종 바이러스 경보 사이렌·종식 팡파르, 선전포고·전투 포격, 국가 멸망, 국가 재건 등 상황별로 음색이 다릅니다.</li>
     </ul>
     <h3>게임 규칙 요약</h3>
     <ul>
@@ -354,6 +354,7 @@ summary{overflow-wrap:anywhere;}
       <li>정치체제 변경(헌법 개정)과 정권 교체는 국가를 초기화하지 않습니다.</li>
       <li><b>전쟁에서 패배해 국가가 멸망하면</b> 정부 레벨·조직·인구·영토·경제·산업·과학기술·국방·외교·기반시설이 모두 Lv.1 초기 상태로 초기화됩니다. 선전포고와 전투는 확인 절차를 거쳐 실행됩니다.</li>
       <li>다른 플레이어 국가와는 공유 온라인 세계를 통해 외교 제안·선전포고·서한을 주고받습니다. 연결에 실패하면 화면 상단에 실제 이유를 표시하고 로컬 저장으로 계속 진행합니다.</li>
+      <li><b>신종 바이러스 유행</b>은 평시 감시(0) 단계에서 쿨다운 후 낮은 확률로 가끔 발생하는 <b>실시간 간헐 이벤트</b>입니다. 초기 확산(1) → 지역 유행(2) → 전국 팬데믹(3) → 진정·종식(0) 단계로 진행되며, 발생·단계 격상 시 즉시 알림과 위기 배경음악이 자동 전환됩니다. 외부 이벤트 탭의 바이러스 대응에서 검역·거리두기·병상 확충·백신 연구·물자 배급·재난지원금·브리핑 방식을 선택할 수 있고, 백신·치료제 개발률 100% 달성 시 조기 종식 보상을 받습니다. 의료 탭과 개요 상단 배너에서도 같은 수치(± 변화)를 확인할 수 있습니다.</li>
     </ul>
     <button type="button" id="btn-help-close" class="btn" aria-label="도움말 닫기">도움말 닫기</button>
   </section>
@@ -798,6 +799,18 @@ const Live = {
         N(1046, 0.38, 'triangle', 0.065, 0.38);
         break;
       case 'error': N(180, 0.16, 'square', 0.055, 0, 170); N(140, 0.2, 'square', 0.055, 0.14, 130); break;
+      /* 신종 바이러스 경보 사이렌: 두 음이 오르내리는 경보 + 낮은 맥동 */
+      case 'virus_alert':
+        N(740, 0.22, 'sawtooth', 0.05, 0, 520); N(520, 0.22, 'sawtooth', 0.05, 0.26, 740);
+        N(740, 0.22, 'sawtooth', 0.05, 0.52, 520); N(520, 0.30, 'triangle', 0.06, 0.78, 420);
+        N(110, 0.9, 'square', 0.045, 1.1, 70); Nz(0.25, 0.03, 1.1, 900);
+        break;
+      /* 바이러스 종식 팡파르 */
+      case 'virus_end':
+        N(523, 0.12, 'triangle', 0.06, 0); N(659, 0.12, 'triangle', 0.06, 0.11);
+        N(784, 0.12, 'triangle', 0.065, 0.22); N(1046, 0.2, 'triangle', 0.07, 0.33);
+        N(1318, 0.5, 'triangle', 0.07, 0.5); Nz(0.3, 0.03, 0.5, 6000);
+        break;
       default: N(600, 0.06, 'square', 0.03);
     }
     /* 첫 소리 이후 배경음악 루프가 아직 안 돌고 있으면 시작 */
@@ -959,7 +972,8 @@ const Live = {
     let name = 'title';
     if (state) {
       const emergency = ((state.events && state.events.active) || []).some(e => e.kind === 'emergency' && !e.training);
-      if ((state.warCount || 0) > 0 || emergency) name = 'crisis';
+      const virusCrisis = !!(state.virus && state.virus.active && state.virus.stage >= 1);
+      if ((state.warCount || 0) > 0 || emergency || virusCrisis) name = 'crisis';
       else if (state.ui && state.ui.tab === 'diplomacy') name = 'diplomacy';
       else name = 'peace';
     }
@@ -1483,6 +1497,7 @@ function createState(identity) {
     wars: {},
     inbox: [], inboxSeen: [], outgoing: [], aiChat: [],
     events: { realtimeDone: {}, periodDone: {}, active: [], log: [], autoLog: [], emergencyCount: 0, autoCount: 0, lastEmergency: '없음', earlyWarning: false, globalCooperation: false },
+    virus: (() => { const vv = defaultVirusState(); vv.lastOutbreakDay = kstDayIndex(now); vv.lastEndedDay = kstDayIndex(now); return vv; })(),
     log: [],
     ui: { tab: 'overview' },
     world: { countries: {}, lastSyncAt: 0, lastPublishAt: 0, online: false, error: '', syncing: false, publishedHash: '', registryUpdatedAt: 0 },
@@ -1586,7 +1601,8 @@ function recalc(S) {
   const staffScore = clamp(20 + h.doctors / 5000 + h.nurses / 10000, 0, 100);
   h.index = Math.round(clamp(
     0.16 * h.insuranceCoverage + 0.10 * h.vaccine + 0.16 * h.epidemicResponse +
-    0.16 * facilityScore + 0.12 * staffScore + 0.12 * h.pharma + Math.min(100, h.budget * 8) * 0.18, 0, 100));
+    0.16 * facilityScore + 0.12 * staffScore + 0.12 * h.pharma + Math.min(100, h.budget * 8) * 0.18 -
+    (S.virus && S.virus.active && (S.virus.hospitalLoad || 0) > 100 ? 3 : 0), 0, 100));
 
   /* --- 교통 --- */
   const roadScore = clamp(t.roads / 1000, 0, 100), railScore = clamp(t.railways / 80, 0, 100);
@@ -1637,7 +1653,7 @@ function recalc(S) {
   cu.index = Math.round(clamp(
     facScore * 0.18 + Math.min(100, cu.heritage) * 0.12 + cu.arts * 0.18 + cu.contentIndustry * 0.22 +
     tourScore * 0.18 + cu.image * 0.12, 0, 100));
-  cu.touristRevenue = round1(cu.tourism * 0.09 * (0.6 + cu.image / 150));
+  cu.touristRevenue = round1(cu.tourism * 0.09 * (0.6 + cu.image / 150) * (S.virus && S.virus.active ? (1 - clamp((S.virus.borderControl ? 0.40 : 0) + S.virus.stage * 0.06, 0, 0.8)) : 1));
 
   /* --- 주택·도시 --- */
   const housingDemand = (p.total / 1e6) * 43.4;
@@ -1659,15 +1675,15 @@ function recalc(S) {
   /* --- 종교·사회·인권 --- */
   so.expressionFreedom = Math.round(clamp(50 + (100 - m.censorship) * 0.35 + (m.openData ? 4 : 0) - so.assemblyRegulation * 0.08, 0, 100));
   so.assemblyFreedom = Math.round(clamp(70 - so.assemblyRegulation * 0.45 + (so.antiDiscriminationLaw ? 2 : 0) - (di.emergencyDeclared ? 10 : 0), 0, 100));
-  so.socialConflict = Math.round(clamp(72 - so.integration * 0.5 - (100 - so.humanRights) * 0.08 + e.unemployment * 1.3 + e.inflation * 1.2 + wc * 8 + so.assemblyRegulation * 0.1 + we.povertyRate * 0.2, 0, 100));
+  so.socialConflict = Math.round(clamp(72 - so.integration * 0.5 - (100 - so.humanRights) * 0.08 + e.unemployment * 1.3 + e.inflation * 1.2 + wc * 8 + so.assemblyRegulation * 0.1 + we.povertyRate * 0.2 + (S.virus && S.virus.active ? S.virus.stage * 2 + Math.max(0, (S.virus.fatigue || 0) - 50) * 0.12 + (S.virus.infoControl ? 3 : 0) : 0), 0, 100));
   so.index = Math.round(clamp(
     so.religiousFreedom * 0.13 + so.humanRights * 0.16 + so.assemblyFreedom * 0.11 + so.expressionFreedom * 0.14 +
     so.antiDiscrimination * 0.14 + so.integration * 0.16 + so.civilRights * 0.16, 0, 100));
 
   /* --- 언론·정보 --- */
-  m.pressFreedom = Math.round(clamp(28 + (100 - m.censorship) * 0.55 + (m.factCheck ? 3 : 0) + (m.openData ? 6 : 0) + m.budget * 1.5, 0, 100));
-  m.transparency = Math.round(clamp(35 + (100 - m.censorship) * 0.35 + (m.openData ? 12 : 0) + m.budget * 2, 0, 100));
-  m.socialTrust = Math.round(clamp(30 + m.pressFreedom * 0.25 + so.integration * 0.2 + m.transparency * 0.15 + we.index * 0.15 - m.disinformation * 0.1, 0, 100));
+  m.pressFreedom = Math.round(clamp(28 + (100 - m.censorship) * 0.55 + (m.factCheck ? 3 : 0) + (m.openData ? 6 : 0) + m.budget * 1.5 - (S.virus && S.virus.infoControl ? 12 : 0), 0, 100));
+  m.transparency = Math.round(clamp(35 + (100 - m.censorship) * 0.35 + (m.openData ? 12 : 0) + m.budget * 2 - (S.virus && S.virus.infoControl ? 10 : 0), 0, 100));
+  m.socialTrust = Math.round(clamp(30 + m.pressFreedom * 0.25 + so.integration * 0.2 + m.transparency * 0.15 + we.index * 0.15 - m.disinformation * 0.1 - (S.virus && S.virus.infoControl ? 8 : 0) + (S.virus && S.virus.active && !S.virus.infoControl ? 2 : 0), 0, 100));
 
   /* --- 사법·법률 --- */
   j.crimeRate = round1(clamp(28 - j.police / 12000 - we.index * 0.1 + e.unemployment * 1.1 - (we.budget - 5) * 0.5 + (so.socialConflict - 40) * 0.05, 1, 60));
@@ -1698,7 +1714,8 @@ function recalc(S) {
     (e.taxRate - 25) * 0.03 - (e.corporateTax - 20) * 0.02 + (e.tradeOpen ? 0.4 : -0.2) +
     (df.cyberCommand && false ? 0 : 0) - Math.max(0, e.inflation - 3) * 0.4 - Math.max(0, e.unemployment - 6) * 0.2 -
     Math.min(2.5, e.debt / Math.max(1, e.gdp)) * 0.25 + (en.supplySecurity - 50) * 0.01 + (t.logistics - 50) * 0.01 +
-    (e.supplyChain - 60) * 0.01 + (df.exports > 10 ? 0.1 : 0), -5, 12));
+    (e.supplyChain - 60) * 0.01 + (df.exports > 10 ? 0.1 : 0) -
+    (S.virus && S.virus.active ? S.virus.stage * 0.30 + (S.virus.distancing ? 0.8 : 0) + (S.virus.borderControl ? 0.30 : 0) + Math.max(0, (S.virus.fatigue || 0) - 60) * 0.01 : 0), -5, 12));
 
   e.exports = round1(e.gdp * (0.22 + (e.tradeOpen ? 0.07 : 0) + (e.industries.it - 50) * 0.001 + (e.industries.manufacturing - 50) * 0.0015 + (sc.it - 50) * 0.0008 + (df.industry - 50) * 0.0006 - e.tariff * 0.001));
   e.imports = round1(e.gdp * (0.20 + (e.tradeOpen ? 0.08 : 0) + (e.industries.services - 50) * 0.0008 + e.tariff * 0.0005));
@@ -1725,7 +1742,8 @@ function recalc(S) {
   e.unemployment = round1(clamp(
     2.5 + (100 - ed.index) * 0.03 + (e.minimumWage - 50) * 0.02 + (e.interestRate - 3) * 0.25 -
     (e.industries.services - 50) * 0.01 - (ad.efficiency - 60) * 0.01 + (e.tradeOpen ? -0.2 : 0.3) +
-    (df.conscription ? -0.1 : 0.1) + wc * 0.5, 0.5, 40));
+    (df.conscription ? -0.1 : 0.1) + wc * 0.5 +
+    (S.virus && S.virus.active ? S.virus.stage * 0.12 + (S.virus.distancing ? 0.5 : 0) : 0), 0.5, 40));
   /* --- 물가 --- */
   e.inflation = round1(clamp(
     1.5 + Math.max(0, e.gdpGrowth - 3) * 0.4 - (e.interestRate - 3) * 0.5 + (e.vat - 10) * 0.08 +
@@ -1747,12 +1765,29 @@ function recalc(S) {
   d.organizationsCount = (d.organizations || []).length;
   d.influence = Math.round(clamp(S.reputation * 0.45 + alli * 6 + emb * 1.0 + tre * 1.5 + S.level * 0.4 + d.aidBudget * 0.08, 0, 100));
 
+  /* --- 신종 바이러스 파생 지표 (병상 용량·가동률·방역 대응력·치명률) --- */
+  const vr = S.virus;
+  if (vr) {
+    vr.activeCases = Math.max(0, Math.round((vr.cumulative || 0) - (vr.recovered || 0) - (vr.deaths || 0)));
+    vr.bedCapacity = Math.round((h.hospitals * 500 + h.emergencyCenters * 120 + h.healthCenters * 25 + (vr.beds || 0)) * (0.70 + h.epidemicResponse / 250));
+    vr.hospitalLoad = vr.bedCapacity > 0 ? round1(clamp(vr.activeCases / vr.bedCapacity * 100, 0, 150)) : 0;
+    vr.responseCap = round1(clamp(
+      h.epidemicResponse * 0.55 + h.index * 0.25 + Math.min(15, (vr.beds || 0) / 4000) +
+      (vr.borderControl ? 5 : 0) + (vr.distancing ? 4 : 0) + (vr.vaccine || 0) * 0.12 +
+      (vr.intl && vr.intl.who ? 4 : 0) + (vr.intl && vr.intl.covax ? 3 : 0) -
+      (vr.infoControl ? 10 : 0) - Math.max(0, (vr.fatigue || 0) - 50) * 0.12, 0, 100));
+    vr.fatalityRate = round2(clamp((vr.baseFatalityPct || 0) * (1 + Math.max(0, vr.hospitalLoad - 70) / 110) * (1 - (vr.vaccine || 0) / 220) * (1 + (vr.infoControl ? 0.05 : 0)), 0.05, 12));
+    if (!vr.active) vr.stage = 0;
+  }
+
   /* --- 여론·안정·평판 (정책 연동) --- */
+  const virusActive = !!(vr && vr.active);
   const approvalT = clamp(
     20 + we.index * 0.18 + h.index * 0.13 + ed.index * 0.08 + S.stability * 0.10 + m.pressFreedom * 0.04 +
     (50 - e.taxRate) * 0.12 + (e.gdpGrowth - 2) * 1.2 - Math.max(0, e.inflation - 3) * 1.5 -
     Math.max(0, e.unemployment - 5) * 1.2 + (gov.approval || 0) + (so.humanRights - 50) * 0.05 +
-    (S.reputation - 50) * 0.04 - wc * 6 + (S.mods.approval || 0), 0, 100);
+    (S.reputation - 50) * 0.04 - wc * 6 + (S.mods.approval || 0) +
+    (virusActive ? (vr.infoControl ? 1.5 : 0) - Math.max(0, (vr.fatigue || 0) - 45) * 0.10 - ((vr.hospitalLoad || 0) > 100 ? 3 : 0) : 0), 0, 100);
   S.approvalTarget = round1(approvalT);
   S.approval = round1(clamp(S.approval + (approvalT - S.approval) * 0.85, 0, 100));
 
@@ -1765,7 +1800,8 @@ function recalc(S) {
   const repT = clamp(
     22 + m.pressFreedom * 0.14 + so.humanRights * 0.18 + ev.index * 0.10 + cu.image * 0.10 + S.approval * 0.06 -
     (e.tariff - 5) * 0.2 - wc * 8 + (d.aidBudget - 30) * 0.1 + (fi.imfMember ? 3 : 0) + (ev.climateTreaty ? 3 : 0) +
-    (gov.rep || 0) + (S.mods.reputation || 0) - m.censorship * 0.08, 0, 100);
+    (gov.rep || 0) + (S.mods.reputation || 0) - m.censorship * 0.08 -
+    (vr && vr.infoControl ? 4 : 0) + Math.min(6, (vr ? (vr.aidSent || 0) : 0) * 0.6), 0, 100);
   S.reputation = round1(clamp(S.reputation + (repT - S.reputation) * 0.85, 0, 100));
 }
 function avgIndustries(e) {
@@ -1860,6 +1896,17 @@ function normalizeState(st) {
   if (st.xp == null) st.xp = 0;
   if (st.totalXp == null) st.totalXp = st.xp;
   if (st.offlineReport === undefined) st.offlineReport = null;
+  if (!st.virus || typeof st.virus !== 'object') st.virus = defaultVirusState();
+  else {
+    const dv = defaultVirusState();
+    for (const k in dv) if (st.virus[k] === undefined) st.virus[k] = dv[k];
+    if (!st.virus.intl || typeof st.virus.intl !== 'object') st.virus.intl = { who: false, covax: false };
+    else { if (st.virus.intl.who === undefined) st.virus.intl.who = false; if (st.virus.intl.covax === undefined) st.virus.intl.covax = false; }
+    if (!Array.isArray(st.virus.history)) st.virus.history = [];
+    if (!Array.isArray(st.virus.log)) st.virus.log = [];
+  }
+  if (!st.virus.lastOutbreakDay) st.virus.lastOutbreakDay = kstDayIndex(st.createdAt || Date.now());
+  if (!st.virus.lastEndedDay) st.virus.lastEndedDay = kstDayIndex(st.createdAt || Date.now());
   ensureRelations(st);
 }
 
@@ -2168,7 +2215,11 @@ function simulateDay(S, ctx) {
     addEmergencyEvent(S, { training: false, ts, report: rep });
   }
 
-  /* 11) 하루 경험치 */
+  /* 11) 신종 바이러스: 일일 자연 발생(확률+쿨다운) 및 유행 진행 */
+  maybeVirusNaturalSpawn(S, ctx);
+  virusDayStep(S, { weight: wt, report: rep, ts, dayIdx: ctx.dayIdx });
+
+  /* 12) 하루 경험치 */
   addXp(S, Math.max(1, Math.round(5 * wt)));
 }
 
@@ -2184,13 +2235,20 @@ function settleOffline(S, now) {
   const beforeDayIdx = kstDayIndex(S.lastTickAt);
   const afterDayIdx = kstDayIndex(now);
   const aiBefore = aiWorldSnapshot(beforeDayIdx);
+  const v0 = S.virus || defaultVirusState();
   const report = {
     from: S.lastTickAt, to: now, elapsedMs: elapsed, days,
     tax: 0, spending: 0, interest: 0, autoEvents: [], emergencies: [], aiChanges: [],
     gdpBefore: S.economy.gdp, popBefore: S.population.total,
     gdpAfter: S.economy.gdp, popAfter: S.population.total,
     gdpGrowthAdd: 0, industryNote: '',
-    levelBefore: S.level, levelAfter: S.level, gainedXp: 0
+    levelBefore: S.level, levelAfter: S.level, gainedXp: 0,
+    virus: {
+      nameBefore: v0.active ? v0.name : '', activeBefore: !!v0.active, stageBefore: v0.active ? v0.stage : 0,
+      vaccineBefore: round1(v0.vaccine || 0), fatigueBefore: round1(v0.fatigue || 0), cumulativeBefore: v0.cumulative || 0,
+      name: '', activeAfter: false, stageAfter: 0, vaccineAfter: 0, fatigueAfter: 0, cumulativeAfter: 0,
+      newCases: 0, deaths: 0, recovered: 0, spawned: false, ended: false, endReason: '', events: []
+    }
   };
   const totalBefore = S.totalXp || 0;
   const loops = Math.min(days, 365);
@@ -2215,6 +2273,16 @@ function settleOffline(S, now) {
   report.popAfter = S.population.total;
   report.levelAfter = S.level;
   report.gainedXp = (S.totalXp || 0) - totalBefore;
+  const v1 = S.virus || defaultVirusState();
+  report.virus.name = v1.name || '';
+  report.virus.activeAfter = !!v1.active;
+  report.virus.stageAfter = v1.active ? v1.stage : 0;
+  report.virus.vaccineAfter = round1(v1.vaccine || 0);
+  report.virus.fatigueAfter = round1(v1.fatigue || 0);
+  report.virus.cumulativeAfter = v1.cumulative || 0;
+  report.virus.ended = !!(report.virus.activeBefore && !v1.active);
+  report.virus.endReason = v1.endReason || '';
+  if (report.virus.spawned) report.virus.name = v1.name || report.virus.name;
 
   S.lastTickAt = startTs + days * DAY_MS;
   S.offlineReport = report;
@@ -2238,6 +2306,9 @@ function worldSummary(st) {
     currency: { name: st.currency.name, unit: st.currency.unit, symbol: st.currency.symbol, code: st.currency.code, rate: st.currency.rate },
     gdp: round1(st.economy.gdp), population: Math.round(st.population.total), level: st.level,
     military: st.defense.militaryPower, approval: st.approval, reputation: st.reputation,
+    virusStage: st.virus && st.virus.active ? st.virus.stage : 0,
+    virusName: st.virus && st.virus.active ? st.virus.name : '',
+    virusVaccine: st.virus && st.virus.active ? round1(st.virus.vaccine || 0) : 0,
     createdAt: st.createdAt, updatedAt: Date.now()
   };
 }
@@ -2284,7 +2355,8 @@ function updateNetStatus(msg) {
 function proposalLabel(type) {
   return ({
     message: '서한', trade: '무역협정', alliance: '군사동맹', defense: '상호방위', summit: '정상회담',
-    peace: '평화 협상', declaration: '선전포고', sanction: '제재', proposal_result: '외교 응답'
+    peace: '평화 협상', declaration: '선전포고', sanction: '제재', proposal_result: '외교 응답',
+    virus_aid: '방역 물자 지원', vaccine_share: '백신·치료제 공유'
   })[type] || type;
 }
 
@@ -2480,6 +2552,23 @@ function applyProposalResult(S, fromId, kind, accepted) {
   else if (kind === 'alliance') r.alliance = true;
   else if (kind === 'defense') r.defensePact = true;
   else if (kind === 'peace') endWarWith(S, fromId);
+  else if (kind === 'virus_aid') {
+    if (!S.virus) S.virus = defaultVirusState();
+    S.virus.aidReceived = (S.virus.aidReceived || 0) + 1;
+    if (S.virus.active) S.virus.fatigue = round1(clamp((S.virus.fatigue || 0) - 4, 0, 100));
+    clampAdd(S, 'health.epidemicResponse', 2, 0, 100);
+    S.mods.approval = (S.mods.approval || 0) + 1;
+  } else if (kind === 'vaccine_share') {
+    if (!S.virus) S.virus = defaultVirusState();
+    S.virus.aidReceived = (S.virus.aidReceived || 0) + 1;
+    if (S.virus.active) {
+      S.virus.vaccine = round1(clamp((S.virus.vaccine || 0) + 6, 0, 100));
+      S.virus.fatigue = round1(clamp((S.virus.fatigue || 0) - 2, 0, 100));
+      virusEndIfComplete(S);
+    }
+    clampAdd(S, 'health.epidemicResponse', 1, 0, 100);
+    clampAdd(S, 'health.vaccine', 1, 0, 100);
+  }
 }
 function endWarWith(S, id) {
   if (S.wars && S.wars[id]) delete S.wars[id];
@@ -2633,6 +2722,38 @@ function diploAction(aiId, action, payload) {
     else Live.polite(`${name}과(와) 평화 협상으로 전쟁을 끝냈습니다.`);
     return;
   }
+  if (action === 'virus_aid' || action === 'vaccine_share') {
+    if (r.war) { Sound.play('error'); Live.polite('전쟁 중인 국가와는 방역 협력 제안을 할 수 없습니다.'); return; }
+    const cost = action === 'virus_aid' ? 3 : 6;
+    if (action === 'vaccine_share' && (S.virus.vaccine || 0) < 30) {
+      Sound.play('error');
+      Live.urgent(`백신·치료제 공유 제안에는 우리나라의 개발률 30% 이상이 필요합니다. 현재 ${nf1.format(S.virus.vaccine || 0)}%.`);
+      return;
+    }
+    if (S.economy.treasury < cost) { Sound.play('error'); Live.urgent(`예산이 부족합니다. ${proposalLabel(action)}에는 ${cost}억 달러가 필요합니다.`); return; }
+    const needScore = action === 'virus_aid' ? 15 : 30;
+    if (r.score < needScore) {
+      mutate(st => { addLog(st, 'diplomacy', `❌ ${flag} ${name}이(가) ${proposalLabel(action)} 제안을 거절했습니다. (우호도 ${Math.round(r.score)} / 필요 ${needScore})`); },
+        { announce: `${name}이(가) ${proposalLabel(action)} 제안을 거절했습니다. 우호도가 ${needScore} 이상이어야 합니다.`, sound: 'treaty_reject' });
+      return;
+    }
+    mutate(st => {
+      st.economy.treasury = round1(st.economy.treasury - cost);
+      const rr = relOf(st, aiId);
+      rr.score = clamp(rr.score + (action === 'vaccine_share' ? 7 : 5), -100, 100);
+      st.virus.aidSent = (st.virus.aidSent || 0) + 1;
+      st.mods.reputation = (st.mods.reputation || 0) + (action === 'vaccine_share' ? 4 : 2);
+      if (st.virus.active) {
+        st.virus.vaccine = round1(clamp((st.virus.vaccine || 0) + (action === 'vaccine_share' ? 3 : 1), 0, 100));
+        virusEndIfComplete(st);
+      }
+      addXp(st, action === 'vaccine_share' ? 12 : 8);
+      addLog(st, 'diplomacy', `${action === 'vaccine_share' ? '💉' : '🦠🤝'} ${flag} ${name}에 ${proposalLabel(action)} 협력 — 우호도 상승, 국제 평판 상승`);
+    }, { announce: `${name}이(가) ${proposalLabel(action)} 제안을 수락했습니다. 방역 협력과 우호도가 높아졌습니다.`, sound: 'diplomacy' });
+    flushVirusAlerts();
+    schedulePublish();
+    return;
+  }
   if (action === 'message') {
     const text = (payload && String(payload.text || '')).trim().slice(0, 300);
     if (!text) { Live.polite('보낼 서한 내용을 입력해 주세요.'); return; }
@@ -2658,6 +2779,31 @@ function playerAction(pid, action, payload) {
   const c = (S.world.countries || {})[pid];
   if (!c) { Sound.play('error'); Live.polite('해당 온라인 국가 정보를 찾을 수 없습니다. 먼저 온라인 동기화를 해 주세요.'); return; }
   const r = relOf(S, pid);
+  if (action === 'virus_aid' || action === 'vaccine_share') {
+    const cost = action === 'virus_aid' ? 3 : 6;
+    if (action === 'vaccine_share' && (S.virus.vaccine || 0) < 30) {
+      Sound.play('error');
+      Live.urgent(`백신·치료제 공유 제안에는 우리나라의 개발률 30% 이상이 필요합니다. 현재 ${nf1.format(S.virus.vaccine || 0)}%.`);
+      return;
+    }
+    if (S.economy.treasury < cost) { Sound.play('error'); Live.urgent(`예산이 부족합니다. ${proposalLabel(action)}에는 ${cost}억 달러가 필요합니다.`); return; }
+    const text = action === 'virus_aid'
+      ? '신종 바이러스 방역 물자(진단키트·마스크·의료용품) 지원을 제안합니다.'
+      : '개발한 백신·치료제를 상대국과 공유하겠다고 제안합니다.';
+    sendInbox(pid, { type: action, text }).then(ok => {
+      if (ok) {
+        mutate(st => {
+          st.economy.treasury = round1(st.economy.treasury - cost);
+          st.virus.aidSent = (st.virus.aidSent || 0) + 1;
+          st.mods.reputation = (st.mods.reputation || 0) + (action === 'vaccine_share' ? 2 : 1);
+          addXp(st, 8);
+          addLog(st, 'diplomacy', `${action === 'vaccine_share' ? '💉' : '🦠🤝'} ${c.flag} ${c.name}에 ${proposalLabel(action)} 제안 발송`);
+        }, { announce: `${c.name}에 ${proposalLabel(action)} 제안을 보냈습니다. 상대가 수락하면 결과가 우편함으로 옵니다.`, sound: 'diplomacy' });
+        schedulePublish();
+      } else { Sound.play('error'); Live.urgent(`${proposalLabel(action)} 제안 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.`); }
+    });
+    return;
+  }
   if (action === 'message') {
     const text = (payload && String(payload.text || '')).trim().slice(0, 300);
     if (!text) { Live.polite('보낼 서한 내용을 입력해 주세요.'); return; }
@@ -2841,13 +2987,14 @@ function acceptInbox(itemId) {
     }, { sound: 'click' });
     return;
   }
-  // proposal types: trade/alliance/defense/summit/peace
+  // proposal types: trade/alliance/defense/summit/peace/virus_aid/vaccine_share
   mutate(st => {
     const x = st.inbox.find(i => i.id === itemId); if (x) { x.read = true; x.responded = true; x.accepted = true; }
     applyProposalResult(st, fromId, it.type, true);
     addXp(st, 10);
     addLog(st, 'diplomacy', `✅ ${fromName}의 ${proposalLabel(it.type)} 제안 수락`);
-  }, { announce: `${fromName}의 ${proposalLabel(it.type)} 제안을 수락했습니다.`, sound: it.type === 'trade' ? 'trade' : 'treaty_ok' });
+  }, { announce: `${fromName}의 ${proposalLabel(it.type)} 제안을 수락했습니다.`, sound: it.type === 'trade' ? 'trade' : 'diplomacy' });
+  flushVirusAlerts();
   sendInbox(fromId, { type: 'proposal_result', text: '수락', data: { kind: it.type, accepted: true } });
 }
 function rejectInbox(itemId) {
@@ -2858,7 +3005,7 @@ function rejectInbox(itemId) {
     const x = st.inbox.find(i => i.id === itemId); if (x) { x.read = true; x.responded = true; x.accepted = false; }
     addLog(st, 'diplomacy', `❌ ${fromName}의 ${proposalLabel(it.type)} 제안 거절`);
   }, { announce: `${fromName}의 제안을 거절했습니다.`, sound: 'treaty_reject' });
-  if (['trade', 'alliance', 'defense', 'summit', 'peace'].indexOf(it.type) >= 0) {
+  if (['trade', 'alliance', 'defense', 'summit', 'peace', 'virus_aid', 'vaccine_share'].indexOf(it.type) >= 0) {
     sendInbox(fromId, { type: 'proposal_result', text: '거절', data: { kind: it.type, accepted: false } });
   }
 }
@@ -3049,7 +3196,8 @@ SYSTEMS.push({
       M('health.insuranceCoverage', '건강보험 가입률', h.insuranceCoverage, 'pct'),
       M('health.vaccine', '예방접종률', h.vaccine, 'pct'),
       M('health.epidemicResponse', '감염병 대응 지수', h.epidemicResponse, 'dec1', null, '/ 100'),
-      M('health.pharma', '제약·신약 지수', h.pharma, 'dec1', null, '/ 100')
+      M('health.pharma', '제약·신약 지수', h.pharma, 'dec1', null, '/ 100'),
+      ...virusMetrics(S)
     ];
   },
   controls: [
@@ -3064,7 +3212,8 @@ SYSTEMS.push({
     AC('train_nurses', '간호 인력 양성', { cost: 4, xp: 8, run(st) { st.health.nurses += 4000; st.health.doctors += 800; addLog(st, 'health', '👩‍⚕️ 간호사 4,000명·의사 800명 양성 (4억 달러)'); } }),
     AC('drug_rnd', '신약 개발 지원', { cost: 10, xp: 10, run(st) { clampAdd(st, 'health.pharma', 5, 0, 100); clampAdd(st, 'science.bio', 2, 0, 100); addLog(st, 'health', '💊 신약 개발 지원 (10억 달러)'); } }),
     AC('clinic_support', '지역 보건소·의원 확충', { cost: 4, xp: 6, run(st) { st.health.healthCenters += 15; st.health.clinics += 120; addLog(st, 'health', '🩺 지역 보건소·의원 확충 (4억 달러)'); } })
-  ]
+  ],
+  extra(S) { return renderVirusHealthExtra(S); }
 });
 
 /* ============================ 5. 교통 ============================ */
@@ -3630,7 +3779,7 @@ SYSTEMS.push({
 /* ============================ 21. 외부 이벤트·국제사회 ============================ */
 SYSTEMS.push({
   id: 'events', no: 21, icon: '🌐', title: '외부 이벤트·국제사회',
-  desc: '실시간 행사, 기간제 행사, 자동 진행 행사, 긴급 행사와 정상회의·국제 금융위기·감염병·자연재해 같은 국제사회 사건을 관리합니다.',
+  desc: '실시간 행사, 기간제 행사, 자동 진행 행사, 긴급 행사와 정상회의·국제 금융위기·신종 바이러스·자연재해 같은 국제사회 사건을 관리합니다.',
   metrics(S) {
     const ev = S.events;
     const now = kstParts();
@@ -3644,7 +3793,8 @@ SYSTEMS.push({
       M(null, '진행 중인 기간제 행사', periodActive + '개', 'text'),
       M(null, '최근 긴급 사태', ev.lastEmergency || '없음', 'text'),
       M(null, '세계 긴장도', nf1.format(worldTension(S)) + ' / 100', 'text'),
-      M('disaster.readiness', '조기경보·대비 태세', S.disaster.readiness, 'dec1', null, '/ 100')
+      M('disaster.readiness', '조기경보·대비 태세', S.disaster.readiness, 'dec1', null, '/ 100'),
+      ...virusMetrics(S)
     ];
   },
   controls: [
@@ -3680,6 +3830,642 @@ function worldTension(S) {
   }
   const avg = n ? tot / n : 0;
   return round1(clamp(50 - avg * 0.5 + warCount(S) * 12, 0, 100));
+}
+
+/* =====================================================================
+   05b. 신종 바이러스(감염병·팬데믹) 이벤트 시스템
+   - 실시간 간헐 발생(일일·분 단위 확률 + 쿨다운), 단계 격상, 방역 정책·백신 R&D
+   - 가상의 병원체 이름과 추상화된 게임 수치만 사용합니다. (현실 병원체 정보 없음)
+   ===================================================================== */
+
+/* ▼▼▼ 임시 테스트 버튼 스위치 ─────────────────────────────────────────
+   「신종 바이러스 모의 발동(테스트)」 버튼(및 모의 하루 진행 버튼)을
+   이번 배포에는 포함하지만, 사용자가 "끝났어"라고 하면 아래 한 줄만
+   false로 바꾸면 버튼이 즉시 사라집니다. (data-temp-test="virus-sim") */
+const VIRUS_TEST_BUTTON_ENABLED = true;
+/* ▲▲▲ 임시 테스트 버튼 스위치 끝 ────────────────────────────────────── */
+
+const VIRUS_COOLDOWN_DAYS = 14;            // 종식/발생 후 재발생까지 최소 경과 일수
+const VIRUS_DAILY_CHANCE = 0.010;          // 하루 정산 시 자연 발생 확률(약 1.0%)
+const VIRUS_REALTIME_CHANCE_PER_MIN = 0.000005; // 실시간 분 단위 틱 확률(하루 약 0.72%)
+
+const VIRUS_STAGE_LABELS = ['감시(평시)', '초기 확산', '지역 유행', '전국 팬데믹'];
+
+/* 가상의 신종 바이러스 후보 — 모두 허구의 이름·추상 수치 */
+const VIRUS_STRAINS = [
+  { id: 'vx26', name: 'VX-26 호흡기 증후군', kind: '호흡기', baseSpread: 0.22, baseFatality: 1.4,
+    desc: '허구의 신종 호흡기 증후군입니다. 전파력과 중증도가 중간 수준인 표준 유행 모델입니다.' },
+  { id: 'nova', name: '노바 독감', kind: '독감형', baseSpread: 0.26, baseFatality: 0.9,
+    desc: '허구의 변이 독감입니다. 확산 속도가 빠르지만 치명률은 비교적 낮은 편입니다.' },
+  { id: 'aurea', name: '아우레아 변이', kind: '호흡기', baseSpread: 0.19, baseFatality: 2.1,
+    desc: '허구의 변이 병원체입니다. 확산은 느리지만 중증도가 높아 병상 부담이 큽니다.' },
+  { id: 'hx9', name: 'HX-9 장관 감염증', kind: '소화기', baseSpread: 0.23, baseFatality: 1.1,
+    desc: '허구의 장관 감염증입니다. 전파력과 치명률이 고른 중간형 모델입니다.' },
+  { id: 'kestrel', name: '켄트럴 폐렴', kind: '호흡기', baseSpread: 0.21, baseFatality: 1.7,
+    desc: '허구의 신종 폐렴입니다. 고령층·취약계층 부담이 큰 유행 모델입니다.' }
+];
+
+/* 긴급 대응 행동 — 예산 소요와 트레이드오프 */
+const VIRUS_ACTIONS = {
+  beds: {
+    id: 'beds', label: '임시 병상·의료 인력 확충', cost: 6, xp: 10, sound: 'build',
+    effectText: '병상·의료 인력↑ → 병상 가동률↓, 치명률↓, 방역 대응력↑',
+    run(st) {
+      const v = st.virus, p = st.population.total;
+      const addBeds = Math.max(1000, Math.round(p * 0.00025));
+      const nurses = Math.max(500, Math.round(p * 0.00008));
+      const doctors = Math.max(100, Math.round(p * 0.000016));
+      v.beds = (v.beds || 0) + addBeds;
+      st.health.nurses += nurses;
+      st.health.doctors += doctors;
+      clampAdd(st, 'health.epidemicResponse', 4, 0, 100);
+      addLog(st, 'virus', `🏥 임시 병상 ${nf0.format(addBeds)}개·의료 인력 확충 (6억 달러)`);
+      return `임시 병상 ${nf0.format(addBeds)}개와 간호사 ${nf0.format(nurses)}명·의사 ${nf0.format(doctors)}명을 확충했습니다. 병상 가동률이 내려가고 치명률이 낮아집니다.`;
+    }
+  },
+  rnd: {
+    id: 'rnd', label: '긴급 백신·치료제 R&D 집중 투자', cost: 10, xp: 12, sound: 'tech',
+    effectText: '백신·치료제 개발률↑ (과학기술·의료 연동), 100% 달성 시 대유행 조기 종식 + 경험치·명성 보상',
+    run(st) {
+      const v = st.virus;
+      const gain = round1(clamp(10 + (st.science.bio || 0) * 0.06, 10, 18));
+      v.vaccine = round1(clamp((v.vaccine || 0) + gain, 0, 100));
+      clampAdd(st, 'science.bio', 1, 0, 100);
+      clampAdd(st, 'health.pharma', 1, 0, 100);
+      clampAdd(st, 'health.epidemicResponse', 2, 0, 100);
+      let tail = `백신·치료제 개발률 +${nf1.format(gain)}%p → 현재 ${nf1.format(v.vaccine)}%.`;
+      const endMsg = virusEndIfComplete(st);
+      if (endMsg) tail += ' ' + endMsg;
+      addLog(st, 'virus', `💉 긴급 백신·치료제 R&D 집중 투자 (10억 달러, 개발률 ${nf1.format(v.vaccine)}%)`);
+      return tail;
+    }
+  },
+  supplies: {
+    id: 'supplies', label: '마스크·방역 물자 무상 배급 · 취약계층 방문 지원', cost: 4, xp: 8, sound: 'policy',
+    effectText: '사회적 피로도↓, 여론·복지·인권↑, 접근성·방역 대응력 소폭↑',
+    run(st) {
+      const v = st.virus;
+      v.fatigue = round1(clamp((v.fatigue || 0) - 8, 0, 100));
+      st.mods.approval = (st.mods.approval || 0) + 2;
+      clampAdd(st, 'welfare.disabilityAccess', 2, 0, 100);
+      clampAdd(st, 'welfare.eldercare', 1, 0, 100);
+      clampAdd(st, 'society.humanRights', 1, 0, 100);
+      clampAdd(st, 'health.epidemicResponse', 1, 0, 100);
+      addLog(st, 'virus', '😷 마스크·방역 물자 무상 배급 및 취약계층(장애인·고령층) 방문 지원 (4억 달러)');
+      return '방역 물자를 무상 배급하고 취약계층 방문 지원을 시행했습니다. 사회적 피로도가 내려가고 여론·복지·인권이 개선됩니다.';
+    }
+  },
+  stimulus: {
+    id: 'stimulus', label: '재난지원금 지급', cost: 8, xp: 8, sound: 'budget',
+    effectText: '경제·여론 회복, 사회적 피로도↓',
+    run(st) {
+      const v = st.virus;
+      v.fatigue = round1(clamp((v.fatigue || 0) - 4, 0, 100));
+      st.mods.approval = (st.mods.approval || 0) + 3;
+      st.economy.gdp = round1(st.economy.gdp * 1.0015);
+      clampAdd(st, 'economy.industries.services', 1.5, 0, 100);
+      addLog(st, 'virus', '💵 재난지원금 지급 (8억 달러) — 소비·자영업 회복');
+      return '재난지원금을 지급해 소비와 자영업이 회복되고 국민 지지도가 올랐습니다.';
+    }
+  }
+};
+
+/* 기간제 공동 대응(국제사회·외교 연동) — 유행 기간 중 1회 참여 */
+const VIRUS_INTL = {
+  who: { id: 'who', label: 'WHO 국제보건 협약 참여', cost: 4, xp: 10,
+    effectText: '백신·치료제 개발률 +5%p, 방역 대응력↑, 국제 평판 +2, 이후 일일 연구 속도 +12%' },
+  covax: { id: 'covax', label: '글로벌 백신 공동구매 참여', cost: 6, xp: 12,
+    effectText: '백신·치료제 개발률 +8%p, 사회적 피로도 −3, 국제 평판 +3, 이후 일일 연구 속도 +10%' }
+};
+
+function defaultVirusState() {
+  return {
+    active: false, stage: 0, name: '', strainId: '', desc: '',
+    baseSpread: 0, baseFatalityPct: 0,
+    startedAt: 0, endedAt: 0, lastOutbreakDay: 0, lastEndedDay: 0,
+    dayCount: 0, endReason: '',
+    dailyNew: 0, dailyRecovered: 0, dailyDeaths: 0,
+    cumulative: 0, recovered: 0, deaths: 0, activeCases: 0,
+    fatalityRate: 0, hospitalLoad: 0, bedCapacity: 0, beds: 0,
+    responseCap: 50, vaccine: 0, fatigue: 0,
+    borderControl: false, distancing: false, infoControl: false,
+    aidReceived: 0, aidSent: 0, vaccineShared: 0,
+    intl: { who: false, covax: false },
+    outbreakCount: 0, testMode: false,
+    pendingAlert: '', pendingSound: '',
+    history: [], log: []
+  };
+}
+
+function virusStageLabel(stage) {
+  return VIRUS_STAGE_LABELS[clamp(Math.round(stage || 0), 0, 3)] || VIRUS_STAGE_LABELS[0];
+}
+function virusStageText(v) {
+  if (!v || !v.active) return virusStageLabel(0) + '(0)';
+  return virusStageLabel(v.stage) + '(' + v.stage + ')';
+}
+function virusPolicyText(v) {
+  if (!v) return '';
+  const parts = [];
+  parts.push(v.borderControl ? '검역·국경 통제 강화' : '국경 통제 없음');
+  parts.push(v.distancing ? '사회적 거리두기·영업 제한 시행' : '거리두기 없음');
+  parts.push(v.infoControl ? '브리핑: 정보 통제' : '브리핑: 투명 공개');
+  return parts.join(' · ');
+}
+function pickVirusStrain(seedStr) {
+  const rng = mulberry32(hashStr(String(seedStr)));
+  return VIRUS_STRAINS[Math.floor(rng() * VIRUS_STRAINS.length)];
+}
+function virusCooldownReady(S, dayIdx) {
+  const v = S && S.virus;
+  if (!v) return false;
+  const last = Math.max(v.lastOutbreakDay || 0, v.lastEndedDay || 0);
+  return (dayIdx - last) >= VIRUS_COOLDOWN_DAYS;
+}
+function pushVirusPending(S, msg, sound) {
+  const v = S && S.virus;
+  if (!v || !msg) return;
+  v.pendingAlert = v.pendingAlert ? (v.pendingAlert + ' ' + msg) : msg;
+  v.pendingSound = sound || 'virus_alert';
+}
+
+/* ---- 유행 시작 ---- */
+function startVirusOutbreak(S, opts) {
+  opts = opts || {};
+  const v = S.virus || (S.virus = defaultVirusState());
+  if (v.active) return v;
+  const now = opts.ts || Date.now();
+  const strain = opts.strain || pickVirusStrain(S.id + ':virus:' + ((v.outbreakCount || 0) + 1) + ':' + kstDayIndex(now));
+  const pop = S.population.total;
+  const seedCases = Math.max(25, Math.round(pop * 0.00002));
+  v.active = true;
+  v.stage = 1;
+  v.name = strain.name;
+  v.strainId = strain.id;
+  v.desc = strain.desc;
+  v.baseSpread = strain.baseSpread;
+  v.baseFatalityPct = strain.baseFatality;
+  v.startedAt = now;
+  v.endedAt = 0;
+  v.dayCount = 0;
+  v.endReason = '';
+  v.cumulative = seedCases;
+  v.recovered = 0;
+  v.deaths = 0;
+  v.dailyNew = seedCases;
+  v.dailyRecovered = 0;
+  v.dailyDeaths = 0;
+  v.activeCases = seedCases;
+  v.beds = 0;
+  v.vaccine = 0;
+  v.fatigue = 8;
+  v.borderControl = false;
+  v.distancing = false;
+  v.infoControl = false;
+  v.intl = { who: false, covax: false };
+  v.testMode = !!opts.testMode;
+  v.outbreakCount = (v.outbreakCount || 0) + 1;
+  v.lastOutbreakDay = kstDayIndex(now);
+  v.pendingAlert = '';
+  v.pendingSound = '';
+  const prefix = v.testMode ? '[모의훈련] ' : '';
+  const nature = v.testMode
+    ? '테스트 버튼으로 모의 발동했습니다. 실제 긴급 경보와 구분되는 모의훈련입니다.'
+    : '실시간 간헐 이벤트로 발생했습니다. 평시에는 쿨다운 후 낮은 확률로 가끔 발생합니다.';
+  const msg = `🦠 ${prefix}신종 바이러스 '${v.name}' 발생! 단계: 초기 확산(1) — 일일 확진(추정) ${nf0.format(seedCases)}명. ${nature} 외부 이벤트 탭의 바이러스 대응에서 방역 정책을 결정하세요.`;
+  v.log.unshift({ t: now, text: msg });
+  if (v.log.length > 40) v.log.length = 40;
+  addLog(S, 'virus', msg);
+  pushVirusPending(S, msg, 'virus_alert');
+  return v;
+}
+
+/* ---- 유행 종식 ---- */
+function endVirusOutbreak(S, reason) {
+  const v = S && S.virus;
+  if (!v || !v.active) return '';
+  const now = Date.now();
+  v.active = false;
+  v.stage = 0;
+  v.endedAt = now;
+  v.lastEndedDay = kstDayIndex(now);
+  v.endReason = reason || 'natural';
+  v.dailyNew = 0;
+  v.dailyDeaths = 0;
+  v.dailyRecovered = 0;
+  v.borderControl = false;
+  v.distancing = false;
+  v.infoControl = false;
+  const prefix = v.testMode ? '[모의훈련] ' : '';
+  let msg;
+  if (reason === 'vaccine') {
+    addXp(S, 60);
+    S.mods.reputation = (S.mods.reputation || 0) + 8;
+    S.mods.approval = (S.mods.approval || 0) + 4;
+    clampAdd(S, 'science.bio', 3, 0, 100);
+    clampAdd(S, 'health.epidemicResponse', 4, 0, 100);
+    clampAdd(S, 'health.vaccine', 2, 0, 100);
+    msg = `🏁 ${prefix}신종 바이러스 '${v.name}' 대유행 조기 종식! 백신·치료제 개발률 100% 달성 보상 — 경험치 +60, 국제 평판 +8, 국민 지지도 +4.`;
+    pushVirusPending(S, msg, 'virus_end');
+  } else {
+    addXp(S, 25);
+    S.mods.reputation = (S.mods.reputation || 0) + 3;
+    msg = `🏁 ${prefix}신종 바이러스 '${v.name}' 유행 종식 (${reason === 'natural' ? '자연 진정' : '종료'}) — 경험치 +25, 국제 평판 +3.`;
+    pushVirusPending(S, msg, 'virus_end');
+  }
+  const rec = {
+    name: v.name, strainId: v.strainId, startedAt: v.startedAt, endedAt: now, days: round1(v.dayCount || 0),
+    cumulative: v.cumulative || 0, deaths: v.deaths || 0, recovered: v.recovered || 0,
+    vaccine: round1(v.vaccine || 0), reason: v.endReason, testMode: !!v.testMode
+  };
+  v.history.unshift(rec);
+  if (v.history.length > 10) v.history.length = 10;
+  v.log.unshift({ t: now, text: msg });
+  if (v.log.length > 40) v.log.length = 40;
+  addLog(S, 'virus', msg);
+  return msg;
+}
+
+function virusEndIfComplete(st) {
+  const v = st.virus;
+  if (v && v.active && (v.vaccine || 0) >= 100) return endVirusOutbreak(st, 'vaccine');
+  return '';
+}
+
+/* ---- 단계 격상·하향·자연 종식 ---- */
+function updateVirusStage(S, ctx) {
+  const v = S && S.virus;
+  if (!v || !v.active) return;
+  const rep = ctx && ctx.report ? ctx.report : null;
+  const p = S.population.total;
+  const prefix = v.testMode ? '[모의훈련] ' : '';
+  if ((v.vaccine || 0) >= 100) {
+    const m = endVirusOutbreak(S, 'vaccine');
+    if (rep && rep.virus) rep.virus.events.push(m);
+    return;
+  }
+  let ns = v.stage;
+  const a = v.activeCases || 0;
+  if (v.stage === 1 && (a >= p * 0.0004 || ((v.dayCount || 0) >= 10 && a >= p * 0.0001))) ns = 2;
+  else if (v.stage === 2 && (a >= p * 0.003 || ((v.dayCount || 0) >= 24 && a >= p * 0.0004))) ns = 3;
+  else if (v.stage === 3 && a < p * 0.0002) ns = 2;
+  else if (v.stage === 2 && a < p * 0.00004) ns = 1;
+  if (ns > v.stage) {
+    v.stage = ns;
+    const msg = `🚨 ${prefix}${v.name} 단계 격상: ${virusStageLabel(ns)}(${ns}) — 일일 확진(추정) ${nf0.format(v.dailyNew || 0)}명, 누적 ${nf0.format(v.cumulative || 0)}명. 외부 이벤트 탭에서 방역 대응을 강화하세요.`;
+    v.log.unshift({ t: Date.now(), text: msg });
+    if (v.log.length > 40) v.log.length = 40;
+    addLog(S, 'virus', msg);
+    if (rep && rep.virus) rep.virus.events.push(msg);
+    pushVirusPending(S, msg, 'virus_alert');
+    return;
+  }
+  if (ns < v.stage) {
+    v.stage = ns;
+    const msg = `📉 ${prefix}${v.name} 확산세 진정 — 단계 하향: ${virusStageLabel(ns)}(${ns}).`;
+    v.log.unshift({ t: Date.now(), text: msg });
+    if (v.log.length > 40) v.log.length = 40;
+    addLog(S, 'virus', msg);
+    if (rep && rep.virus) rep.virus.events.push(msg);
+  }
+  if (v.active && (((v.stage === 1) && (v.dayCount || 0) >= 21 && a < p * 0.00003) || (v.dayCount || 0) >= 90)) {
+    const m = endVirusOutbreak(S, 'natural');
+    if (rep && rep.virus) rep.virus.events.push(m);
+  }
+}
+
+/* ---- 하루 진행(접속 중·오프라인 공통) ---- */
+function virusDayStep(S, ctx) {
+  const v = S && S.virus;
+  if (!v) return;
+  ctx = ctx || {};
+  const wt = ctx.weight ? ctx.weight : 1;
+  const rep = ctx.report ? ctx.report : null;
+  if (!v.active) {
+    if (v.dailyNew) v.dailyNew = 0;
+    if (v.dailyDeaths) v.dailyDeaths = 0;
+    if (v.dailyRecovered) v.dailyRecovered = 0;
+    if ((v.fatigue || 0) > 0) v.fatigue = round1(Math.max(0, v.fatigue - 2 * wt));
+    return;
+  }
+  const e = S.economy, p = S.population, h = S.health, sc = S.science, cu = S.culture;
+  v.dayCount = round1((v.dayCount || 0) + wt);
+
+  /* 완화 계수: 방역 대응력·국경 통제·거리두기·백신·집단면역·피로도 */
+  const rc = clamp(v.responseCap || 50, 0, 100);
+  let mit = (1 - rc / 240);
+  if (v.borderControl) mit *= 0.80;
+  if (v.distancing) mit *= 0.68;
+  mit *= (1 - Math.min(0.85, (v.vaccine || 0) / 130));
+  mit *= (1 + Math.max(0, (v.fatigue || 0) - 40) / 320);
+  const immunity = clamp((v.cumulative || 0) / Math.max(1, p.total * 0.05), 0, 0.9);
+  mit *= (1 - immunity);
+  const rEff = Math.max(0.008, (v.baseSpread || 0.16) * mit);
+
+  const active0 = Math.max(1, (v.cumulative || 0) - (v.recovered || 0) - (v.deaths || 0));
+  const inflow = active0 * (Math.pow(1 + rEff, wt) - 1);
+  const outflowRate = clamp(0.045 + (v.vaccine || 0) * 0.0013, 0, 0.5);
+  const outflow = active0 * (1 - Math.pow(1 - outflowRate, wt));
+  const cfr = clamp(((v.baseFatalityPct || 1) / 100) * (1 + Math.max(0, (v.hospitalLoad || 0) - 70) / 110) * (1 - (v.vaccine || 0) / 220) * (1 + (v.infoControl ? 0.05 : 0)), 0.0005, 0.15);
+  const newCases = Math.max(0, Math.round(inflow));
+  const newDeaths = Math.max(0, Math.round(outflow * cfr));
+  const newRecovered = Math.max(0, Math.round(outflow * (1 - cfr)));
+  v.cumulative = (v.cumulative || 0) + newCases;
+  v.deaths = (v.deaths || 0) + newDeaths;
+  v.recovered = Math.min(v.cumulative - v.deaths, (v.recovered || 0) + newRecovered);
+  v.dailyNew = newCases;
+  v.dailyDeaths = newDeaths;
+  v.dailyRecovered = newRecovered;
+  v.activeCases = Math.max(0, v.cumulative - v.recovered - v.deaths);
+  if (rep && rep.virus) {
+    rep.virus.newCases += newCases;
+    rep.virus.deaths += newDeaths;
+    rep.virus.recovered += newRecovered;
+  }
+
+  /* 사회적 피로도 */
+  let df = ((v.stage || 1) * 0.32 + (v.distancing ? 1.0 : 0) + (v.infoControl ? 0.45 : 0) - ((v.vaccine || 0) > 50 ? 0.15 : 0)) * wt;
+  if (v.borderControl) df -= 0.10 * wt;
+  v.fatigue = round1(clamp((v.fatigue || 0) + df, 0, 100));
+
+  /* 백신·치료제 연구 진척 (과학기술·의료·국제협력 연동) */
+  const rndRate = (0.10 + (sc.bio || 0) * 0.002 + (h.pharma || 0) * 0.0012 + rc * 0.001)
+    * (v.infoControl ? 0.72 : 1) * (v.intl && v.intl.who ? 1.12 : 1) * (v.intl && v.intl.covax ? 1.10 : 1);
+  v.vaccine = round1(clamp((v.vaccine || 0) + rndRate * wt, 0, 100));
+
+  /* 경제 타격·관광 위축·자영업 피해 */
+  const hit = ((v.stage || 1) * 0.00025 + (v.distancing ? 0.00040 : 0) + (v.borderControl ? 0.00015 : 0)) * wt;
+  e.gdp = round1(e.gdp * (1 - hit));
+  if (v.borderControl) cu.tourism = round1(Math.max(20, cu.tourism - (1.5 + (v.stage || 1) * 0.8) * wt));
+  if (v.distancing) clampAdd(S, 'economy.industries.services', -0.15 * (v.stage || 1) * wt, 5, 100);
+
+  updateVirusStage(S, ctx);
+}
+
+/* ---- 일일 정산 중 자연 발생(확률 + 쿨다운) ---- */
+function maybeVirusNaturalSpawn(S, ctx) {
+  const v = S && S.virus;
+  if (!v || v.active) return false;
+  ctx = ctx || {};
+  const dayIdx = ctx.dayIdx != null ? ctx.dayIdx : kstDayIndex();
+  if (!virusCooldownReady(S, dayIdx)) return false;
+  const rng = mulberry32(hashStr(S.id + ':virus-spawn:' + dayIdx));
+  if (rng() >= VIRUS_DAILY_CHANCE) return false;
+  startVirusOutbreak(S, { ts: ctx.ts || Date.now(), testMode: false, natural: true });
+  const msg = v.log[0] ? v.log[0].text : '';
+  if (ctx.report && ctx.report.virus) {
+    ctx.report.virus.spawned = true;
+    if (msg) ctx.report.virus.events.push(msg);
+  }
+  return true;
+}
+
+/* ---- 실시간(분 단위) 간헐 발생 확률 ---- */
+function virusRealtimeTick() {
+  if (!S || !S.virus || S.virus.active) return;
+  const dayIdx = kstDayIndex();
+  if (!virusCooldownReady(S, dayIdx)) return;
+  const minuteIdx = Math.floor(Date.now() / 60000);
+  const r = mulberry32(hashStr(S.id + ':virus-rt:' + minuteIdx))();
+  if (r >= VIRUS_REALTIME_CHANCE_PER_MIN) return;
+  mutate(st => { startVirusOutbreak(st, { ts: Date.now(), testMode: false, natural: true }); }, { sound: null });
+  flushVirusAlerts();
+  schedulePublish();
+}
+
+/* ---- 대기 중인 경보(발생·격상·종식)를 즉시 알림 + 효과음으로 내보냄 ---- */
+function flushVirusAlerts() {
+  const v = S && S.virus;
+  if (!v || !v.pendingAlert) return '';
+  const msg = v.pendingAlert;
+  const snd = v.pendingSound || 'virus_alert';
+  v.pendingAlert = '';
+  v.pendingSound = '';
+  saveState();
+  Live.urgent(msg);
+  Sound.play(snd);
+  return msg;
+}
+
+/* ---- 플레이어 대응 행동 ---- */
+function virusAction(S, id) {
+  const def = VIRUS_ACTIONS[id];
+  if (!def) return;
+  const v = S && S.virus;
+  if (!v || !v.active) { Sound.play('error'); Live.polite('진행 중인 신종 바이러스 유행이 없습니다.'); return; }
+  if (S.economy.treasury < def.cost) {
+    Sound.play('error');
+    Live.urgent(`예산이 부족합니다. ${def.label}에는 ${def.cost}억 달러가 필요합니다. 현재 국고 ${nf1.format(S.economy.treasury)}억 달러.`);
+    return;
+  }
+  let detail = '';
+  mutate(st => {
+    st.economy.treasury = round1(st.economy.treasury - def.cost);
+    detail = def.run(st) || '';
+    if (def.xp) addXp(st, def.xp);
+  }, { sound: def.sound });
+  if (!flushVirusAlerts() && S.virus.active) Live.polite(`${def.label} 완료. ${detail}`);
+  schedulePublish();
+}
+
+function virusToggle(S, key) {
+  const v = S && S.virus;
+  if (!v || !v.active) { Sound.play('error'); Live.polite('진행 중인 신종 바이러스 유행이 없습니다.'); return; }
+  const info = {
+    borderControl: {
+      on: '검역·국경 통제를 강화했습니다. 확산이 줄어드는 대신 무역·관광·성장이 위축됩니다.',
+      off: '검역·국경 통제를 해제했습니다. 무역·관광이 회복되지만 확산 위험이 커집니다.',
+      logOn: '검역·국경 통제 강화', logOff: '검역·국경 통제 해제'
+    },
+    distancing: {
+      on: '사회적 거리두기와 영업 제한을 시행했습니다. 확산이 크게 줄지만 경제·자영업·사회적 피로도 부담이 커집니다.',
+      off: '사회적 거리두기와 영업 제한을 해제했습니다. 경제와 피로도는 나아지지만 확산이 다시 빨라질 수 있습니다.',
+      logOn: '사회적 거리두기·영업 제한 시행', logOff: '사회적 거리두기·영업 제한 해제'
+    },
+    infoControl: {
+      on: '정보 통제로 전환했습니다. 공포·혼란은 억제되지만 언론 자유·투명성·국제 신뢰도와 백신 연구가 타격을 받습니다.',
+      off: '투명한 브리핑으로 전환했습니다. 언론 자유와 신뢰도가 회복되지만 공포와 사회적 피로도가 조금 빨리 오릅니다.',
+      logOn: '브리핑 방식: 정보 통제', logOff: '브리핑 방식: 투명한 브리핑'
+    }
+  }[key];
+  if (!info) return;
+  const willOn = !v[key];
+  mutate(st => {
+    st.virus[key] = willOn;
+    addXp(st, 2);
+    addLog(st, 'virus', (key === 'infoControl' ? '📰 ' : '🛂 ') + (willOn ? info.logOn : info.logOff));
+  }, { announce: willOn ? info.on : info.off, sound: 'policy' });
+  schedulePublish();
+}
+
+function virusIntl(S, id) {
+  const def = VIRUS_INTL[id];
+  if (!def) return;
+  const v = S && S.virus;
+  if (!v || !v.active) { Sound.play('error'); Live.polite('진행 중인 신종 바이러스 유행이 없습니다.'); return; }
+  if (v.intl && v.intl[id]) { Live.polite(`${def.label}에 이미 참여했습니다.`); return; }
+  if (S.economy.treasury < def.cost) {
+    Sound.play('error');
+    Live.urgent(`예산이 부족합니다. ${def.label}에는 ${def.cost}억 달러가 필요합니다.`);
+    return;
+  }
+  mutate(st => {
+    st.economy.treasury = round1(st.economy.treasury - def.cost);
+    if (!st.virus.intl) st.virus.intl = { who: false, covax: false };
+    st.virus.intl[id] = true;
+    if (id === 'who') {
+      st.virus.vaccine = round1(clamp((st.virus.vaccine || 0) + 5, 0, 100));
+      clampAdd(st, 'health.epidemicResponse', 3, 0, 100);
+      st.mods.reputation = (st.mods.reputation || 0) + 2;
+      clampAdd(st, 'diplomacy.influence', 1, 0, 100);
+    } else {
+      st.virus.vaccine = round1(clamp((st.virus.vaccine || 0) + 8, 0, 100));
+      st.virus.fatigue = round1(clamp((st.virus.fatigue || 0) - 3, 0, 100));
+      st.mods.reputation = (st.mods.reputation || 0) + 3;
+      clampAdd(st, 'diplomacy.influence', 2, 0, 100);
+    }
+    addXp(st, def.xp);
+    const endMsg = virusEndIfComplete(st);
+    addLog(st, 'virus', `🌐 ${def.label} 참여 (${def.cost}억 달러)` + (endMsg ? ' — ' + endMsg : ''));
+  }, { announce: `${def.label}에 참여했습니다. ${def.effectText}.`, sound: 'diplomacy' });
+  if (!flushVirusAlerts()) Live.polite(`${def.label} 참여 완료. ${def.effectText}.`);
+  schedulePublish();
+}
+
+/* ---- 임시 테스트 버튼 동작 (data-temp-test="virus-sim") ---- */
+function triggerVirusTest() {
+  if (!VIRUS_TEST_BUTTON_ENABLED) { Live.polite('신종 바이러스 모의 발동 버튼은 현재 비활성화되어 있습니다.'); return; }
+  if (!S) return;
+  if (S.virus && S.virus.active) { Live.polite('이미 신종 바이러스 유행이 진행 중입니다.'); return; }
+  mutate(st => { startVirusOutbreak(st, { testMode: true, ts: Date.now() }); addXp(st, 5); }, { sound: null });
+  flushVirusAlerts();
+  schedulePublish();
+}
+
+function virusAdvanceTestDay() {
+  if (!VIRUS_TEST_BUTTON_ENABLED) return;
+  if (!S || !S.virus || !S.virus.active) { Live.polite('진행 중인 바이러스 유행이 없습니다.'); return; }
+  if (!S.virus.testMode) { Live.polite('모의훈련 중일 때만 사용할 수 있는 테스트 버튼입니다.'); return; }
+  mutate(st => {
+    virusDayStep(st, { weight: 1, report: null, ts: Date.now(), dayIdx: kstDayIndex() });
+    addXp(st, 3);
+  }, { sound: null });
+  const em = flushVirusAlerts();
+  if (!em) {
+    if (S.virus.active) Live.polite(`모의 유행 1일 진행 — ${S.virus.name}, ${virusStageLabel(S.virus.stage)}(${S.virus.stage}), 일일 확진(추정) ${nf0.format(S.virus.dailyNew)}명, 누적 ${nf0.format(S.virus.cumulative)}명, 백신·치료제 개발률 ${nf1.format(S.virus.vaccine)}%.`);
+    Sound.play('click');
+  }
+  schedulePublish();
+}
+
+/* ---- 지표(의료·이벤트·개요 탭 공용, 한글 텍스트 + ± 증감) ---- */
+function virusMetrics(S) {
+  const v = (S && S.virus) || defaultVirusState();
+  const active = !!v.active;
+  return [
+    M(null, '유행 이름', active ? v.name : '없음', 'text', null, active ? (virusStageLabel(v.stage) + (v.testMode ? ' · 모의훈련' : '')) : '진행 중인 유행 없음'),
+    M('virus.stage', '유행 단계(0~3)', active ? v.stage : 0, 'int', null, virusStageLabel(active ? v.stage : 0)),
+    M('virus.dailyNew', '일일 확진(추정)', active ? (v.dailyNew || 0) : 0, 'ppl'),
+    M('virus.cumulative', '누적 감염', v.cumulative || 0, 'ppl'),
+    M('virus.fatalityRate', '치명률(추상 수치)', active ? (v.fatalityRate || 0) : 0, 'pct'),
+    M('virus.hospitalLoad', '병상 가동률', active ? (v.hospitalLoad || 0) : 0, 'pct', null, '병상 ' + nf0.format(v.bedCapacity || 0) + '개'),
+    M('virus.responseCap', '방역 대응력', active ? (v.responseCap || 0) : 0, 'dec1', null, '/ 100'),
+    M('virus.vaccine', '백신·치료제 개발률', round1(v.vaccine || 0), 'pct', null, '0~100%'),
+    M('virus.fatigue', '사회적 피로도', round1(v.fatigue || 0), 'dec1', null, '/ 100')
+  ];
+}
+
+/* ---- 개요 상단 상태 배너 ---- */
+function renderVirusBanner(S) {
+  const v = S.virus;
+  if (!v || !v.active) {
+    const last = v && v.history && v.history[0];
+    return `<section id="virus-banner" class="note-box" role="status" aria-label="감염병 상태: 감시 0단계, 진행 중인 신종 바이러스 유행 없음">
+      <b>🦠 감염병 상태:</b> 감시(0) — 진행 중인 신종 바이러스 유행이 없습니다. 실시간 간헐 이벤트로 쿨다운 ${VIRUS_COOLDOWN_DAYS}일 후 낮은 확률로 가끔 자연 발생합니다.
+      ${last ? `<br>최근 종식: <b>${esc(last.name)}</b> · ${nf1.format(last.days)}일 · 누적 감염 ${nf0.format(last.cumulative)}명 · 사망 ${nf0.format(last.deaths)}명 · 백신·치료제 ${nf1.format(last.vaccine)}%` : ''}
+      <div class="dip-actions"><button type="button" class="btn small" data-tab-jump="events" aria-label="외부 이벤트 탭에서 신종 바이러스 대응과 모의 발동 열기">🦠 이벤트 탭에서 대응·모의 발동</button></div>
+    </section>`;
+  }
+  return `<section id="virus-banner" class="note-box danger" role="region" aria-label="감염병 긴급 상태 배너: ${esc(v.name)}, ${esc(virusStageLabel(v.stage))} ${v.stage}단계${v.testMode ? ', 모의훈련' : ''}">
+    <h3>🦠 ${esc(v.name)} — ${esc(virusStageLabel(v.stage))}(${v.stage}) ${v.testMode ? '<span class="tag info">모의훈련</span>' : ''}</h3>
+    <p><b>일일 확진(추정)</b> ${nf0.format(v.dailyNew || 0)}명 · <b>누적 감염</b> ${nf0.format(v.cumulative || 0)}명 · <b>치명률(추상)</b> ${nf1.format(v.fatalityRate || 0)}% · <b>병상 가동률</b> ${nf1.format(v.hospitalLoad || 0)}% · <b>방역 대응력</b> ${nf1.format(v.responseCap || 0)}/100 · <b>백신·치료제 개발률</b> ${nf1.format(v.vaccine || 0)}% · <b>사회적 피로도</b> ${nf1.format(v.fatigue || 0)}/100</p>
+    <p>현재 정책: ${esc(virusPolicyText(v))} · 경과 ${nf1.format(v.dayCount || 0)}일</p>
+    <div class="dip-actions"><button type="button" class="btn small danger" data-tab-jump="events" aria-label="외부 이벤트 탭의 바이러스 대응에서 방역 정책 결정하기">🦠 이벤트 탭에서 방역 대응하기</button></div>
+  </section>`;
+}
+
+/* ---- 의료 탭 보조 현황 ---- */
+function renderVirusHealthExtra(S) {
+  const v = S.virus;
+  const active = !!(v && v.active);
+  return `<section class="section-block" aria-labelledby="h-virus-health">
+    <h3 id="h-virus-health" class="subhead">🦠 감염병 유행 현황</h3>
+    <p class="note-box ${active ? 'danger' : ''}" role="status">${active
+      ? `진행 중: <b>${esc(v.name)}</b> · ${esc(virusStageLabel(v.stage))}(${v.stage})${v.testMode ? ' [모의훈련]' : ''} · 일일 확진(추정) ${nf0.format(v.dailyNew || 0)}명 · 누적 ${nf0.format(v.cumulative || 0)}명 · 병상 가동률 ${nf1.format(v.hospitalLoad || 0)}% · 방역 대응력 ${nf1.format(v.responseCap || 0)}/100 · 백신·치료제 개발률 ${nf1.format(v.vaccine || 0)}% · 사회적 피로도 ${nf1.format(v.fatigue || 0)}/100`
+      : '감시(0) — 진행 중인 신종 바이러스 유행이 없습니다. 실시간 간헐 이벤트로 가끔 자연 발생합니다.'}</p>
+    <div class="dip-actions"><button type="button" class="btn small" data-tab-jump="events" aria-label="외부 이벤트 탭의 신종 바이러스 대응 열기">🦠 이벤트 탭에서 바이러스 대응하기</button></div>
+  </section>`;
+}
+
+/* ---- 이벤트 탭: 신종 바이러스 대응 사령부 ---- */
+function renderVirusHub(S) {
+  const v = S.virus || defaultVirusState();
+  const active = !!v.active;
+
+  if (!active) {
+    const last = v.history && v.history[0];
+    const testBlock = VIRUS_TEST_BUTTON_ENABLED ? `
+      <div data-temp-test="virus-sim">
+        <div class="dip-actions">
+          <button type="button" class="btn danger" data-global="virus-test" data-temp-test="virus-sim" data-focus-key="virus_test" aria-label="신종 바이러스 모의 발동 테스트, 실제 긴급 경고가 아닌 모의훈련으로 시작합니다">🦠 신종 바이러스 모의 발동(테스트)</button>
+        </div>
+        <p class="c-hint">※ 테스트 버튼은 바로 체험하기 위한 <b>모의훈련</b>입니다. 실제 발생 경보와 구분되도록 모든 알림에 [모의훈련] 표시가 붙습니다.</p>
+      </div>` : '';
+    return `
+    <p class="note-box" role="status">현재 진행 중인 유행 없음 — <b>감시(0) 단계</b>. 🕒 <b>실시간 간헐 이벤트</b>: 평시에는 종식·발생 후 쿨다운 ${VIRUS_COOLDOWN_DAYS}일이 지나야 하며, 하루 정산 약 ${(VIRUS_DAILY_CHANCE * 100).toFixed(1)}%·실시간 분 단위 틱의 낮은 확률로 가끔 자연 발생합니다. 발생·단계 격상 시 긴급 경보와 위기 배경음악이 자동 전환됩니다.</p>
+    ${last ? `<p class="c-hint">최근 종식: <b>${esc(last.name)}</b> · ${nf1.format(last.days)}일 · 누적 감염 ${nf0.format(last.cumulative)}명 · 사망 ${nf0.format(last.deaths)}명 · 백신·치료제 ${nf1.format(last.vaccine)}% · 사유 ${esc(last.reason === 'vaccine' ? '백신·치료제 100% 달성' : '자연 진정')}</p>` : ''}
+    ${testBlock}
+    ${v.log && v.log.length ? `<h4>최근 바이러스 기록</h4><ul class="log-list">${v.log.slice(0, 6).map(l => `<li><span class="lt">${esc(kstParts(l.t).hm)}</span>${esc(l.text)}</li>`).join('')}</ul>` : ''}`;
+  }
+
+  const metrics = virusMetrics(S).map(metricHTML).join('');
+  const actions = Object.values(VIRUS_ACTIONS).map(a => `<button type="button" class="btn" data-virus-act="${esc(a.id)}" data-focus-key="virus_act_${esc(a.id)}" aria-label="${esc(a.label)}, 비용 ${a.cost}억 달러, ${esc(a.effectText)}, 누르면 실행">${esc(a.label)} <span class="cost">비용 ${a.cost}억 달러 · ${esc(a.effectText)}</span></button>`).join('');
+  const toggles = [
+    { key: 'borderControl', on: !!v.borderControl, label: '검역·국경 통제 강화', desc: '확산↓, 무역·관광·성장↓' },
+    { key: 'distancing', on: !!v.distancing, label: '사회적 거리두기 · 영업 제한', desc: '확산↓↓, 경제·자영업·피로도↑' },
+    { key: 'infoControl', on: !!v.infoControl, label: v.infoControl ? '브리핑 방식: 정보 통제' : '브리핑 방식: 투명한 공개', desc: '정보 통제: 공포·혼란 억제 ↔ 언론 자유·투명성·신뢰도·백신 연구↓' }
+  ].map(t => `<button type="button" class="btn toggle" role="switch" aria-checked="${t.on}" data-virus-toggle="${esc(t.key)}" data-focus-key="virus_toggle_${esc(t.key)}" aria-label="${esc(t.label)}, 현재 ${t.on ? '켜짐' : '꺼짐'}, 누르면 ${t.on ? '끄기' : '켜기'}. ${esc(t.desc)}"><span>${esc(t.label)}<br><span class="c-hint">${esc(t.desc)}</span></span><span class="c-val">${t.on ? '✅ 켜짐' : '⬜ 꺼짐'}</span></button>`).join('');
+  const intlBtns = Object.values(VIRUS_INTL).map(d => {
+    const done = !!(v.intl && v.intl[d.id]);
+    return `<button type="button" class="btn ${done ? '' : 'small'}" data-virus-intl="${esc(d.id)}" data-focus-key="virus_intl_${esc(d.id)}" ${done ? 'disabled aria-disabled="true"' : ''} aria-label="${esc(d.label)}, 비용 ${d.cost}억 달러, ${esc(d.effectText)}${done ? ', 참여 완료' : ', 누르면 참여'}">${done ? '✅ ' : '🌐 '}${esc(d.label)} ${done ? '(참여 완료)' : `<span class="cost">비용 ${d.cost}억 달러 · ${esc(d.effectText)}</span>`}</button>`;
+  }).join('');
+  const testDayBlock = (VIRUS_TEST_BUTTON_ENABLED && v.testMode) ? `
+    <div data-temp-test="virus-sim">
+      <div class="dip-actions">
+        <button type="button" class="btn small" data-global="virus-day" data-temp-test="virus-sim" data-focus-key="virus_day" aria-label="모의 유행 하루 진행 테스트, 하루치 확진과 연구 진척을 계산합니다">⏩ 모의 하루 진행(테스트)</button>
+      </div>
+      <p class="c-hint">모의훈련 중에만 보이는 테스트 버튼입니다. 하루치 확산·회복·연구 진척·단계 변화를 즉시 계산합니다.</p>
+    </div>` : '';
+
+  return `
+  <div class="event-card urgent" role="region" aria-label="신종 바이러스 대응 현황: ${esc(v.name)}, ${esc(virusStageLabel(v.stage))} ${v.stage}단계">
+    <div class="ev-title">🦠 ${esc(v.name)} — ${esc(virusStageLabel(v.stage))}(${v.stage}) ${v.testMode ? '<span class="tag info">모의훈련</span>' : ''}</div>
+    <div class="ev-meta">발생 ${esc(kstParts(v.startedAt).text)} · 경과 ${nf1.format(v.dayCount || 0)}일 · 실시간 간헐 이벤트(쿨다운 ${VIRUS_COOLDOWN_DAYS}일, 발생 후 낮은 확률)</div>
+    <p class="ev-desc">${esc(v.desc || '')} 현재 정책: ${esc(virusPolicyText(v))}</p>
+    <ul class="metrics">${metrics}</ul>
+    <div class="virus-meter"><p>백신·치료제 개발률 <b>${nf1.format(v.vaccine || 0)}%</b></p><div class="bar good"><i style="width:${clamp(v.vaccine || 0, 0, 100)}%"></i></div></div>
+    <div class="virus-meter"><p>병상 가동률 <b>${nf1.format(v.hospitalLoad || 0)}%</b> (병상 ${nf0.format(v.bedCapacity || 0)}개)</p><div class="bar ${((v.hospitalLoad || 0) > 100) ? 'warn' : ''}"><i style="width:${clamp(v.hospitalLoad || 0, 0, 100)}%"></i></div></div>
+    <div class="virus-meter"><p>사회적 피로도 <b>${nf1.format(v.fatigue || 0)} / 100</b></p><div class="bar warn"><i style="width:${clamp(v.fatigue || 0, 0, 100)}%"></i></div></div>
+    <h4>🛂 방역 정책 (켜고 끄기 · 트레이드오프)</h4>
+    <div class="controls">${toggles}</div>
+    <h4>🏗️ 긴급 대응 행동 (예산 소요)</h4>
+    <div class="actions">${actions}</div>
+    <h4>🌐 기간제 공동 대응 — 국제사회·외교 연동 (유행 기간 중 1회)</h4>
+    <p class="c-hint">WHO 국제보건 협약과 글로벌 백신 공동구매는 유행 기간 중 한 번 참여할 수 있습니다. 백신·치료제 개발률을 높이고 국제 평판·외교 영향력을 얻습니다.</p>
+    <div class="actions">${intlBtns}</div>
+    ${testDayBlock}
+    ${v.log && v.log.length ? `<h4>기록</h4><ul class="log-list">${v.log.slice(0, 6).map(l => `<li><span class="lt">${esc(kstParts(l.t).hm)}</span>${esc(l.text)}</li>`).join('')}</ul>` : ''}
+  </div>`;
 }
 
 /* =====================================================================
@@ -3968,13 +4754,14 @@ function renderGameTop() {
       <span>군사력 <b>${nf1.format(S.defense.militaryPower)}</b></span>
       ${S.warCount ? `<span class="tag bad">⚔️ 전쟁 중 ${S.warCount}건</span>` : ''}
       ${hasEmergency ? `<span class="tag bad">🚨 긴급 행사</span>` : ''}
+      ${S.virus && S.virus.active ? `<span class="tag warn">🦠 ${esc(S.virus.name)} · ${esc(virusStageLabel(S.virus.stage))}(${S.virus.stage})${S.virus.testMode ? ' 모의' : ''}</span>` : ''}
     </div>
     <div class="level-box">
       <div class="level-line"><b>정부 레벨 ${S.level}</b><span>경험치 ${nf0.format(S.xp)} / ${nf0.format(need)} (${pct}%)</span><span>정부 효율 +${Math.round((S.govEfficiency - 1) * 100)}%</span>${nextBen ? `<span>다음 해금: Lv.${nextBen.level} ${esc(nextBen.text)}</span>` : '<span>모든 기본 해금 완료</span>'}</div>
       <div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${S.xp}" aria-valuetext="정부 레벨 ${S.level}, 경험치 ${nf0.format(S.xp)} / ${nf0.format(need)}, ${pct}퍼센트"><i style="width:${pct}%"></i></div>
     </div>`;
   const cb = $('#country-banner');
-  if (cb) cb.innerHTML = `<span class="cb-name"><span aria-hidden="true">${esc(S.flag)}</span> ${esc(S.name)}</span><span class="cb-item">정부 레벨 <b>${S.level}</b></span><span class="cb-item">국고 <b>${nf1.format(S.economy.treasury)}억 달러</b></span><span class="cb-item">국민 지지도 <b>${nf1.format(S.approval)}</b></span><span class="cb-item">정치체제 <b>${esc(govDisplay(S))}</b></span>`;
+  if (cb) cb.innerHTML = `<span class="cb-name"><span aria-hidden="true">${esc(S.flag)}</span> ${esc(S.name)}</span><span class="cb-item">정부 레벨 <b>${S.level}</b></span><span class="cb-item">국고 <b>${nf1.format(S.economy.treasury)}억 달러</b></span><span class="cb-item">국민 지지도 <b>${nf1.format(S.approval)}</b></span><span class="cb-item">정치체제 <b>${esc(govDisplay(S))}</b></span>${S.virus && S.virus.active ? `<span class="cb-item">🦠 <b>${esc(S.virus.name)} · ${esc(virusStageLabel(S.virus.stage))}(${S.virus.stage})</b></span>` : ''}`;
 }
 function updateClockOnly() {
   const el = $('#kst-clock');
@@ -3988,6 +4775,7 @@ function renderTabs() {
     const selected = t.id === cur;
     let badge = '';
     if (t.id === 'events' && (S.events.active || []).length) badge = ` <span class="badge" aria-label="진행 중 ${S.events.active.length}건">${S.events.active.length}</span>`;
+    if (t.id === 'events' && S.virus && S.virus.active) badge += ` <span class="badge" aria-label="신종 바이러스 유행 중, ${esc(virusStageLabel(S.virus.stage))} ${S.virus.stage}단계">🦠</span>`;
     if (t.id === 'diplomacy') {
       const unread = (S.inbox || []).filter(i => !i.responded).length;
       if (unread) badge += ` <span class="badge" aria-label="새 우편 ${unread}건">새 ${unread}</span>`;
@@ -4112,7 +4900,8 @@ function overviewMetrics() {
     M('energy.index', '에너지 지수', S.energy.index, 'dec1'),
     M('agriculture.selfSufficiency', '식량 자급률', S.agriculture.selfSufficiency, 'pct'),
     M('welfare.povertyRate', '빈곤율', S.welfare.povertyRate, 'pct'),
-    M('currency.rate', '환율(1달러당 ' + S.currency.code + ')', S.currency.rate, 'rate', S.currency.code)
+    M('currency.rate', '환율(1달러당 ' + S.currency.code + ')', S.currency.rate, 'rate', S.currency.code),
+    ...virusMetrics(S)
   ];
 }
 function renderOverview(panel) {
@@ -4127,6 +4916,7 @@ function renderOverview(panel) {
   panel.innerHTML = `
     <h2 id="panel-title">📊 국가 개요 — <span aria-hidden="true">${esc(S.flag)}</span> ${esc(S.name)}</h2>
     <p class="sys-desc">하나의 공유 온라인 세계 · 현실 시각(KST) ${esc(p.text)} · 게임 하루는 현실 하루입니다.</p>
+    ${renderVirusBanner(S)}
     <section class="section-block" aria-labelledby="h-basic"><h3 id="h-basic">🏛️ 국가 기본 정보</h3>
       <ul class="metrics">
         ${metricHTML({ label: '국가명', val: S.name, type: 'text' })}
@@ -4154,11 +4944,11 @@ function renderOverview(panel) {
         <button type="button" class="btn" data-tab-jump="events" aria-label="외부 이벤트 탭 열기, 진행 중 ${evActive.length}건">🌐 이벤트 탭 열기 (진행 중 ${evActive.length}건)</button>
       </div>
       <h3 class="subhead">다른 플레이어 국가 (${others.length}개)</h3>
-      ${others.length ? `<ul class="list-plain">${others.map(c => `<li><b><span aria-hidden="true">${esc(c.flag || '🌐')}</span> ${esc(c.name)}</b> — ${esc(c.government || '')}${c.govName ? ' (' + esc(c.govName) + ')' : ''} · 정부 레벨 ${c.level} · GDP ${nf1.format(c.gdp || 0)}억 달러 · 군사력 ${nf1.format(c.military || 0)} · 통화 ${esc((c.currency && c.currency.code) || '')} · 갱신 ${c.updatedAt ? esc(kstParts(c.updatedAt).hm) : '-'}</li>`).join('')}</ul>` : `<p class="note-box">아직 온라인에 발행된 다른 플레이어 국가가 없습니다. 다른 플레이어가 국가를 만들고 접속하면 여기와 외교 탭에 나타납니다.</p>`}
+      ${others.length ? `<ul class="list-plain">${others.map(c => `<li><b><span aria-hidden="true">${esc(c.flag || '🌐')}</span> ${esc(c.name)}</b> — ${esc(c.government || '')}${c.govName ? ' (' + esc(c.govName) + ')' : ''} · 정부 레벨 ${c.level} · GDP ${nf1.format(c.gdp || 0)}억 달러 · 군사력 ${nf1.format(c.military || 0)} · 통화 ${esc((c.currency && c.currency.code) || '')} · ${c.virusStage ? `<span class="tag warn">🦠 ${esc(c.virusName || '신종 바이러스')} · ${esc(virusStageLabel(c.virusStage))}(${c.virusStage})</span> · ` : ''}갱신 ${c.updatedAt ? esc(kstParts(c.updatedAt).hm) : '-'}</li>`).join('')}</ul>` : `<p class="note-box">아직 온라인에 발행된 다른 플레이어 국가가 없습니다. 다른 플레이어가 국가를 만들고 접속하면 여기와 외교 탭에 나타납니다.</p>`}
       <p class="c-hint">가상 AI 국가 5개국과 현실 국가 16개국은 외교 탭에서 항상 상호작용할 수 있습니다.</p>
     </section>
     ${evActive.length ? `<section class="section-block" aria-labelledby="h-active"><h3 id="h-active">🚨 진행 중인 이벤트</h3><ul class="list-plain">${evActive.map(e => `<li><b>${esc(e.title)}</b> — ${esc(e.desc)} <button type="button" class="btn small" data-tab-jump="events" aria-label="이벤트 탭에서 ${esc(e.title)} 대응하기">대응하러 가기</button></li>`).join('')}</ul></section>` : ''}
-    ${rep ? `<section class="section-block" aria-labelledby="h-rep"><h3 id="h-rep">🛰️ 최근 오프라인 정산 리포트</h3><p>${rep.days}일 경과 (${esc(fmtDuration(rep.elapsedMs))}) · 세금 +${nf1.format(rep.tax)}억 달러 · GDP ${nf1.format(rep.gdpBefore)} → ${nf1.format(rep.gdpAfter)}억 달러 · 인구 ${nf0.format(rep.popBefore)} → ${nf0.format(rep.popAfter)}명${S.reportDismissed ? '' : ' · 화면 위 리포트 카드에서 자세히 볼 수 있습니다.'}</p></section>` : ''}
+    ${rep ? `<section class="section-block" aria-labelledby="h-rep"><h3 id="h-rep">🛰️ 최근 오프라인 정산 리포트</h3><p>${rep.days}일 경과 (${esc(fmtDuration(rep.elapsedMs))}) · 세금 +${nf1.format(rep.tax)}억 달러 · GDP ${nf1.format(rep.gdpBefore)} → ${nf1.format(rep.gdpAfter)}억 달러 · 인구 ${nf0.format(rep.popBefore)} → ${nf0.format(rep.popAfter)}명${S.reportDismissed ? '' : ' · 화면 위 리포트 카드에서 자세히 볼 수 있습니다.'}${rep.virus && (rep.virus.activeBefore || rep.virus.spawned || rep.virus.newCases || rep.virus.stageAfter) ? ` · 🦠 바이러스: ${esc(rep.virus.name || rep.virus.nameBefore)} (${rep.virus.spawned ? '발생' : rep.virus.stageBefore + '→' + rep.virus.stageAfter + '단계'}, 확진 +${nf0.format(rep.virus.newCases)}명, 백신 ${nf1.format(rep.virus.vaccineBefore)}→${nf1.format(rep.virus.vaccineAfter)}%)` : ''}</p></section>` : ''}
     <section class="section-block" aria-labelledby="h-log"><h3 id="h-log">📜 최근 기록</h3>
       ${logs.length ? `<ul class="log-list">${logs.map(l => `<li><span class="lt">${esc(kstParts(l.t).hm)}</span>${esc(l.text)}</li>`).join('')}</ul>` : '<p>기록이 없습니다.</p>'}
     </section>
@@ -4188,6 +4978,7 @@ function renderOfflineReport() {
       <li>정부 레벨: ${r.levelBefore} → <b>${r.levelAfter}</b> (경험치 +${nf0.format(r.gainedXp)})</li>
       <li>자동 진행 행사 ${r.autoEvents.length}건: ${r.autoEvents.length ? esc(r.autoEvents.slice(0, 6).join(' / ')) : '없음'}</li>
       <li>긴급 행사 ${r.emergencies.length}건: ${r.emergencies.length ? esc(r.emergencies.map(e => e.title).join(', ')) : '없음'}</li>
+      ${r.virus && (r.virus.activeBefore || r.virus.spawned || r.virus.newCases || r.virus.deaths || r.virus.vaccineAfter !== r.virus.vaccineBefore || r.virus.ended) ? `<li>🦠 신종 바이러스 정산: ${r.virus.name || r.virus.nameBefore || '-'} — ${r.virus.activeBefore ? `${r.virus.stageBefore}단계 → ` : ''}${r.virus.ended ? `종식(${r.virus.endReason === 'vaccine' ? '백신·치료제 100%' : '자연 진정'})` : r.virus.spawned ? `새로 발생 (${r.virus.stageAfter}단계)` : r.virus.activeAfter ? `${r.virus.stageAfter}단계` : '유행 없음'} · 추가 확진 +${nf0.format(r.virus.newCases)}명 · 회복 +${nf0.format(r.virus.recovered)}명 · 사망 +${nf0.format(r.virus.deaths)}명 · 백신·치료제 개발률 ${nf1.format(r.virus.vaccineBefore)}% → ${nf1.format(r.virus.vaccineAfter)}% · 사회적 피로도 ${nf1.format(r.virus.fatigueBefore)} → ${nf1.format(r.virus.fatigueAfter)}${r.virus.events && r.virus.events.length ? ' · 주요 사건: ' + esc(r.virus.events.slice(0, 3).join(' / ')) : ''}</li>` : ''}
       <li>AI 국가 변화: ${r.aiChanges.length ? esc(r.aiChanges.map(c => `${c.name} GDP ${c.flag || ''} ${c.gdpAfter - c.gdpBefore >= 0 ? '+' : ''}${nf1.format(c.gdpAfter - c.gdpBefore)}억 달러`).join(', ')) : '특이 변동 없음'}</li>
     </ul>
     <button type="button" class="btn small" data-global="dismiss-report" data-focus-key="rep_dismiss" aria-label="오프라인 정산 리포트 닫기">리포트 닫기</button>`;
@@ -4243,7 +5034,7 @@ function renderInboxHTML(S) {
   }
   return '<ul class="list-plain">' + inbox.map(it => {
     const t = it.type;
-    const isProposal = ['trade', 'alliance', 'defense', 'summit', 'peace'].indexOf(t) >= 0;
+    const isProposal = ['trade', 'alliance', 'defense', 'summit', 'peace', 'virus_aid', 'vaccine_share'].indexOf(t) >= 0;
     let btns = '';
     if (!it.responded && isProposal) {
       btns = `<button type="button" class="btn small good" data-inbox-accept="${esc(it.id)}" aria-label="${esc((it.fromName || '외국') + '의 ' + proposalLabel(t) + ' 제안 수락')}">✅ 수락</button>
@@ -4309,6 +5100,8 @@ function renderAiCountryCard(item, S) {
       <button type="button" class="btn small" data-diplo="alliance" data-ai="${id}" aria-label="${esc(tpl.name + '과 군사동맹 제안, 우호도 60 필요')}">🛡️ 군사동맹</button>
       <button type="button" class="btn small" data-diplo="defense" data-ai="${id}" aria-label="${esc(tpl.name + '과 상호방위 협정 제안, 군사동맹과 우호도 70 필요')}">🤝🛡️ 상호방위</button>
       <button type="button" class="btn small" data-diplo="summit" data-ai="${id}" aria-label="${esc(tpl.name + '과 정상회담, 2억 달러')}">🕊️ 정상회담 (2억)</button>
+      <button type="button" class="btn small" data-diplo="virus_aid" data-ai="${id}" aria-label="${esc(tpl.name + '에 방역 물자 지원 제안, 3억 달러, 우호도 15 필요')}">🦠🤝 방역 물자 지원 (3억)</button>
+      <button type="button" class="btn small" data-diplo="vaccine_share" data-ai="${id}" aria-label="${esc(tpl.name + '에 백신·치료제 공유 제안, 6억 달러, 개발률 30% 이상·우호도 30 필요')}">💉 백신·치료제 공유 (6억)</button>
       <button type="button" class="btn small" data-diplo="sanction" data-ai="${id}" aria-label="${esc(tpl.name + (rel.sanction ? ' 제재 해제' : ' 제재 부과'))}">${rel.sanction ? '📜 제재 해제' : '🚫 제재 부과'}</button>
       <button type="button" class="btn small" data-diplo="buy" data-ai="${id}" aria-label="${esc(tpl.name + ' 영토 매입 제안, 25억 달러, 우호도 55 필요')}">🗺️ 영토 매입 (25억)</button>
       <button type="button" class="btn small" data-diplo="sell" data-ai="${id}" aria-label="영토 매각, 내 영토 하나를 팔아 20억 달러 획득">🗺️ 영토 매각 (20억)</button>
@@ -4334,11 +5127,13 @@ function renderPlayerCard(c, S) {
   if (rel.defensePact) tags.push('<span class="tag good">상호방위</span>');
   if (rel.sanction) tags.push('<span class="tag bad">제재</span>');
   if (rel.war) tags.push('<span class="tag bad">전쟁 중</span>');
+  if (c.virusStage) tags.push(`<span class="tag warn">🦠 ${esc(c.virusName || '신종 바이러스')} · ${esc(virusStageLabel(c.virusStage))}(${c.virusStage})</span>`);
   const barCls = score >= 60 ? 'good' : (score < 25 ? 'warn' : '');
   const cur = c.currency || {};
   return `<details class="dip-card" data-detail-key="pl-${esc(id)}" ${rel.war ? 'open' : ''}>
-    <summary aria-label="${esc((c.flag || '🌐') + ' ' + c.name + ', 온라인 플레이어 국가, 우호도 ' + score + ', ' + (rel.war ? '전쟁 중' : '평화') + ', 눌러서 외교 행동 펼치기')}"><span aria-hidden="true">${esc(c.flag || '🌐')}</span> <b>${esc(c.name)}</b> <span class="tag info">플레이어</span> · 우호도 ${score} · ${rel.war ? '⚔️ 전쟁 중' : '평화'} ${tags.join(' ')}</summary>
+    <summary aria-label="${esc((c.flag || '🌐') + ' ' + c.name + ', 온라인 플레이어 국가, 우호도 ' + score + ', ' + (rel.war ? '전쟁 중' : '평화') + (c.virusStage ? ', ' + (c.virusName || '신종 바이러스') + ' ' + virusStageLabel(c.virusStage) + ' ' + c.virusStage + '단계 유행 중' : '') + ', 눌러서 외교 행동 펼치기')}"><span aria-hidden="true">${esc(c.flag || '🌐')}</span> <b>${esc(c.name)}</b> <span class="tag info">플레이어</span> · 우호도 ${score} · ${rel.war ? '⚔️ 전쟁 중' : '평화'} ${tags.join(' ')}</summary>
     <p class="dip-meta">${esc(c.government || '')}${c.govName ? ' (' + esc(c.govName) + ')' : ''} · 정부 레벨 ${c.level} · GDP ${nf1.format(c.gdp || 0)}억 달러 · 군사력 ${nf1.format(c.military || 0)} · 통화 ${esc(cur.code || '')} (1달러=${cur.rate != null ? esc(fmtRate(cur.rate, cur.code || '')) : '-'})</p>
+    <p class="dip-meta">감염병 상태: ${c.virusStage ? `<b>${esc(c.virusName || '신종 바이러스')} — ${esc(virusStageLabel(c.virusStage))}(${c.virusStage})</b>${c.virusVaccine ? ` · 백신·치료제 개발률 ${nf1.format(c.virusVaccine)}%` : ''}` : '감시(0) — 유행 없음'}</p>
     <p class="dip-meta">마지막 갱신 ${c.updatedAt ? esc(kstParts(c.updatedAt).text) : '-'} · 우호도 ${score} / 100</p>
     <div class="bar ${barCls}"><i style="width:${clamp(score, 0, 100)}%"></i></div>
     <div class="dip-actions">
@@ -4346,6 +5141,8 @@ function renderPlayerCard(c, S) {
       <button type="button" class="btn small" data-player-action="alliance" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 군사동맹 제안 보내기')}">🛡️ 군사동맹 제안</button>
       <button type="button" class="btn small" data-player-action="defense" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 상호방위 제안 보내기')}">🤝🛡️ 상호방위 제안</button>
       <button type="button" class="btn small" data-player-action="summit" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 정상회담 제안 보내기')}">🕊️ 정상회담 제안</button>
+      <button type="button" class="btn small" data-player-action="virus_aid" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 방역 물자 지원 제안 보내기, 3억 달러')}">🦠🤝 방역 물자 지원</button>
+      <button type="button" class="btn small" data-player-action="vaccine_share" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 백신·치료제 공유 제안 보내기, 6억 달러, 개발률 30% 이상 필요')}">💉 백신·치료제 공유</button>
       <button type="button" class="btn small" data-player-action="peace" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 평화 제안 보내기')}">🕊️ 평화 제안</button>
       <button type="button" class="btn small" data-player-action="sanction" data-pid="${esc(id)}" aria-label="${esc(c.name + '에 제재 부과')}">🚫 제재 부과</button>
       ${rel.war
@@ -4523,6 +5320,9 @@ function renderEventsExtra(S) {
   const trend = COUNTRY_TEMPLATES.map(t => ({ t, d: aiGdpAt(t, today) - aiGdpAt(t, today - 7) }))
     .sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5);
   return `
+  <section class="section-block" aria-labelledby="h-virus"><h3 id="h-virus" class="subhead">🦠 신종 바이러스 · 감염병 대응 (실시간 간헐 이벤트)</h3>
+    ${renderVirusHub(S)}
+  </section>
   <section class="section-block" aria-labelledby="h-rt"><h3 id="h-rt" class="subhead">⏱️ 실시간 행사 (정해진 시각에만 참여)</h3>
     <p class="c-hint">현실 시각(KST) ${esc(now.text)} 기준입니다. 정해진 시간 안에만 참여할 수 있으며, 놓치면 오늘 기회가 사라집니다.</p>
     <ul class="list-plain">${rt}</ul>
@@ -4791,6 +5591,8 @@ function doGlobal(action, el) {
     case 'bill-propose': { const sel = $('#bill-choice'); if (sel) proposeBill(sel.value); break; }
     case 'bill-vote': voteBill(); break;
     case 'drill': runDrill(); break;
+    case 'virus-test': triggerVirusTest(); break;
+    case 'virus-day': virusAdvanceTestDay(); break;
     case 'sync': if (S) { Sound.play('click'); syncWorld(true); } break;
     case 'change-country': Sound.play('click'); showWelcome(true); break;
     case 'welcome-back': welcomeFromGame = false; Sound.play('click'); renderAll(); break;
@@ -4828,6 +5630,12 @@ function onDocumentClick(e) {
   if (pg) { participatePeriod(pg.dataset.period, pg.dataset.choice); return; }
   const em = t.closest('[data-emergency]');
   if (em) { resolveEmergency(em.dataset.emergency, em.dataset.choice); return; }
+  const vt = t.closest('[data-virus-toggle]');
+  if (vt) { if (S) { Sound.play('click'); virusToggle(S, vt.dataset.virusToggle); } return; }
+  const va = t.closest('[data-virus-act]');
+  if (va) { if (!va.disabled && S) virusAction(S, va.dataset.virusAct); return; }
+  const vi = t.closest('[data-virus-intl]');
+  if (vi) { if (!vi.disabled && S) virusIntl(S, vi.dataset.virusIntl); return; }
   const acc = t.closest('[data-inbox-accept]');
   if (acc) { acceptInbox(acc.dataset.inboxAccept); return; }
   const rej = t.closest('[data-inbox-reject]');
@@ -4998,6 +5806,7 @@ function bindStaticButtons() {
 
 function onlineTick() {
   if (!S) return;
+  try { virusRealtimeTick(); } catch (e) {}
   const now = Date.now();
   if (now - S.lastTickAt < DAY_MS) return;
   const report = settleOffline(S, now);
@@ -5008,6 +5817,7 @@ function onlineTick() {
     renderAll();
     Live.polite(`하루가 지나 일일 정산이 완료되었습니다. ${report.days}일 경과, GDP ${fmtDelta('money', report.gdpAfter - report.gdpBefore)}, 인구 ${fmtDelta('ppl', report.popAfter - report.popBefore)}.`);
     Sound.play('report');
+    flushVirusAlerts();
     schedulePublish();
   }
 }
@@ -5040,12 +5850,14 @@ function init() {
       renderAll();
       Live.polite(`오프라인 복귀 정산 리포트가 준비되었습니다. ${report.days}일 경과, 세금 ${nf1.format(report.tax)}억 달러, GDP 변화 ${fmtDelta('money', report.gdpAfter - report.gdpBefore)}, 인구 변화 ${fmtDelta('ppl', report.popAfter - report.popBefore)}.`);
       Sound.play('report');
+      flushVirusAlerts();
       const btn = $('#offline-report .btn');
       if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
       syncWorld(false);
     } else {
       saveState();
       renderAll();
+      flushVirusAlerts();
       syncWorld(false);
     }
   } else {
@@ -5063,6 +5875,9 @@ window.__nation = {
   snapshotAll, recalc, createState, identityFromTemplate, identityFromCustom, addXp,
   settleOffline, simulateDay, destroyCountry, runBattle, declareWarOn, prepareConfirm, executeConfirm,
   triggerEmergency, resolveEmergency, syncWorld, publishOnly, schedulePublish, switchTab, showWelcome, startNewGame,
+  triggerVirusTest, virusAdvanceTestDay, startVirusOutbreak, endVirusOutbreak, virusDayStep, virusAction, virusToggle, virusIntl,
+  flushVirusAlerts, virusRealtimeTick, maybeVirusNaturalSpawn, virusMetrics, virusStageLabel, virusCooldownReady,
+  VIRUS_STRAINS, VIRUS_STAGE_LABELS, VIRUS_ACTIONS, VIRUS_INTL, VIRUS_COOLDOWN_DAYS, VIRUS_DAILY_CHANCE, VIRUS_REALTIME_CHANCE_PER_MIN, VIRUS_TEST_BUTTON_ENABLED,
   ui() { return { uiConfirm, welcomeMode, welcomeFromGame, helpOpen }; },
   playSfx(name) { Sound.play(name); return Sound.lastPlayed; },
   audioState() { return { ctx: Sound.ctx ? Sound.ctx.state : 'none', theme: Sound._bgmThemeName, timer: !!Sound._bgmTimer, step: Sound._bgmStep, bgmOn: Sound.bgmOn, bgmVol: Sound.bgmVol, sfxVol: Sound.sfxVol, enabled: Sound.enabled, lastPlayed: Sound.lastPlayed, playCount: Sound.playCount || 0, themes: Sound.themeNames ? Sound.themeNames() : [] }; }
