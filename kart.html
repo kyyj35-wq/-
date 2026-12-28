@@ -131,6 +131,10 @@
   .tag{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:999px;background:#2b2350;color:var(--dim);font-size:12px;font-weight:700}
   .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.3px;color:#0b0912}
   .badge.common{background:#cfc8e6}.badge.rare{background:#7ceaff}.badge.epic{background:#b79bff}.badge.legend{background:linear-gradient(90deg,#ffe08a,#ffd166);color:#241705}
+  /* 📮 우편함 미수령 배지 (v2.2.0) */
+  .mail-badge{display:inline-block;min-width:22px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:13px;font-weight:900;background:#ff5470;color:#fff;line-height:1.5;text-align:center}
+  .mail-badge[hidden]{display:none}
+  .mail-card{margin-top:12px}
   .kfilter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
   .kfilter .btn{min-height:40px;padding:6px 12px;font-size:14px;border-radius:999px}
   .kfilter .btn[aria-pressed="true"]{background:#2b2350;border-color:var(--cyan);color:var(--cyan)}
@@ -327,6 +331,7 @@
       <button class="btn btn-primary" id="btnQuick" type="button">🏁 바로 질주 (스피드전)</button>
       <button class="btn" id="btnDemo" type="button">🎬 AI 데모 주행</button>
       <button class="btn btn-ghost" data-open="shop" type="button">🎫 뽑기 상점</button>
+      <button class="btn btn-ghost" id="btnMail" data-open="mail" type="button" aria-label="우편함 열기, 받지 않은 우편 없음">📮 우편함<span class="mail-badge" id="mailBadge" hidden>0</span></button>
     </div>
   </div>
 
@@ -359,6 +364,10 @@
       <span class="m-title">📜 기록 · 설정</span>
       <span class="m-desc">코스별 최고 기록, 보이스오버 낭독 수준, BGM·효과음, 조작 안내.</span>
       <span class="m-tag">이 기기에 저장</span></button></li>
+    <li><button class="mode-card m-mail" type="button" data-open="mail" id="cardMail" aria-label="우편함 열기, 받지 않은 우편 없음">
+      <span class="m-title">📮 우편함</span>
+      <span class="m-desc">운영자가 보낸 우편을 받는 곳. 크리스마스 감사 선물이 도착했어요.</span>
+      <span class="m-tag" id="mailTag">받을 우편 없음</span></button></li>
   </ul>
 
   <p class="note" style="margin-top:18px">🎧 소리와 BGM은 첫 조작(버튼) 뒤에 켜집니다. 화면 낭독(보이스오버·센스리더)을 쓰신다면 <b>H</b> 키나 <b>도움말</b>에서 조작 키를 확인하세요. 레이스 중에는 순위·랩·커브 예고가 음성과 낭독으로 함께 안내됩니다.</p>
@@ -619,6 +628,17 @@
   <div class="row"><button class="btn btn-ghost" type="button" data-open="home">🏠 홈으로</button></div>
 </section>
 
+<!-- 우편함 (v2.2.0 · 2026-12-28) -->
+<section class="screen" id="screen-mail" aria-labelledby="mail-title" tabindex="-1">
+  <p class="eyebrow">MAILBOX</p>
+  <h1 id="mail-title" tabindex="-1">📮 우편함</h1>
+  <p class="sub">운영자가 보낸 우편을 여기서 받습니다. 받은 우편은 이 기기의 세이브에 기록되어 다시 받을 수 없고, 수령 기한이 지난 우편은 받을 수 없습니다.</p>
+  <ul class="wallet wallet-big" id="mailWallet" aria-label="보유 재화"></ul>
+  <div id="mailBody"></div>
+  <p class="note" id="mailStatus" role="status" style="margin-top:12px">우편을 받으면 결과가 여기에 표시됩니다.</p>
+  <div class="row" style="margin-top:12px"><button class="btn btn-ghost" type="button" data-open="home">🏠 홈으로</button></div>
+</section>
+
 <!-- 뽑기 상점 -->
 <section class="screen" id="screen-shop" aria-labelledby="shop-title" tabindex="-1">
   <p class="eyebrow">GARAGE · SUMMON</p>
@@ -680,7 +700,7 @@
    ============================================================ */
 'use strict';
 
-const BUILD = '2.1.0-KART-20261219';
+const BUILD = '2.2.0-KART-20261228';
 
 /* 등급 */
 const RARITY = {
@@ -2634,7 +2654,8 @@ const STARTER_GARAGE = () => ({
   pulls: { char: 0, kart: 0 },
   stats: { races: 0, wins: 0, gp: 0, courses: {} },
   achievements: {},
-  lastDaily: null, dailyWin: false
+  lastDaily: null, dailyWin: false,
+  claimedMailIds: []   /* 📮 우편함(2026-12-28) — 받은 우편 id 기록 */
 });
 function normalizeGarage(g) {
   const base = STARTER_GARAGE();
@@ -2647,11 +2668,209 @@ function normalizeGarage(g) {
   out.stats = Object.assign({}, base.stats, g.stats || {});
   out.stats.courses = Object.assign({}, (g.stats && g.stats.courses) || {});
   out.achievements = Object.assign({}, g.achievements || {});
+  out.claimedMailIds = Array.isArray(g.claimedMailIds) ? g.claimedMailIds.filter(id => typeof id === 'string' && id) : [];
   return out;
 }
 let GARAGE = normalizeGarage(loadJSON(GARAGE_KEY, null));
 saveJSON(GARAGE_KEY, GARAGE);
 function saveGarage() { saveJSON(GARAGE_KEY, GARAGE); }
+
+/* ---------------- 📮 우편함 (v2.2.0 · 2026-12-28) ----------------
+   운영자가 전체 이용자에게 보내는 우편. 우편 내용은 MAILBOX_DEFS(코드)에 있고,
+   수령 기록은 이 게임의 세이브(GARAGE.claimedMailIds)에 남는다 — 재화(코인·젬·티켓)와
+   같은 세이브라서 새로고침·재접속에도 한 번 받은 우편은 다시 받을 수 없다.
+   · 스피릿 카트는 계정 칸(통합 계정) 없이 이 기기의 세이브 하나만 쓰므로(루트 문서 스피릿 카트 절 참고),
+     우편 수령 기록도 그 세이브 안에 함께 남는다. */
+const MAILBOX_DEFS = [
+  {
+    id: 'christmas_2026',
+    icon: '🎄',
+    tag: '전체 우편',
+    title: '크리스마스 감사 선물',
+    from: '운영자',
+    date: '2026-12-28',
+    expiresAt: '2027-01-03T23:59:59+09:00',
+    body: '메리 크리스마스! 🎄 언제나 「스피릿 카트」를 함께 즐겨 주셔서 진심으로 감사합니다. 크리스마스 기념으로 소환 티켓 40장, 스피릿 젬 2,000개, 코인 20,000개를 보내드려요.',
+    rewards: { tickets: 40, gems: 2000, coins: 20000 }
+  }
+];
+const MAIL_REWARD_DEF = {
+  tickets: { icon: '🎫', name: '소환 티켓',   unit: '장', apply: n => { GARAGE.tickets = Math.max(0, (Number(GARAGE.tickets) || 0) + n); } },
+  gems:    { icon: '💎', name: '스피릿 젬',   unit: '개', apply: n => { GARAGE.gems = Math.max(0, (Number(GARAGE.gems) || 0) + n); } },
+  coins:   { icon: '🪙', name: '코인',       unit: '개', apply: n => { GARAGE.coins = Math.max(0, (Number(GARAGE.coins) || 0) + n); } }
+};
+function mailEsc(s){
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function mailEnsure(){
+  if(!Array.isArray(GARAGE.claimedMailIds)) GARAGE.claimedMailIds = [];
+  GARAGE.claimedMailIds = GARAGE.claimedMailIds.filter(id => typeof id === 'string' && id);
+}
+function mailIsClaimed(id){ mailEnsure(); return GARAGE.claimedMailIds.indexOf(id) > -1; }
+/* 우편 수령 기한 — expiresAt(ISO 시각)이 있는 우편만 그 시각이 지나면 받을 수 없다 */
+function mailIsExpired(def){
+  if(!def || !def.expiresAt) return false;
+  const until = new Date(def.expiresAt).getTime();
+  return isFinite(until) && Date.now() > until;
+}
+/* 수령 기한을 한국어 절대 날짜로 읽어 준다 — 예: 2027년 1월 3일 밤 11시 59분 */
+function mailExpiryText(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  if(!isFinite(d.getTime())) return '';
+  const k = new Date(d.getTime() + 9 * 3600 * 1000);
+  const y = k.getUTCFullYear(), mo = k.getUTCMonth() + 1, da = k.getUTCDate();
+  const h = k.getUTCHours(), mi = k.getUTCMinutes();
+  const part = h < 6 ? '새벽' : (h < 12 ? '오전' : (h < 18 ? '오후' : '밤'));
+  let h12 = h % 12; if(h12 === 0) h12 = 12;
+  return y + '년 ' + mo + '월 ' + da + '일 ' + part + ' ' + h12 + '시 ' + mi + '분';
+}
+function mailPending(){
+  mailEnsure();
+  return MAILBOX_DEFS.filter(m => !mailIsClaimed(m.id) && !mailIsExpired(m));
+}
+function mailPendingCount(){ return mailPending().length; }
+function mailRewardList(rewards){
+  const out = [];
+  Object.keys(rewards || {}).forEach(k => {
+    const def = MAIL_REWARD_DEF[k];
+    const n = Math.max(0, Math.floor(Number(rewards[k]) || 0));
+    if(!def || !n) return;
+    out.push({ key: k, n: n,
+      shown: def.icon + ' ' + def.name + ' ' + n.toLocaleString() + def.unit,
+      spoken: def.name + ' ' + n.toLocaleString() + def.unit });
+  });
+  return out;
+}
+function mailRewardShown(rewards){
+  const l = mailRewardList(rewards);
+  return l.length ? l.map(x => x.shown).join(' · ') : '보상 없음';
+}
+function mailRewardSpoken(rewards){
+  const l = mailRewardList(rewards);
+  return l.length ? l.map(x => x.spoken).join(', ') : '보상 없음';
+}
+function mailGrant(rewards){
+  const list = mailRewardList(rewards);
+  list.forEach(x => { try{ MAIL_REWARD_DEF[x.key].apply(x.n); }catch(e){} });
+  return list;
+}
+function mailStatusSay(msg){
+  const el = document.getElementById('mailStatus');
+  if(el) el.textContent = msg;
+  try{ KART_UI.say(msg, true); }catch(e){}
+}
+function mailItemHtml(def){
+  const claimed = mailIsClaimed(def.id);
+  const expired = !claimed && mailIsExpired(def);
+  const shown = mailRewardShown(def.rewards);
+  const spoken = mailRewardSpoken(def.rewards);
+  const expTxt = def.expiresAt ? ('수령 기한: ' + mailExpiryText(def.expiresAt) + '까지') : '';
+  const aria = def.title + ' 우편, ' + def.from + ', ' + def.date + ' 도착, ' + (claimed ? '수령 완료' : (expired ? '기간 만료' : '받지 않음')) + ', 보상 ' + spoken + (expTxt ? ', ' + expTxt : '');
+  return '<div class="panel mail-card" role="group" data-mailid="' + def.id + '"' + (expired ? ' data-mailexpired="1"' : '') +
+      ' aria-label="' + mailEsc(aria) + '" style="' + ((claimed || expired) ? 'border-color:#3a3560;background:#12102a;' : 'border-color:#ffd16688;background:linear-gradient(160deg,#221c3c,#141026);') + '">' +
+    '<div class="row" style="align-items:flex-start;justify-content:space-between;">' +
+      '<div style="flex:1 1 auto;min-width:0;">' +
+        '<h2 style="margin:0;font-size:19px;line-height:1.4;">' + (def.icon && String(def.title).indexOf(def.icon) !== 0 ? def.icon + ' ' : '') + mailEsc(def.title) + '</h2>' +
+        '<div class="muted" style="font-size:13px;margin-top:3px;">' + mailEsc(def.from) + ' · ' + mailEsc(def.date) + ' · ' + mailEsc(def.tag) + '</div>' +
+      '</div>' +
+      (claimed ? '<span class="tag" aria-hidden="true">✓ 수령</span>' : (expired ? '<span class="tag" aria-hidden="true">기간 만료</span>' : '<span class="tag" aria-hidden="true">NEW</span>')) +
+    '</div>' +
+    '<p style="font-size:15px;line-height:1.75;margin:8px 0 0;">' + mailEsc(def.body) + '</p>' +
+    (expTxt ? '<p class="muted" style="font-size:14px;font-weight:800;color:var(--gold);margin:6px 0 0;">⏳ ' + mailEsc(expTxt) + '</p>' : '') +
+    '<div style="margin-top:10px;padding:9px 11px;border-radius:12px;background:#00000033;border:1px dashed #ffd16655;font-size:15px;font-weight:800;color:#ffe9b0;line-height:1.6;">' + mailEsc(shown) + '</div>' +
+    (claimed
+      ? '<div class="btn" role="button" tabindex="-1" aria-disabled="true" aria-label="' + mailEsc(def.title + ' 우편, 이미 받았습니다') + '" style="margin-top:10px;color:#cfc8e6;border:1px solid #3a3560;background:#12102a;cursor:default;">✓ 수령 완료</div>'
+      : (expired
+        ? '<div class="btn" role="button" tabindex="-1" aria-disabled="true" aria-label="' + mailEsc(def.title + ' 우편, 수령 기간이 지났습니다') + '" style="margin-top:10px;color:#cfc8e6;border:1px solid #3a3560;background:#12102a;cursor:default;">⏳ 기간 만료</div>'
+        : '<button type="button" class="btn btn-primary" style="margin-top:10px;" data-mailclaim="1" data-mailid="' + def.id + '" aria-label="' + mailEsc(def.title + ' 우편 보상 받기, ' + spoken) + '">📬 보상 받기</button>')) +
+    '</div>';
+}
+function renderMail(){
+  const box = document.getElementById('mailBody');
+  if(!box) return;
+  const unread = mailPendingCount();
+  const total = MAILBOX_DEFS.length;
+  box.innerHTML =
+    '<div class="panel" role="region" aria-label="우편함 안내" style="margin-bottom:12px;">' +
+      '<p class="muted" style="margin:0;line-height:1.7;">' +
+        (unread ? ('받지 않은 우편 <b style="color:#ffd166;">' + unread + '통</b>이 도착해 있어요. 아래 버튼으로 바로 받을 수 있습니다.')
+                : '받을 우편이 없습니다. 새 우편이 오면 이곳에 쌓입니다.') +
+      '</p>' +
+      (unread
+        ? '<button type="button" class="btn btn-primary" style="margin-top:10px;" id="btnMailClaimAll" aria-label="받지 않은 우편 ' + unread + '통 보상 모두 받기">📬 우편 ' + unread + '통 모두 받기</button>'
+        : '<button type="button" class="btn" style="margin-top:10px;color:#cfc8e6;border:1px solid #3a3560;background:#12102a;cursor:default;" id="btnMailClaimAll" aria-disabled="true" aria-label="받을 우편이 없습니다, 모두 받기">📬 받을 우편 없음</button>') +
+    '</div>' +
+    '<div role="region" aria-label="받은 우편 목록, 모두 ' + total + '통, 받지 않음 ' + unread + '통">' +
+      MAILBOX_DEFS.map(mailItemHtml).join('') +
+    '</div>';
+  box.querySelectorAll('[data-mailclaim]').forEach(b => b.addEventListener('click', () => mailClaim(b.dataset.mailid)));
+  const all = document.getElementById('btnMailClaimAll');
+  if(all) all.addEventListener('click', () => {
+    if(all.getAttribute('aria-disabled') === 'true'){
+      try{ Sfx.init(); Sfx._tone(220, 0.14, 'sine', 0.06); }catch(e){}
+      mailStatusSay('받을 우편이 없습니다.');
+      return;
+    }
+    mailClaimAll();
+  });
+  updateMailBadge();
+}
+function mailPlayRewardSfx(){
+  try{ Sfx.init(); Sfx.finish(1); }catch(e){}
+}
+function mailRefreshAfterClaim(){
+  saveGarage();
+  try{ KART_UI.renderWallet(); }catch(e){}
+  try{ renderMail(); }catch(e){}
+  try{ KART_UI.renderShop(); }catch(e){}   /* 상점의 뽑기 버튼 잠금(재화 충분 여부)도 갱신된다 */
+}
+function mailClaim(id){
+  mailEnsure();
+  const def = MAILBOX_DEFS.filter(m => m.id === id)[0];
+  if(!def) return false;
+  if(mailIsClaimed(id)){ mailStatusSay('이미 받은 우편입니다.'); return false; }
+  if(mailIsExpired(def)){ mailStatusSay('수령 기한이 지난 우편입니다.'); renderMail(); return false; }
+  const got = mailGrant(def.rewards);
+  GARAGE.claimedMailIds.push(id);
+  mailRefreshAfterClaim();
+  mailPlayRewardSfx();
+  mailStatusSay('📮 우편 「' + def.title + '」 보상을 받았습니다. ' + got.map(x => x.spoken).join(', ') + '.');
+  setTimeout(() => {
+    const row = document.querySelector('#mailBody [data-mailid="' + id + '"]');
+    if(row){ row.setAttribute('tabindex', '-1'); try{ row.focus({ preventScroll: true }); }catch(e){} }
+  }, 60);
+  return true;
+}
+function mailClaimAll(){
+  mailEnsure();
+  const pending = mailPending();
+  if(!pending.length){ mailStatusSay('받을 우편이 없습니다.'); return 0; }
+  const total = {};
+  pending.forEach(def => {
+    mailGrant(def.rewards).forEach(x => { total[x.key] = (total[x.key] || 0) + x.n; });
+    if(GARAGE.claimedMailIds.indexOf(def.id) < 0) GARAGE.claimedMailIds.push(def.id);
+  });
+  mailRefreshAfterClaim();
+  mailPlayRewardSfx();
+  const lines = Object.keys(total).map(k => { const d = MAIL_REWARD_DEF[k]; return d.name + ' ' + total[k].toLocaleString() + d.unit; });
+  mailStatusSay('📮 우편 ' + pending.length + '통 보상을 모두 받았습니다. ' + lines.join(', ') + '.');
+  setTimeout(() => {
+    const h = document.getElementById('mail-title');
+    if(h){ try{ h.focus({ preventScroll: true }); }catch(e){} }
+  }, 60);
+  return pending.length;
+}
+function updateMailBadge(){
+  const unread = mailPendingCount();
+  const label = '우편함 열기, ' + (unread > 0 ? ('받지 않은 우편 ' + unread + '통') : '받지 않은 우편 없음');
+  const badge = document.getElementById('mailBadge');
+  if(badge){ badge.textContent = String(unread); badge.hidden = unread <= 0; }
+  const tag = document.getElementById('mailTag');
+  if(tag) tag.textContent = unread > 0 ? ('받을 우편 ' + unread + '통') : '받을 우편 없음';
+  const b1 = document.getElementById('btnMail'); if(b1) b1.setAttribute('aria-label', label);
+  const b2 = document.getElementById('cardMail'); if(b2) b2.setAttribute('aria-label', label);
+}
 
 function isOwned(type, id) {
   return !!(type === 'char' ? GARAGE.chars[id] : GARAGE.karts[id]);
@@ -3225,6 +3444,7 @@ const KART_UI = {
     KART_AG.bind();
     this.applySettingsToUI();
     this.renderWallet();
+    updateMailBadge();
     this.updateSummary();
 
     const params = new URLSearchParams(location.search);
@@ -3261,6 +3481,7 @@ const KART_UI = {
     window.scrollTo(0, 0);
     if (id === 'records') this.renderRecords();
     if (id === 'shop') this.renderShop();
+    if (id === 'mail') { this.renderWallet(); renderMail(); }
     if (id === 'race') { const cv = document.getElementById('raceCanvas'); if (cv) resizeCanvas(cv); }
     this.syncBgm();
   },
@@ -3763,7 +3984,7 @@ const KART_UI = {
   renderWallet() {
     const html = CURRENCY.map(c =>
       `<li><span aria-hidden="true">${c.emoji}</span><span class="wname">${c.name}</span><b>${(GARAGE[c.id] || 0).toLocaleString()}</b></li>`).join('');
-    ['walletHome', 'shopWallet'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
+    ['walletHome', 'shopWallet', 'mailWallet'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
     const tag = document.getElementById('walletTag');
     if (tag) tag.textContent = `🪙 ${GARAGE.coins.toLocaleString()} · 💎 ${GARAGE.gems} · 🎫 ${GARAGE.tickets}`;
   },
@@ -4471,6 +4692,12 @@ window.__kartState = function () {
   };
 };
 window.__kartGarage = function () { return GARAGE; };
+window.__kartMail = function () {
+  return { version: BUILD, pending: mailPendingCount(), claimed: (GARAGE.claimedMailIds || []).slice(),
+    list: MAILBOX_DEFS.map(m => ({ id: m.id, title: m.title, expiresAt: m.expiresAt || '', claimed: mailIsClaimed(m.id), expired: mailIsExpired(m), rewards: m.rewards })),
+    expiryText: MAILBOX_DEFS.map(m => mailExpiryText(m.expiresAt)) };
+};
+window.__kartMailApi = { claim: mailClaim, claimAll: mailClaimAll, pending: mailPendingCount, render: renderMail, badge: updateMailBadge };
 window.__kartAudioState = function () {
   return {
     ctx: Sfx.ctx ? Sfx.ctx.state : null,
